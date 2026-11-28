@@ -83,6 +83,18 @@ describe('publication visibility', () => {
     expect(await found('Ecuación')).toEqual([byText._id.toString()])
   })
 
+  it('finds a subtema by another name, ignoring signs and spaces', async () => {
+    const algebra = await Topic.create({ name: 'Álgebra' })
+    const inequalities = await Topic.create({ name: 'Desigualdades', parent: algebra._id })
+    const combinatorics = await Topic.create({ name: 'Combinatoria' })
+    const pigeonhole = await Topic.create({ name: 'Principio de casillas', parent: combinatorics._id })
+    const amgm = await problemFixture({ codigo: 'AL-1', topics: [algebra._id, inequalities._id] })
+    const boxes = await problemFixture({ codigo: 'AL-2', topics: [combinatorics._id, pigeonhole._id] })
+    const found = async (q) => (await request(app).get(`/api/problems?limit=20&q=${encodeURIComponent(q)}`)).body.items.map((item) => item._id)
+    for (const q of ['ma-mg', 'mamg', 'AM-GM']) expect(await found(q)).toEqual([amgm._id.toString()])
+    expect(await found('palomar')).toEqual([boxes._id.toString()])
+  })
+
   it('includes subtopics when filtering by an área, and counts each topic', async () => {
     const algebra = await Topic.create({ name: 'Álgebra' })
     const sequences = await Topic.create({ name: 'Sucesiones', parent: algebra._id })

@@ -1,7 +1,9 @@
 // Áreas, subtemas y la búsqueda por nombre o por otro nombre («palomar» →
 // Combinatoria › Principio de casillas). Lo usan «Proponer un problema»,
-// Revisión y el editor (components/submissions/VocabularyPicker.jsx).
+// Revisión y el editor (components/submissions/VocabularyPicker.jsx). La
+// comparación que perdona acentos, signos y errores está en topicMatch.js.
 import { normalize } from './submissions.js'
+import { bestMatch, closest } from './topicMatch.js'
 
 // The four áreas, in the order the form shows them (same colors and glyphs as
 // the library tiles, components/training/filters/areaTree.js).
@@ -11,7 +13,6 @@ export const AREA_CHOICES = [
   { slug: 'omm-number-theory', name: 'Teoría de Números', color: 'bg-tp-mint', glyph: '≡' },
   { slug: 'omm-combinatorics', name: 'Combinatoria', color: 'bg-tp-orange', glyph: 'n!' },
 ]
-export const TECHNIQUE_ROOT_SLUG = 'omm-proof'
 
 const id = (value) => String(value?._id ?? value)
 
@@ -28,7 +29,7 @@ export function rootOf(topicId, byId) {
   return cursor || null
 }
 
-// { areas: [{ ...choice, topic, children }], technique: { topic, children } | null, byId }
+// { areas: [{ ...choice, topic, children }], byId }
 // An área missing from the database is left out.
 export function topicTree(topics) {
   const byId = new Map(topics.map((topic) => [id(topic), topic]))
@@ -42,46 +43,50 @@ export function topicTree(topics) {
     .map((choice) => ({ ...choice, topic: bySlug.get(choice.slug) || byName.get(normalize(choice.name)) }))
     .filter((area) => area.topic)
     .map((area) => ({ ...area, children: childrenOf(area.topic) }))
-  const techniqueRoot = bySlug.get(TECHNIQUE_ROOT_SLUG)
-  const technique = techniqueRoot ? { topic: techniqueRoot, children: childrenOf(techniqueRoot) } : null
-  return { areas, technique, byId }
+  return { areas, byId }
 }
 
-// Subtemas whose name or other name contains what was typed, best first:
-// the name before another name, a word start before the middle of a word,
-// the áreas already chosen before the rest. Each result says which other
-// name matched (`alias`) so the list can explain «también: palomar».
-// `exclude`: ids already chosen.
+// Subtemas of the four áreas whose name or other name matches what was
+// typed (see topicMatch.js), best first: an exact or partial match before a
+// typo, the name before another name, the áreas already chosen before the
+// rest. Each result says which other name matched (`alias`) so the list can
+// explain «también: palomar». `exclude`: ids already chosen.
 export function searchTopics(query, topics, { preferRoots = [], exclude = [], limit = 8 } = {}) {
-  const wanted = normalize(query)
-  if (wanted.length < 2) return []
   const byId = new Map(topics.map((topic) => [id(topic), topic]))
   const preferred = new Set(preferRoots.map(String))
   const skip = new Set(exclude.map(String))
-  const score = (text) => {
-    const value = normalize(text)
-    if (value === wanted) return 0
-    if (value.startsWith(wanted)) return 1
-    if (value.split(/[\s-]+/).some((word) => word.startsWith(wanted))) return 2
-    if (value.includes(wanted)) return 3
-    return null
-  }
   const found = []
-  for (const topic of topics) {
-    if (!topic.parent || skip.has(id(topic))) continue
-    const byName = score(topic.name)
-    let best = byName === null ? null : { rank: byName, alias: null }
-    for (const alias of topic.aliases || []) {
-      const rank = score(alias)
-      if (rank !== null && (!best || rank + 4 < best.rank)) best = { rank: rank + 4, alias }
-    }
+  for (const topic of areaSubtopics(topics, byId)) {
+    if (skip.has(id(topic))) continue
+    const best = bestMatch(query, topic.name, topic.aliases || [])
     if (!best) continue
     const root = rootOf(topic._id, byId)
-    found.push({ topic, root, alias: best.alias, rank: best.rank, preferred: root && preferred.has(id(root)) ? 0 : 1 })
+    found.push({ topic, root, alias: best.alias, rank: best.rank + (best.alias ? 0.5 : 0), preferred: root && preferred.has(id(root)) ? 0 : 1 })
   }
   return found
     .sort((a, b) => a.rank - b.rank || a.preferred - b.preferred || a.topic.name.localeCompare(b.topic.name, 'es') || (a.root?.name || '').localeCompare(b.root?.name || '', 'es'))
     .slice(0, limit)
+}
+
+// «¿Quisiste decir…?»: the subtemas closest to what was typed when nothing
+// matched. Each entry is { topic, root }.
+export function suggestTopics(query, topics, { exclude = [], limit = 3 } = {}) {
+  const byId = new Map(topics.map((topic) => [id(topic), topic]))
+  const skip = new Set(exclude.map(String))
+  const candidates = areaSubtopics(topics, byId).filter((topic) => !skip.has(id(topic)))
+  return closest(query, candidates, limit).map((topic) => ({ topic, root: rootOf(topic._id, byId) }))
+}
+
+// Subtemas hanging from one of the four áreas (not «Cómo entrenar» or the
+// old técnicas de demostración).
+function areaSubtopics(topics, byId) {
+  const areaSlugs = new Set(AREA_CHOICES.map((choice) => choice.slug))
+  const areaNames = new Set(AREA_CHOICES.map((choice) => normalize(choice.name)))
+  return topics.filter((topic) => {
+    if (!topic.parent) return false
+    const root = rootOf(topic._id, byId)
+    return root && root !== topic && (areaSlugs.has(root.slug) || areaNames.has(normalize(root.name)))
+  })
 }
 
 // Adds a subtema and its área; áreas first, then subtemas, without repeats.

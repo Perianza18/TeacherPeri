@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../../../lib/api'
 import { normalize } from '../../../lib/submissions'
+import { bestMatch, closest } from '../../../lib/topicMatch'
 
 export const countLabel = (count) => count === null || count === undefined ? '' : ` (${count})`
 
@@ -16,9 +17,12 @@ export const MAIN_AREAS = [
 
 // Builds the área tree: the four áreas, each with its subtemas (Topics whose
 // `parent` is the área), and how many items of this library each one has.
-// Subtemas with no items are hidden. Other top topics («Cómo entrenar»,
-// «Demostraciones»…) go to «Otros temas» only when they have items.
+// Subtemas with no items are hidden. Other top topics («Cómo entrenar»…) go
+// to «Otros temas» only when they have items; Problemas leaves out
+// «Demostraciones» (técnicas de demostración are not a problem filter).
 // `library` null: the library has no área filter, so nothing is fetched.
+const HIDDEN_ROOTS = { problems: ['Demostraciones'] }
+
 export function useAreaTree(library, source = null) {
   const [data, setData] = useState({ topics: [], counts: null, loaded: false, error: false })
   useEffect(() => {
@@ -41,7 +45,7 @@ export function useAreaTree(library, source = null) {
   const roots = topics.filter((t) => !t.parent)
   const rootNamed = (name) => roots.find((t) => normalize(t.name) === normalize(name))
   const main = MAIN_AREAS.map((area) => ({ ...area, count: areaCount(area.name), children: childrenOf(rootNamed(area.name)) }))
-  const mainNames = new Set(MAIN_AREAS.map((area) => normalize(area.name)))
+  const mainNames = new Set([...MAIN_AREAS.map((area) => area.name), ...(HIDDEN_ROOTS[library] || [])].map(normalize))
   const others = roots
     .filter((t) => !mainNames.has(normalize(t.name)) && (counts?.areas ? areaCount(t.name) > 0 : true))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
@@ -57,16 +61,30 @@ export function pathOf(tree, area, topicId) {
   return child ? [node, child] : [node]
 }
 
-// Áreas and subtemas whose name matches what the student typed, ignoring
-// accents and capitals: «triangulo» suggests «Geometría › Triángulos». Other
-// names count too: «palomar» suggests «Combinatoria › Principio de casillas».
+// Áreas and subtemas matching what the student typed, with the same rules as
+// the Subtema picker (lib/topicMatch.js): accents, capitals, signs and spaces
+// don't matter, other names count («palomar» → «Combinatoria › Principio de
+// casillas») and small typos are forgiven («casilas»).
+// Returns { matches, didYouMean }: `matches` when the text appears in a name;
+// otherwise `didYouMean`, the closest ones, for «¿Quisiste decir…?».
 export function matchingTopics(tree, query) {
-  const wanted = normalize(query)
-  if (wanted.length < 2) return []
-  const found = []
+  const exact = []
+  const approximate = []
+  const entries = []
   for (const area of [...tree.main, ...tree.others]) {
-    if (normalize(area.name).includes(wanted)) found.push({ key: area.name, area: area.name, topic: '', label: area.name, count: area.count })
-    for (const child of area.children) if ([child.name, ...(child.aliases || [])].some((name) => normalize(name).includes(wanted))) found.push({ key: String(child.id), area: area.name, topic: child.id, label: `${area.name} › ${child.name}`, count: child.count })
+    const areaEntry = { key: area.name, area: area.name, topic: '', label: area.name, count: area.count, name: area.name, aliases: [] }
+    entries.push(areaEntry)
+    const areaMatch = bestMatch(query, area.name)
+    if (areaMatch) (areaMatch.rank <= 3 ? exact : approximate).push({ ...areaEntry, rank: areaMatch.rank })
+    for (const child of area.children) {
+      const entry = { key: String(child.id), area: area.name, topic: child.id, label: `${area.name} › ${child.name}`, count: child.count, name: child.name, aliases: child.aliases || [] }
+      entries.push(entry)
+      const match = bestMatch(query, child.name, child.aliases || [])
+      if (match) (match.rank <= 3 ? exact : approximate).push({ ...entry, rank: match.rank + (match.alias ? 0.5 : 0) })
+    }
   }
-  return found.slice(0, 6)
+  const byRank = (a, b) => a.rank - b.rank || a.label.localeCompare(b.label, 'es')
+  if (exact.length) return { matches: exact.sort(byRank).slice(0, 6), didYouMean: [] }
+  const didYouMean = approximate.length ? approximate.sort(byRank).slice(0, 3) : closest(query, entries.filter((entry) => entry.topic), 3)
+  return { matches: [], didYouMean }
 }

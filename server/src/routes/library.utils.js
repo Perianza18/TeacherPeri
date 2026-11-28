@@ -1,7 +1,8 @@
 import mongoose from 'mongoose'
 import Category from '../models/Category.js'
 import Tag from '../models/Tag.js'
-import Topic from '../models/Topic.js'
+import Topic, { publicTopicQuery } from '../models/Topic.js'
+import { aliasesFor } from '../data/topicAliases.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { DIFFICULTY_LEVELS } from '../models/content.js'
 
@@ -81,14 +82,19 @@ export function accentInsensitive(word) {
   return new RegExp(pattern, 'i')
 }
 
+// A subtema also answers to its other names, ignoring signs and spaces:
+// «palomar» finds problems of «Principio de casillas», «ma-mg» those of
+// «Desigualdades» (other names in data/topicAliases.js).
+const compactText = (value) => foldText(value).replace(/[^a-z0-9]+/g, '')
+
 export async function keywordConditions(query, fields) {
   const words = foldText(query).split(/[\s,]+/).filter(Boolean).slice(0, 6)
+  const allTopics = words.length ? await Topic.find(publicTopicQuery()).select('_id name aliases').lean() : []
   return Promise.all(words.map(async (word) => {
     const pattern = accentInsensitive(word)
-    const [tags, topics] = await Promise.all([
-      Tag.find({ $or: [{ label: pattern }, { name: pattern }] }).select('_id').lean(),
-      Topic.find({ name: pattern }).select('_id').lean(),
-    ])
+    const wanted = compactText(word)
+    const tags = await Tag.find({ $or: [{ label: pattern }, { name: pattern }] }).select('_id').lean()
+    const topics = wanted.length < 2 ? [] : allTopics.filter((topic) => [topic.name, ...aliasesFor(topic)].some((name) => compactText(name).includes(wanted)))
     return { $or: [
       ...fields.map((field) => ({ [field]: pattern })),
       { tags: { $in: tags.map((tag) => tag._id) } },

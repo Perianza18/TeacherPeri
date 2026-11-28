@@ -1,5 +1,5 @@
 import { countLabel, pathOf } from './areaTree'
-import { KeywordSearch, MoreFilters } from './FilterParts'
+import { KeywordSearch } from './FilterParts'
 
 const PILL = 'min-h-9 rounded-full border-2 border-tp-ink px-3 text-sm transition-colors'
 const pillState = (active) => active ? 'bg-tp-ink font-bold text-white' : 'bg-tp-surface font-semibold hover:bg-tp-yellow-soft'
@@ -8,7 +8,7 @@ const pillState = (active) => active ? 'bg-tp-ink font-bold text-white' : 'bg-tp
 // the four áreas as big tiles. Choosing one opens a second row with its
 // subtemas. The results use the full width below.
 // `choose(área, subtema)` sets both at once; '' clears them.
-export default function AreaFilters({ tree, filters, change, choose, categories, showFolders }) {
+export default function AreaFilters({ tree, filters, change, choose }) {
   const [area, subtopic] = pathOf(tree, filters.area, filters.topics)
 
   return (
@@ -56,7 +56,6 @@ export default function AreaFilters({ tree, filters, change, choose, categories,
         </div>
       )}
 
-      {showFolders && <MoreFilters categories={categories} value={filters.categories} onChange={(ids) => change('categories', ids)} />}
     </div>
   )
 }

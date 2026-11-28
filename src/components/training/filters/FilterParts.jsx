@@ -1,22 +1,23 @@
 import { useId } from 'react'
-import FolderFilter from '../FolderFilter'
 import { folderPathNames } from '../../../lib/submissions'
 import { countLabel, matchingTopics, pathOf } from './areaTree'
 
 // «Palabras clave»: one search box. The server ignores accents and capitals,
-// and also looks in subtema names. While typing, matching áreas and subtemas
-// appear as shortcuts to that branch of the tree.
+// and also looks in subtema names and their other names. While typing,
+// matching áreas and subtemas appear as shortcuts to that branch of the tree;
+// with no match, the closest ones appear as «¿Quisiste decir…?».
 export function KeywordSearch({ value, onChange, tree, onPick, label = 'Palabras clave', className = '' }) {
   const id = useId()
-  const suggestions = matchingTopics(tree, value)
+  const { matches, didYouMean } = matchingTopics(tree, value)
+  const shortcuts = matches.length ? matches : didYouMean
   return (
     <div className={className}>
       <label htmlFor={id} className="text-sm font-bold text-tp-ink">{label}</label>
       <input id={id} type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Por ejemplo: triángulo, MCD, paridad" className="tp-input mt-2 bg-tp-paper" autoComplete="off" />
-      {suggestions.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-2" aria-label="Temas que coinciden">
-          <span className="text-xs font-bold text-tp-ink-muted">Ir al tema:</span>
-          {suggestions.map((topic) => (
+      {shortcuts.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2" aria-label={matches.length ? 'Temas que coinciden' : 'Temas parecidos'}>
+          <span className="text-xs font-bold text-tp-ink">{matches.length ? 'Ir al tema:' : '¿Quisiste decir…?'}</span>
+          {shortcuts.map((topic) => (
             <button key={topic.key} type="button" onClick={() => onPick(topic)} className="tp-pill min-h-9 bg-tp-surface px-3 py-1 text-xs transition-colors hover:bg-tp-yellow">
               {topic.label}{countLabel(topic.count)}
             </button>
@@ -24,16 +25,6 @@ export function KeywordSearch({ value, onChange, tree, onPick, label = 'Palabras
         </div>
       )}
     </div>
-  )
-}
-
-// Exam folders (Problemas only), folded away: most students filter by área.
-export function MoreFilters({ categories, value, onChange }) {
-  return (
-    <details className="group rounded-[12px] border-2 border-dashed border-tp-ink bg-tp-paper px-4 py-3" open={value.length > 0 || undefined}>
-      <summary className="cursor-pointer text-sm font-bold">Buscar por examen o carpeta{value.length > 0 ? ` (${value.length})` : ''}</summary>
-      <FolderFilter categories={categories} value={value} onChange={onChange} />
-    </details>
   )
 }
 
