@@ -42,6 +42,33 @@ behind its own toggle («Ver pista 1», «Ver pista 2»).
 
 Planned: images in problems, for geometry. **Today:** text and math only.
 
+### Áreas and subtemas
+
+Every problem has one or more of the four áreas and, for each área, at least
+one subtema from **that área's own list**. A subtema belongs to exactly one
+área: a problem in two áreas gets one subtema from each list, a name is never
+copied to another área, and a figure alone does not add an área (a square in a
+counting problem is not «Áreas»). The list (November 2026,
+`server/src/data/topicCleanup.js`):
+
+| Área | Subtemas |
+| --- | --- |
+| Combinatoria | Conteo, Principio de casillas, Invariantes, Coloreos, Grafos, Juegos, Tableros, Recubrimientos, Conjuntos, Optimización, Combinatoria geométrica |
+| Geometría | Triángulos, Puntos y rectas notables, Circunferencias, Cuadriláteros, Ángulos, Áreas, Semejanza, Polígonos, Colinealidad y concurrencia, Lugares geométricos, Geometría 3D |
+| Teoría de Números | Divisibilidad, Primos y factorización, MCD y MCM, Congruencias, Ecuaciones diofánticas, Cuadrados perfectos, Dígitos y bases |
+| Álgebra | Desigualdades, Ecuaciones y sistemas, Ecuaciones funcionales, Polinomios, Factorización, Sucesiones y series, Parte entera |
+
+«Polinomios» exists but no problem uses it yet. The old técnicas de
+demostración (children of «Demostraciones») are no longer offered for problems.
+Each subtema has other names (`server/src/data/topicAliases.js`): common Spanish
+names, abbreviations, theorem names and the old names of merged or renamed
+subtemas («palomar», «MA-MG», «Euclides», «Paridad»).
+
+`npm run atlas:clean-topics:<test|prod>` (dry run; `-- --apply` writes)
+applies the cleanup and the per-problem re-classification
+(`server/src/data/problemTopicFixes.js`). It saves a backup first, writes in one
+transaction and changes nothing when run again.
+
 ## Lessons (Teoría)
 
 > **Status:** Partial. The new lesson format is live. In the code, all 49 lessons

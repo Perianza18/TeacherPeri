@@ -38,19 +38,21 @@ The author may add a solution or just the final answer (`solution`, up to
 through review with the rest of the proposal and, once approved, becomes the
 problem's «Solución». A proposal without one leaves the live solution as it is.
 
-## Tema
+## Tema and Subtema
 
-The form never says «área» or «etiqueta»: the section is «Tema». It asks first
-«¿De qué tema es?» with the four big temas, which are the áreas (Geometría,
-Álgebra, Teoría de Números, Combinatoria; one or more), then optional temas (subtemas of the chosen áreas)
-and an optional técnica de demostración (children of «Demostraciones»). Tags are only offered on staff screens.
-Picking a subtema also marks its área. The same name can exist under two áreas
-(«Combinatoria › Caminos» and «Álgebra › Caminos»), so the form always shows the
-área next to a subtema.
+The form has five numbered steps: 1 Enunciado, 2 Imágenes, 3 Solución o
+respuesta, 4 Tema and 5 Subtema; «Es un problema de examen» follows without a
+number. Statement and image descriptions show «Usa $...$ para LaTeX, por
+ejemplo $x^2+1$.» as placeholder.
 
-The search also matches other names: the common ones live in
-`server/src/data/topicAliases.js` (by tema name, so «palomar» finds «Principio
-de casillas» in any área), plus the `aliases` stored on each `Topic`.
+«Tema» shows the four áreas (Geometría, Álgebra, Teoría de Números,
+Combinatoria; one or more). «Subtema (opcional)» lists the subtemas of the
+chosen áreas and has a search. Each subtema belongs to one área, and picking
+it also marks its área. The técnica de demostración step is gone. Tags are only
+offered on staff screens.
+
+The search ignores accents, capitals, punctuation, hyphens and spaces («ma-mg» = «mamg» = «ma mg»), matches other names («palomar» → Principio de casillas) and forgives small typos: 1 change in words of 4–7 letters, 2 in longer ones («casilas», «pitagoras», «congruensias»). With no match it offers the closest subtemas as «¿Quisiste decir…?». Problemas and the Subtema picker use the same rules (`src/lib/topicMatch.js`). Other names come from
+`server/src/data/topicAliases.js` plus the `aliases` stored on each `Topic`.
 
 «Crear tema» proposes a subtema under an área (`POST /api/submissions/topics`).
 It stays `pending` and only its author sees it. If the área already has a tema
