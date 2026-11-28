@@ -133,7 +133,7 @@ function ProblemForm({ initial, vocab, token }) {
       </section>
 
       <section className="tp-card-soft flex flex-col gap-6 bg-tp-surface p-5 sm:p-7">
-        <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={(next) => setForm((current) => ({ ...current, ...next }))} allowReserved help="Elige de la lista existente." />
+        <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={(next) => setForm((current) => ({ ...current, ...next }))} allowReserved />
         <div className="flex flex-col gap-3">
           <label className="inline-flex min-h-11 items-center gap-3 text-sm font-bold">
             <input type="checkbox" checked={form.isExam} onChange={(event) => set('isExam', event.target.checked)} className="h-5 w-5 accent-tp-violet" />

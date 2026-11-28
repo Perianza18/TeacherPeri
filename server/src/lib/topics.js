@@ -6,12 +6,11 @@ import Topic, { TOPIC_NAME_MAX } from '../models/Topic.js'
 import { normalizeSlug } from '../models/content.js'
 import { aliasesFor } from '../data/topicAliases.js'
 
-// Las raíces bajo las que alguien puede proponer un subtema: las cuatro áreas
-// y las técnicas de demostración. «Cómo entrenar» y las demás raíces de las
-// lecciones no se ofrecen en el formulario.
+// Las raíces bajo las que alguien puede proponer un subtema: solo las cuatro
+// áreas (cada subtema pertenece a una sola). «Cómo entrenar», las técnicas de
+// demostración y las demás raíces de las lecciones no se ofrecen.
 export const AREA_SLUGS = ['omm-geometry', 'omm-algebra', 'omm-number-theory', 'omm-combinatorics']
-export const TECHNIQUE_ROOT_SLUG = 'omm-proof'
-export const PROPOSABLE_ROOT_SLUGS = [...AREA_SLUGS, TECHNIQUE_ROOT_SLUG]
+export const PROPOSABLE_ROOT_SLUGS = AREA_SLUGS
 
 // What the browser gets for one topic.
 export function topicView(topic, userId = null) {
