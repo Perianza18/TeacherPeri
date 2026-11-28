@@ -1,45 +1,51 @@
 import { useId, useState } from 'react'
 import { RESERVED_TAG_SLUGS } from '../../lib/submissions'
-import { orderTopics, searchTopics, topicTree, withTopic, withoutArea } from '../../lib/topics'
+import StepNumber from './StepNumber'
+import { orderTopics, searchTopics, suggestTopics, topicTree, withTopic, withoutArea } from '../../lib/topics'
 
 const VISIBLE_CHILDREN = 12
 
-// «Área y temas» of a problem, in three short steps:
-//   1. ¿De qué área es? — the four áreas as big buttons (one or more).
-//   2. Temas (opcional) — the subtemas of the chosen áreas, a search that also
-//      knows other names («palomar» → Principio de casillas), and «Crear tema».
-//   3. Técnica de demostración (opcional).
+// «Tema» and «Subtema» of a problem, two short steps:
+//   Tema — the four áreas as big buttons (one or more).
+//   Subtema (opcional) — the subtemas of the chosen áreas and a search that
+//      knows other names and forgives typos («palomar», «casilas» →
+//      Principio de casillas; lib/topicMatch.js), with «¿Quisiste decir…?»
+//      and «Crear tema».
+// Each subtema belongs to one área; choosing it also marks its área.
 // `value` is { topics, tags } (ids). `onCreateTopic(name, areaId)` proposes a
 // tema (it stays in review) and resolves with it; without it there is no
 // «Crear tema» (the editor screens). Staff pass `allowReserved` to offer the
-// tags only the team applies («Original TeacherPeri»).
-export default function VocabularyPicker({ topics, tags, value, onChange, onCreateTopic = null, allowReserved = false, help = 'Marca uno o más.' }) {
+// tags only the team applies («Original TeacherPeri»). `firstStep` numbers the
+// two steps (the «Proponer un problema» form passes 4).
+export default function VocabularyPicker({ topics, tags, value, onChange, onCreateTopic = null, allowReserved = false, firstStep = null }) {
   const id = useId()
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState({})
   const [creating, setCreating] = useState(null) // { name, area, busy, error, existing }
-  const { areas, technique, byId } = topicTree(topics)
+  const { areas, byId } = topicTree(topics)
   const chosen = value.topics.map(String)
   const isChosen = (topicId) => chosen.includes(String(topicId))
   const chosenAreas = areas.filter((area) => isChosen(area.topic._id))
   const setTopics = (next, map = byId) => onChange({ ...value, topics: orderTopics(next, map) })
 
   const toggleArea = (area) => setTopics(isChosen(area.topic._id) ? withoutArea(chosen, area.topic._id, byId) : [...chosen, String(area.topic._id)])
-  // Picking a subtema also marks its área; a técnica de demostración goes alone.
-  const add = (topic, map = byId) => (technique && String(topic.parent) === String(technique.topic._id) ? [...chosen, String(topic._id)] : withTopic(chosen, topic._id, map))
+  // Picking a subtema also marks its área.
+  const add = (topic, map = byId) => withTopic(chosen, topic._id, map)
   const toggleTopic = (topic) => setTopics(isChosen(topic._id) ? chosen.filter((item) => item !== String(topic._id)) : add(topic))
   const pick = (topic, map = byId) => { if (!isChosen(topic._id)) setTopics(add(topic, map), map); setQuery('') }
 
   const results = searchTopics(query, topics, { preferRoots: chosenAreas.map((area) => area.topic._id), exclude: chosen })
   const typed = query.trim()
+  const didYouMean = typed.length >= 2 && results.length === 0 ? suggestTopics(query, topics, { exclude: chosen }) : []
 
-  // Chosen temas outside the áreas and techniques shown here (an older problem
-  // filed under «Cómo entrenar», say) still show so they can be removed.
-  const shownRoots = new Set([...areas.map((area) => String(area.topic._id)), ...(technique ? [String(technique.topic._id)] : [])])
+  // Chosen temas outside the four áreas (an older problem filed under «Cómo
+  // entrenar» or «Demostraciones», say) still show so they can be removed.
+  const shownRoots = new Set(areas.map((area) => String(area.topic._id)))
   const others = chosen.map((topicId) => byId.get(topicId)).filter((topic) => topic && !shownRoots.has(String(topic._id)) && !shownRoots.has(String(topic.parent)))
   const chosenSubtopics = chosen.map((topicId) => byId.get(topicId)).filter((topic) => topic?.parent && shownRoots.has(String(topic.parent)))
 
-  const areaOptions = [...areas, ...(technique ? [{ slug: TECHNIQUE, name: 'Técnica de demostración', topic: technique.topic, color: 'bg-tp-coral-soft' }] : [])]
+  const areaOptions = areas
+  const step = (offset) => (firstStep ? <StepNumber n={firstStep + offset} /> : null)
   const openCreate = () => setCreating({ name: typed, area: chosenAreas.length === 1 ? String(chosenAreas[0].topic._id) : '', busy: false, error: null, existing: null })
   const edit = (changes) => setCreating((current) => ({ ...current, error: null, existing: null, ...changes }))
   const create = async () => {
@@ -58,13 +64,10 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
   const chosenTags = value.tags.map(String)
 
   return (
-    <fieldset className="flex flex-col gap-6">
-      <legend className="font-display text-lg font-extrabold text-tp-ink">Tema</legend>
-
-      {/* 1. Tema (las cuatro grandes) */}
+    <fieldset aria-labelledby={`${id}-tema`} className="flex flex-col gap-6">
+      {/* Tema (las cuatro áreas) */}
       <div>
-        <p className="flex items-center gap-2 text-sm font-bold text-tp-ink"><Step n={1} />¿De qué tema es?</p>
-        <p className="mt-1 text-sm text-tp-ink-muted">{help}</p>
+        <p id={`${id}-tema`} className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step(0)}Tema</p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {areas.map((area) => {
             const on = isChosen(area.topic._id)
@@ -80,17 +83,16 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
         </div>
       </div>
 
-      {/* 2. Temas */}
+      {/* Subtema */}
       <div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-tp-ink"><Step n={2} />¿Algo más específico? <span className="font-semibold text-tp-ink-muted">(opcional)</span></label>
+          <label htmlFor={id} className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step(1)}Subtema <span className="font-semibold text-tp-ink-soft">(opcional)</span></label>
           {onCreateTopic && !creating && (
             <button type="button" onClick={openCreate} className="tp-button gap-1.5 bg-tp-yellow px-3 text-sm font-extrabold">
               <span aria-hidden="true" className="text-lg leading-none">+</span>Crear tema
             </button>
           )}
         </div>
-        <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink-muted">Búscalo con el nombre que conozcas: «palomar», «módulo», «Pitágoras»…</p>
 
         {chosenSubtopics.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Temas elegidos">
@@ -110,31 +112,41 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (results[0]) pick(results[0].topic) } }}
-          placeholder="Busca: casillas, primos, ángulos…"
-          aria-describedby={`${id}-ayuda`}
+          placeholder="Busca: palomar, primos, ángulos…"
           autoComplete="off"
           className="tp-input mt-3"
         />
 
         {typed.length >= 2 && (
-          results.length > 0 ? (
-            <ul className="mt-2 flex flex-col gap-1.5" aria-label="Temas que coinciden">
+          results.length > 0 ? (<>
+            {/* Only typo matches (rank 5+): say so. */}
+            {results.every((result) => result.rank >= 5) && <p className="mt-2 text-sm font-bold text-tp-ink">¿Quisiste decir…?</p>}
+            <ul className="mt-2 flex flex-col gap-1.5" aria-label={results.every((result) => result.rank >= 5) ? 'Temas parecidos' : 'Temas que coinciden'}>
               {results.map(({ topic, root, alias }) => (
                 <li key={topic._id}>
                   <button type="button" onClick={() => pick(topic)} className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-[10px] border-2 border-tp-ink bg-tp-surface px-3 py-2 text-left text-sm hover:bg-tp-yellow-soft">
                     <span className="font-bold">{topic.name}</span>
-                    <span className="text-tp-ink-muted">en {root?.name}</span>
-                    {alias && <span className="text-xs text-tp-ink-muted">· también «{alias}»</span>}
-                    {topic.reviewStatus === 'pending' && <span className="text-xs font-bold text-tp-ink-muted">· en revisión</span>}
+                    <span className="text-tp-ink-soft">en {root?.name}</span>
+                    {alias && <span className="text-xs text-tp-ink-soft">· también «{alias}»</span>}
+                    {topic.reviewStatus === 'pending' && <span className="text-xs font-bold text-tp-ink-soft">· en revisión</span>}
                     <span aria-hidden="true" className="ml-auto text-lg font-black leading-none">+</span>
                   </button>
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 rounded-[10px] border-2 border-dashed border-tp-rule px-3 py-1 text-sm">
-              <span className="py-2 text-tp-ink-muted">No encontramos «{typed}».</span>
-              {onCreateTopic && !creating && <button type="button" onClick={openCreate} className="min-h-11 font-bold text-tp-violet underline underline-offset-2">Crear el tema «{typed}»</button>}
+          </>) : (
+            <div className="mt-2 rounded-[10px] border-2 border-dashed border-tp-rule px-3 py-2 text-sm">
+              {didYouMean.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-2" aria-label="Temas parecidos">
+                  <span className="font-bold text-tp-ink">¿Quisiste decir…?</span>
+                  {didYouMean.map(({ topic, root }) => (
+                    <button key={topic._id} type="button" onClick={() => pick(topic)} className="tp-pill min-h-11 bg-tp-surface px-3 text-sm font-semibold hover:bg-tp-yellow-soft">
+                      {topic.name} <span className="text-tp-ink-soft">en {root?.name}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : <p className="py-1 font-semibold text-tp-ink">No encontramos «{typed}».</p>}
+              {onCreateTopic && !creating && <button type="button" onClick={openCreate} className="mt-1 min-h-11 font-bold text-tp-violet underline underline-offset-2">Crear el tema «{typed}»</button>}
             </div>
           )
         )}
@@ -169,18 +181,17 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
             )}
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button type="button" onClick={create} disabled={creating.busy || !creating.name.trim() || !creating.area} className="tp-button bg-tp-ink px-4 text-sm font-extrabold text-white disabled:opacity-50">{creating.busy ? 'Creando…' : 'Crear tema'}</button>
-              <button type="button" onClick={() => setCreating(null)} className="min-h-11 px-1 text-sm font-semibold text-tp-ink-muted underline underline-offset-2">Cancelar</button>
+              <button type="button" onClick={() => setCreating(null)} className="min-h-11 px-1 text-sm font-semibold text-tp-ink-soft underline underline-offset-2">Cancelar</button>
             </div>
           </div>
         )}
 
-        {chosenAreas.length === 0 && !typed && <p className="mt-3 text-sm text-tp-ink-muted">Elige un tema arriba para ver opciones más específicas.</p>}
         {!typed && chosenAreas.map((area) => {
           const open = expanded[area.slug]
           const list = open ? area.children : area.children.slice(0, VISIBLE_CHILDREN)
           return area.children.length > 0 && (
             <div key={area.slug} className="mt-4">
-              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-tp-ink-muted">Dentro de {area.name}</p>
+              <p className="text-xs font-extrabold uppercase tracking-[0.12em] text-tp-ink-soft">Dentro de {area.name}</p>
               <TopicChips topics={list} isChosen={isChosen} onToggle={toggleTopic} tone={area.color} />
               {area.children.length > VISIBLE_CHILDREN && (
                 <button type="button" onClick={() => setExpanded((current) => ({ ...current, [area.slug]: !open }))} className="mt-1 min-h-11 text-sm font-bold text-tp-violet underline underline-offset-2">
@@ -192,14 +203,6 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
         })}
       </div>
 
-      {/* 3. Técnica */}
-      {technique && technique.children.length > 0 && (
-        <div>
-          <p className="flex items-center gap-2 text-sm font-bold text-tp-ink"><Step n={3} />Técnica de demostración <span className="font-semibold text-tp-ink-muted">(opcional)</span></p>
-          <TopicChips topics={technique.children} isChosen={isChosen} onToggle={toggleTopic} tone="bg-tp-coral-soft" />
-        </div>
-      )}
-
       {others.length > 0 && (
         <div>
           <p className="text-sm font-bold text-tp-ink">Otros temas</p>
@@ -209,7 +212,7 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
 
       {allowReserved && visibleTags.length > 0 && (
         <div>
-          <p className="text-sm font-bold text-tp-ink">Etiquetas <span className="font-semibold text-tp-ink-muted">(opcional)</span></p>
+          <p className="text-sm font-bold text-tp-ink">Etiquetas <span className="font-semibold text-tp-ink-soft">(opcional)</span></p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {visibleTags.map((tag) => {
               const on = chosenTags.includes(String(tag._id))
@@ -229,12 +232,6 @@ export default function VocabularyPicker({ topics, tags, value, onChange, onCrea
   )
 }
 
-const TECHNIQUE = 'technique'
-
-function Step({ n }) {
-  return <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-tp-ink bg-tp-yellow text-xs font-black">{n}</span>
-}
-
 function TopicChips({ topics, isChosen, onToggle, tone }) {
   return (
     <ul className="mt-2 flex flex-wrap gap-2">
@@ -245,7 +242,7 @@ function TopicChips({ topics, isChosen, onToggle, tone }) {
             <button type="button" aria-pressed={on} onClick={() => onToggle(topic)}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-tp-ink px-3 text-sm ${on ? `${tone} font-bold` : 'bg-tp-surface font-semibold hover:bg-tp-yellow-soft'}`}>
               {on && <span aria-hidden="true">✓</span>}{topic.name}
-              {topic.reviewStatus === 'pending' && <span className="text-xs font-bold text-tp-ink-muted">· en revisión</span>}
+              {topic.reviewStatus === 'pending' && <span className="text-xs font-bold text-tp-ink-soft">· en revisión</span>}
             </button>
           </li>
         )

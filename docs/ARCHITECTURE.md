@@ -105,7 +105,7 @@ needs a signed-in user, and the server checks the role on every request (see
 | Route | Endpoints |
 | --- | --- |
 | `/api/auth` | `POST /signup`, `POST /login`, `GET /me` |
-| `/api/problems` | `GET /` (search, filters, pages), `GET /facets`, `GET /:id`. In `/api/problems`, `/api/theory` and `/api/lists`: `?q=` ignores accents and capitals and also matches tag and topic names; `?area=<name>` takes an área with all its subtemas (or the older `tema` field); `?topics=` includes subtopics |
+| `/api/problems` | `GET /` (search, filters, pages), `GET /facets`, `GET /:id`. In `/api/problems`, `/api/theory` and `/api/lists`: `?q=` ignores accents and capitals and also matches tag names and subtema names or other names (signs and spaces ignored: «ma-mg» finds Desigualdades); `?area=<name>` takes an área with all its subtemas (or the older `tema` field); `?topics=` includes subtopics |
 | `/api/problems/:problemId/comments` | `GET /`, `POST /`, `DELETE /:commentId`, `POST /:commentId/reports` |
 | `/api/theory`, `/api/lists`, `/api/exams` | `GET /`, `GET /:id`. `GET /api/lists?source=teacherperi` or `?source=external` returns only TeacherPeri lists or only external resources |
 | `/api/collections` | `GET /:slug`: the problem boxes of one lesson. `GET /?codes=A,B`: the problems of a `[[problems:…]]` box |

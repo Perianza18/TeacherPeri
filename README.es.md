@@ -17,7 +17,7 @@ buscando material.
 | --- | --- | --- |
 | Inicio | Página de inicio con el «Problema del día» | Hecho |
 | Rutas | Rutas de estudio ordenadas, con progreso. La Ruta OMM tiene Preparación y 5 ciclos | Parcial: Preparación y Ciclo 1 están completos; las 14 lecciones del Ciclo 2 están escritas con el formato nuevo en el código y esperan su publicación |
-| Entrenamiento | Bibliotecas: Problemas (56), Teoría (37 lecciones), Exámenes (3), Listas (6) y Recursos externos (3) | Hecho. El código tiene 49 lecciones con el formato nuevo (todo lo anterior al Ciclo 3); el sitio las muestra cuando se publican |
+| Entrenamiento | Bibliotecas: Problemas (56), Teoría (37 lecciones), Exámenes (3), Listas (6) y Recursos externos (3). Los problemas se clasifican por área › subtema; cada subtema pertenece a una sola área y la búsqueda perdona acentos, signos y errores pequeños ([CONTENT.md](docs/es/CONTENT.md#áreas-y-subtemas)) | Hecho. El código tiene 49 lecciones con el formato nuevo (todo lo anterior al Ciclo 3); el sitio las muestra cuando se publican |
 | Comunidad | Comentarios, proponer problemas, sugerencias y reportes, moderación y revisión | Hecho. El foro y las @menciones están planeados |
 | Mi Espacio | Perfil, «Guardados» (colecciones), seguir, «Lo resolví» y la lista de resueltos, «Buscar usuarios», insignias | Hecho ([PROFILES.md](docs/es/PROFILES.md)) |
 | Experiencias, Equipo, Universidad | Blog, equipo, guías para la universidad | Planeado (hoy dicen «Próximamente») |

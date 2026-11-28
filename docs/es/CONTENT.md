@@ -46,6 +46,34 @@ el problema, no quien lo subió al sitio. No busques nombres faltantes solo para
 llenar el campo. No muestres dificultad en páginas ni tarjetas públicas de
 problemas o teoría. En las listas, usa «Ejercicio n» sin códigos internos.
 
+### Áreas y subtemas
+
+Cada problema tiene una o más de las cuatro áreas y, por cada área, al menos un
+subtema de **la lista de esa misma área**. Un subtema pertenece a una sola área:
+un problema de dos áreas lleva un subtema de cada lista, un nombre nunca se
+copia a otra área y una figura no basta para agregar un área (un cuadrado en un
+problema de conteo no es «Áreas»). La lista (noviembre de 2026,
+`server/src/data/topicCleanup.js`):
+
+| Área | Subtemas |
+| --- | --- |
+| Combinatoria | Conteo, Principio de casillas, Invariantes, Coloreos, Grafos, Juegos, Tableros, Recubrimientos, Conjuntos, Optimización, Combinatoria geométrica |
+| Geometría | Triángulos, Puntos y rectas notables, Circunferencias, Cuadriláteros, Ángulos, Áreas, Semejanza, Polígonos, Colinealidad y concurrencia, Lugares geométricos, Geometría 3D |
+| Teoría de Números | Divisibilidad, Primos y factorización, MCD y MCM, Congruencias, Ecuaciones diofánticas, Cuadrados perfectos, Dígitos y bases |
+| Álgebra | Desigualdades, Ecuaciones y sistemas, Ecuaciones funcionales, Polinomios, Factorización, Sucesiones y series, Parte entera |
+
+«Polinomios» existe, pero todavía ningún problema lo usa. Las antiguas técnicas
+de demostración (hijas de «Demostraciones») ya no se ofrecen para problemas.
+Cada subtema tiene otros nombres (`server/src/data/topicAliases.js`): nombres
+comunes en español, abreviaturas, nombres de teoremas y los nombres viejos de
+los subtemas que se unieron o renombraron («palomar», «MA-MG», «Euclides»,
+«Paridad»).
+
+`npm run atlas:clean-topics:<test|prod>` (prueba sin escribir; `-- --apply`
+escribe) aplica la limpieza y la reclasificación de cada problema
+(`server/src/data/problemTopicFixes.js`). Primero guarda un respaldo, escribe
+todo en una transacción y no cambia nada si se corre otra vez.
+
 ## Lecciones (Teoría)
 
 > **Estado:** Parcial. El formato nuevo ya funciona. En el código, las 49

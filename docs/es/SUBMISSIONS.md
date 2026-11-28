@@ -32,6 +32,25 @@ reportar errores. Nada de lo que mandan es público hasta que un admin lo revisa
 
 Con el enunciado pueden ir hasta 4 imágenes (ver [Imágenes en los problemas](#imágenes-en-los-problemas)).
 
+## Tema y Subtema
+
+El formulario tiene cinco pasos numerados: 1 Enunciado, 2 Imágenes, 3 Solución
+o respuesta, 4 Tema y 5 Subtema; «Es un problema de examen» va después, sin
+número. El enunciado y las descripciones de imágenes muestran «Usa $...$ para
+LaTeX, por ejemplo $x^2+1$.» como texto de ejemplo.
+
+«Tema» muestra las cuatro áreas (Geometría, Álgebra, Teoría de Números,
+Combinatoria; una o más). «Subtema (opcional)» muestra los subtemas de las áreas
+elegidas y tiene un buscador. Cada subtema pertenece a una sola área, y al
+elegirlo también se marca su área. Ya no hay paso de técnica de demostración.
+Las etiquetas solo aparecen en las pantallas del equipo.
+
+La búsqueda ignora acentos, mayúsculas, signos, guiones y espacios («ma-mg» = «mamg» = «ma mg»), reconoce otros nombres («palomar» → Principio de casillas) y perdona errores pequeños: 1 cambio en palabras de 4 a 7 letras y 2 en las más largas («casilas», «pitagoras», «congruensias»). Si nada coincide, ofrece los subtemas más cercanos como «¿Quisiste decir…?». Problemas y el selector de Subtema usan las mismas reglas (`src/lib/topicMatch.js`). Los otros nombres vienen de
+`server/src/data/topicAliases.js` y del campo `aliases` de cada `Topic`.
+
+«Crear tema» propone un subtema dentro de un área (`POST /api/submissions/topics`).
+Queda `pending` y solo su autor lo ve hasta que alguien del equipo lo revisa.
+
 ## Carpetas de examen
 
 Las carpetas de examen son documentos `Category` con `kind: exam` bajo una sola

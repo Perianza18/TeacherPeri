@@ -144,7 +144,7 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
     </PageHero>
     <section className="tp-container pb-24 pt-10">
     {areaLibrary && <>
-      <AreaFilters tree={tree} filters={filters} change={change} choose={choose} categories={metadata.categories} showFolders={type === 'problems'} />
+      <AreaFilters tree={tree} filters={filters} change={change} choose={choose} />
       <div className="mt-6"><ActiveFilters tree={tree} filters={filters} categories={metadata.categories} change={change} choose={choose} onClear={clearAll} /></div>
       {resultsBlock('mt-8', 'sm:grid-cols-2 xl:grid-cols-3')}
     </>}

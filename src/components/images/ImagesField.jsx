@@ -2,11 +2,13 @@ import { useId, useRef, useState } from 'react'
 import { ALT_MAX, IMAGES_PER_PROBLEM, imageSrc, uploadImage } from '../../lib/images'
 import { hasLoneDollar } from '../../lib/mathAlt'
 import MathText from '../math/MathText'
+import StepNumber from '../submissions/StepNumber'
 
 // Add, describe, replace, reorder or remove a problem's pictures.
 // `value` is [{ image, alt, placement }]. `allowSolution` (editors and admins)
 // lets a picture go inside the solution instead of under the statement.
-export default function ImagesField({ value, onChange, token, allowSolution = false }) {
+// `step` shows the numbered circle of «Proponer un problema».
+export default function ImagesField({ value, onChange, token, allowSolution = false, step = null }) {
   const id = useId()
   const fileInput = useRef(null)
   const replaceIndex = useRef(null)
@@ -43,8 +45,8 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <p className="text-sm font-bold">Imágenes (opcional)</p>
-        <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink-muted">Hasta {IMAGES_PER_PROBLEM}: PNG, JPG o WebP de máximo 5 MB. Cada una necesita una descripción para quien no puede verla, por ejemplo «Triángulo $ABC$ con la altura desde $A$ marcada». La descripción no aparece en la página: la leen los lectores de pantalla. Puedes usar $…$ para las fórmulas.</p>
+        <p className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step && <StepNumber n={step} />}Imágenes <span className="font-semibold text-tp-ink-soft">(opcional)</span></p>
+        <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink-soft">Hasta {IMAGES_PER_PROBLEM} imágenes PNG, JPG o WebP, de máximo 5 MB cada una. Añade una descripción para quien no pueda verlas.</p>
       </div>
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} className="sr-only" tabIndex={-1} aria-hidden="true" />
       {value.length > 0 && (
@@ -54,10 +56,10 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
               <img src={imageSrc(entry.image)} alt="" className="h-28 w-full shrink-0 rounded-[10px] border-2 border-tp-ink bg-tp-paper object-contain sm:w-40" />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <label htmlFor={`${id}-alt-${index}`} className="text-sm font-bold">Descripción de la imagen {index + 1}</label>
-                <textarea id={`${id}-alt-${index}`} value={entry.alt} onChange={(event) => update(index, { alt: event.target.value })} rows={2} maxLength={ALT_MAX} required aria-describedby={`${id}-ayuda`} className="tp-input text-sm" />
+                <textarea id={`${id}-alt-${index}`} value={entry.alt} onChange={(event) => update(index, { alt: event.target.value })} rows={2} maxLength={ALT_MAX} required aria-describedby={`${id}-ayuda`} placeholder="Usa $...$ para LaTeX, por ejemplo $x^2+1$." className="tp-input text-sm" />
                 {entry.alt.trim() && (
                   <div className="rounded-[10px] border-2 border-dashed border-tp-rule bg-tp-paper px-3 py-2">
-                    <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink-muted">Vista previa</p>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink-soft">Vista previa</p>
                     <MathText text={entry.alt} className="break-words text-sm leading-6 text-tp-ink" />
                     {hasLoneDollar(entry.alt) && <p className="mt-1 text-sm font-semibold text-red-700">Hay un signo $ sin cerrar. Cada fórmula va entre $…$.</p>}
                   </div>
@@ -75,7 +77,7 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
                   <button type="button" onClick={() => pick(index)} disabled={state.busy} className="min-h-11 text-tp-violet underline underline-offset-2">Reemplazar</button>
                   {index > 0 && <button type="button" onClick={() => move(index, -1)} className="min-h-11 underline underline-offset-2">Subir</button>}
                   {index < value.length - 1 && <button type="button" onClick={() => move(index, 1)} className="min-h-11 underline underline-offset-2">Bajar</button>}
-                  <button type="button" onClick={() => onChange(value.filter((_, i) => i !== index))} className="min-h-11 text-tp-ink-muted underline underline-offset-2">Quitar</button>
+                  <button type="button" onClick={() => onChange(value.filter((_, i) => i !== index))} className="min-h-11 text-tp-ink-soft underline underline-offset-2">Quitar</button>
                 </div>
               </div>
             </li>
