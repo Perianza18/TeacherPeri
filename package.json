@@ -45,6 +45,8 @@
     "atlas:sync-exams:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod sync-exams",
     "atlas:import-exams:test": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js test import-exams",
     "atlas:import-exams:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod import-exams",
+    "atlas:clean-topics:test": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js test clean-topics",
+    "atlas:clean-topics:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod clean-topics",
     "test:browser": "playwright test",
     "start": "node server/src/server.js"
   },

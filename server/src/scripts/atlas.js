@@ -29,6 +29,7 @@ export const TOOLS = {
   import: { script: 'import-mvp-content.js', uriVar: 'MONGO_CONTENT_IMPORT_URI', confirmVar: 'CONTENT_IMPORT_CONFIRM' },
   'sync-exams': { script: 'sync-exam-folders.js', uriVar: 'MONGO_EXAM_SYNC_URI', confirmVar: 'EXAM_SYNC_CONFIRM' },
   'import-exams': { script: 'import-exam-problems.js', uriVar: 'MONGO_EXAM_IMPORT_URI', confirmVar: 'EXAM_IMPORT_CONFIRM' },
+  'clean-topics': { script: 'clean-up-topics.js', uriVar: 'MONGO_TOPIC_CLEANUP_URI', confirmVar: 'TOPIC_CLEANUP_CONFIRM' },
 }
 
 export class AtlasError extends Error {}
