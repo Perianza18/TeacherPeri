@@ -1,23 +1,16 @@
 import ExamTitleField from './ExamTitleField'
-import { useEffect, useId, useRef, useState } from 'react'
+import ProposalTextField from './ProposalTextField'
+import { useEffect, useState } from 'react'
 import { apiFetch } from '../../lib/api'
-import MathText from '../math/MathText'
 import VocabularyPicker from './VocabularyPicker'
 import ExamFolderPicker from './ExamFolderPicker'
 import ImagesField from '../images/ImagesField'
 import StepNumber from './StepNumber'
 
-const LATEX_PLACEHOLDER = 'Usa $...$ para LaTeX, por ejemplo $x^2+1$.'
-
-const STATEMENT_MAX = 5000
-const SOLUTION_MAX = 20000
-
 // The form to propose a problem or change one of yours. `initial` is a
 // proposal ({ enunciado, topics, tags, isExam, examFolder, problemNumber });
 // `problemId` switches it to editing. `onSaved` receives the server's view.
 export default function ProblemSubmissionForm({ token, initial, problemId = null, isLive = false, onSaved, onCancel }) {
-  const id = useId()
-  const textareaRef = useRef(null)
   const [form, setForm] = useState(() => ({ ...initial, solution: initial.solution ?? '', problemNumber: initial.problemNumber ?? '', images: initial.images ?? [] }))
   const [showSolution, setShowSolution] = useState(() => Boolean(initial.solution))
   const [data, setData] = useState({ topics: [], tags: [], folders: [], error: null, loaded: false })
@@ -39,19 +32,6 @@ export default function ProblemSubmissionForm({ token, initial, problemId = null
     const topic = await apiFetch('/api/submissions/topics', { method: 'POST', token, body: { name, parent } })
     setData((current) => ({ ...current, topics: [...current.topics, topic] }))
     return topic
-  }
-
-  const insertMath = () => {
-    const el = textareaRef.current
-    if (!el) return
-    const { selectionStart: start, selectionEnd: end, value } = el
-    const selected = value.slice(start, end)
-    set('enunciado', `${value.slice(0, start)}$${selected}$${value.slice(end)}`)
-    requestAnimationFrame(() => {
-      el.focus()
-      const caret = selected ? end + 2 : start + 1
-      el.setSelectionRange(caret, caret)
-    })
   }
 
   const submit = async (event) => {
@@ -89,31 +69,7 @@ export default function ProblemSubmissionForm({ token, initial, problemId = null
         </p>
       )}
 
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <label htmlFor={`${id}-enunciado`} className="flex items-center gap-2 text-sm font-bold text-tp-ink"><StepNumber n={1} />Enunciado</label>
-          <button type="button" onClick={insertMath} className="min-h-11 rounded-[10px] border-2 border-tp-ink bg-tp-violet-soft px-3 text-sm font-bold">$ LaTeX</button>
-        </div>
-        <textarea
-          id={`${id}-enunciado`}
-          ref={textareaRef}
-          value={form.enunciado}
-          onChange={(event) => set('enunciado', event.target.value)}
-          rows={8}
-          maxLength={STATEMENT_MAX}
-          required
-          aria-describedby={`${id}-enunciado-ayuda`}
-          placeholder={LATEX_PLACEHOLDER}
-          className="tp-input min-h-48 leading-7"
-        />
-        <p id={`${id}-enunciado-ayuda`} className="self-end text-xs font-semibold text-tp-ink-soft">{form.enunciado.length}/{STATEMENT_MAX}</p>
-        {form.enunciado.trim() && (
-          <div className="rounded-[10px] border-2 border-dashed border-tp-rule bg-tp-surface px-4 py-3">
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink-soft">Vista previa</p>
-            <MathText text={form.enunciado} className="whitespace-pre-wrap break-words leading-7 text-tp-ink" />
-          </div>
-        )}
-      </div>
+      <ProposalTextField label="Enunciado" step={<StepNumber n={1} />} value={form.enunciado} onChange={(value) => set('enunciado', value)} />
 
       <ImagesField value={form.images} onChange={(images) => set('images', images)} token={token} step={2} />
 
@@ -125,26 +81,8 @@ export default function ProblemSubmissionForm({ token, initial, problemId = null
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor={`${id}-solucion`} className="flex items-center gap-2 text-sm font-bold text-tp-ink"><StepNumber n={3} />Solución o respuesta <span className="font-semibold text-tp-ink-soft">(opcional)</span></label>
-              <button type="button" onClick={() => { set('solution', ''); setShowSolution(false) }} className="min-h-11 px-1 text-sm font-semibold text-tp-ink underline underline-offset-2">Quitar</button>
-            </div>
-            <textarea
-              id={`${id}-solucion`}
-              autoFocus={!initial.solution}
-              value={form.solution}
-              onChange={(event) => set('solution', event.target.value)}
-              rows={6}
-              maxLength={SOLUTION_MAX}
-              placeholder="Puede ser solo la respuesta (por ejemplo, $n=7$) o la solución completa."
-              className="tp-input min-h-36 leading-7"
-            />
-            {form.solution.trim() && (
-              <div className="rounded-[10px] border-2 border-dashed border-tp-rule bg-tp-paper px-4 py-3">
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink-soft">Vista previa</p>
-                <MathText text={form.solution} className="whitespace-pre-wrap break-words leading-7 text-tp-ink" />
-              </div>
-            )}
+            <ProposalTextField label="Solución o respuesta (opcional)" step={<StepNumber n={3} />} solution value={form.solution} onChange={(value) => set('solution', value)} />
+            <button type="button" onClick={() => { set('solution', ''); setShowSolution(false) }} className="min-h-11 self-start font-semibold underline">Quitar solución</button>
           </div>
         )}
       </div>

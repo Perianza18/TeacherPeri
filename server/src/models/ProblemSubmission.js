@@ -61,6 +61,9 @@ const submissionSchema = new mongoose.Schema(
     kind: { type: String, enum: SUBMISSION_KINDS, required: true },
     proposed: { type: proposalSchema, required: true },
     status: { type: String, enum: SUBMISSION_STATUSES, default: 'pending' },
+    originalStatement: { type: String, immutable: true },
+    originalSolution: { type: String, immutable: true },
+    authorMessage: { type: String, maxlength: 500, default: '' },
     reason: { type: String, trim: true, maxlength: REJECTION_REASON_MAX, default: null },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },
@@ -70,10 +73,29 @@ const submissionSchema = new mongoose.Schema(
     // Later: an editor's direct change is stored as an approved revision.
     appliedDirectly: { type: Boolean, default: false },
   },
-  { timestamps: true },
+  { timestamps: true, optimisticConcurrency: true },
 )
+
+submissionSchema.pre('validate', function snapshotNewProposal() {
+  if (this.isNew && this.proposed) {
+    this.originalStatement ??= this.proposed.enunciado
+    this.originalSolution ??= this.proposed.solution || ''
+  }
+})
+
+// Snapshot the stored text atomically before anyone can replace a legacy proposal.
+export async function snapshotPending(filter = {}) {
+  await ProblemSubmission.collection.updateMany({
+    ...filter, status: 'pending',
+    $or: [{ originalStatement: { $exists: false } }, { originalSolution: { $exists: false } }],
+  }, [{ $set: {
+    originalStatement: { $ifNull: ['$originalStatement', '$proposed.enunciado'] },
+    originalSolution: { $ifNull: ['$originalSolution', { $ifNull: ['$proposed.solution', ''] }] },
+  } }])
+}
 
 submissionSchema.index({ status: 1, createdAt: 1 })
 submissionSchema.index({ problem: 1 }, { unique: true, partialFilterExpression: { status: 'pending' }, name: 'one_pending_per_problem' })
 
-export default mongoose.model('ProblemSubmission', submissionSchema)
+const ProblemSubmission = mongoose.model('ProblemSubmission', submissionSchema)
+export default ProblemSubmission

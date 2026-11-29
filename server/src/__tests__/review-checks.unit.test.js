@@ -85,8 +85,8 @@ describe('vocabulary and folders', () => {
 describe('reading a proposal from the browser', () => {
   const id = '64b000000000000000000001'
   it('keeps only known fields and validates ids and numbers', () => {
-    expect(parseProposal({ enunciado: ' Hola \r\n', topics: [id, id], publicationStatus: 'published' }).proposal).toEqual({ enunciado: 'Hola', solution: '', topics: [id], tags: [], isExam: false, examFolder: null, problemNumber: null, images: [] })
-    expect(parseProposal({ enunciado: 'Hola', solution: ' $x=2$ \r\n' }).proposal.solution).toBe('$x=2$')
+    expect(parseProposal({ enunciado: ' Hola \r\n', topics: [id, id], publicationStatus: 'published' }).proposal).toEqual({ enunciado: ' Hola \r\n', solution: '', topics: [id], tags: [], isExam: false, examFolder: null, problemNumber: null, images: [] })
+    expect(parseProposal({ enunciado: 'Hola', solution: ' $x=2$ \r\n' }).proposal.solution).toBe(' $x=2$ \r\n')
     expect(parseProposal({ enunciado: 'Hola', solution: 'x'.repeat(20001) }).error).toMatch(/solución/)
     expect(parseProposal({ enunciado: 'Hola', images: [{ image: id, alt: 'Triángulo ABC.', placement: 'solution' }] }).error).toMatch(/enunciado/)
     expect(parseProposal({ enunciado: 'Hola', images: [{ image: id, alt: ' Triángulo   ABC. ' }] }).proposal.images).toEqual([{ image: id, alt: 'Triángulo ABC.', placement: 'statement' }])

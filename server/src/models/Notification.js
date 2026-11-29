@@ -18,7 +18,7 @@ const notificationSchema = new mongoose.Schema(
     // Where the notification leads on the site (a path such as /panel/cambios/<id>).
     link: { type: String, trim: true, maxlength: 300, default: null },
     revision: { type: mongoose.Schema.Types.ObjectId, ref: 'ContentRevision', default: null },
-    message: { type: String, required: true, trim: true, maxlength: 1200 },
+    message: { type: String, required: true, trim: true, maxlength: 1800 },
     readAt: { type: Date, default: null },
   },
   { timestamps: true },

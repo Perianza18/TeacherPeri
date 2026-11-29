@@ -14,7 +14,7 @@ import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { examPathLabel, folderPath } from './examFolders.js'
 import { rootOf, topicsVisibleTo } from './topics.js'
 import { parseImageList } from './images.js'
-import { SOLUTION_MAX } from './review/checks.js'
+import { STATEMENT_MAX, SOLUTION_MAX } from './review/checks.js'
 
 const MAX_TERMS = 10
 const isId = (value) => typeof value === 'string' && mongoose.isObjectIdOrHexString(value)
@@ -23,8 +23,9 @@ const unique = (values) => [...new Set(values.map(String))]
 // Only these fields are read from the browser; anything else in the body
 // (publicationStatus, status, author, codigo…) is ignored.
 export function parseProposal(body = {}) {
-  const enunciado = typeof body.enunciado === 'string' ? body.enunciado.replace(/\r\n/g, '\n').trim() : ''
-  const solution = typeof body.solution === 'string' ? body.solution.replace(/\r\n/g, '\n').trim() : ''
+  const enunciado = typeof body.enunciado === 'string' ? body.enunciado : ''
+  const solution = typeof body.solution === 'string' ? body.solution : ''
+  if (enunciado.length > STATEMENT_MAX) return { error: `El enunciado no puede pasar de ${STATEMENT_MAX} caracteres.` }
   if (solution.length > SOLUTION_MAX) return { error: `La solución no puede pasar de ${SOLUTION_MAX} caracteres.` }
   const ids = (value, label) => {
     if (value === undefined || value === null) return []

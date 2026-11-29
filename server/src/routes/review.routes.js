@@ -26,10 +26,11 @@ import mongoose from 'mongoose'
 import Category from '../models/Category.js'
 import Topic from '../models/Topic.js'
 import { topicView } from '../lib/topics.js'
+import { snapshotPending } from '../models/ProblemSubmission.js'
 import User from '../models/User.js'
 import { requireAuth, requirePermission } from '../middleware/auth.js'
 import {
-  ReviewError, approveFolder, approveSubmission, approveTopic, listPending, mergeTopic, rejectFolder, rejectSubmission, rejectTopic, renameFolder, renameTopic, showSubmission,
+  ReviewError, saveReview, approveFolder, approveSubmission, approveTopic, listPending, mergeTopic, rejectFolder, rejectSubmission, rejectTopic, renameFolder, renameTopic, showSubmission,
 } from '../lib/review/service.js'
 
 const router = Router()
@@ -75,6 +76,7 @@ async function run(res, action) {
       const checks = (error.findings || []).map((finding) => ({ ...finding, message: FINDINGS[finding.code] || finding.message }))
       return res.status(permission ? 403 : 400).json({ error: permission ? 'No tienes permiso para hacer esto.' : spanish(error), ...(checks.length ? { checks } : {}) })
     }
+    if (error.name === 'VersionError') return res.status(409).json({ error: 'El envío cambió. Vuelve a abrirlo para ver la versión más reciente.' })
     if (error.name === 'ValidationError') return res.status(409).json({ error: Object.values(error.errors)[0]?.message || 'No se pudo guardar.' })
     throw error
   }
@@ -100,6 +102,7 @@ export function fixesFromBody(body = {}) {
 }
 
 router.get('/', requirePermission('submissions:review'), async (_req, res) => {
+  await snapshotPending()
   res.json(await listPending())
 })
 
@@ -112,17 +115,29 @@ router.get('/folders', requirePermission('folders:review'), async (_req, res) =>
 
 router.get('/submissions/:id', requirePermission('submissions:review'), async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: 'Ese envío no existe.' })
+  await snapshotPending({ _id: new mongoose.Types.ObjectId(req.params.id) })
   return run(res, () => showSubmission(req.params.id))
+})
+
+router.use('/submissions/:id', requirePermission('submissions:review'), async (req, res, next) => {
+  if (!isId(req.params.id)) return res.status(404).json({ error: 'Ese envío no existe.' })
+  await snapshotPending({ _id: new mongoose.Types.ObjectId(req.params.id) })
+  next()
+})
+
+router.post('/submissions/:id/save', async (req, res) => {
+  return run(res, async () => saveReview({ ref: req.params.id, reviewer: await reviewer(req),
+    input: req.body?.proposal, message: req.body?.message, updatedAt: req.body?.updatedAt }))
 })
 
 router.post('/submissions/:id/approve', requirePermission('submissions:review'), async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: 'Ese envío no existe.' })
-  return run(res, async () => approveSubmission({ ref: req.params.id, reviewer: await reviewer(req), fixes: fixesFromBody(req.body), apply: true }))
+  return run(res, async () => approveSubmission({ ref: req.params.id, reviewer: await reviewer(req), fixes: fixesFromBody(req.body), input: req.body?.proposal, message: req.body?.message, updatedAt: req.body?.updatedAt, apply: true }))
 })
 
 router.post('/submissions/:id/reject', requirePermission('submissions:review'), async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: 'Ese envío no existe.' })
-  return run(res, async () => rejectSubmission({ ref: req.params.id, reviewer: await reviewer(req), reason: req.body?.reason, apply: true }))
+  return run(res, async () => rejectSubmission({ ref: req.params.id, reviewer: await reviewer(req), reason: req.body?.reason, message: req.body?.message, updatedAt: req.body?.updatedAt, apply: true }))
 })
 
 router.post('/folders/:id/approve', requirePermission('folders:review'), async (req, res) => {

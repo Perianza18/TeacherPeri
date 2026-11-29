@@ -25,7 +25,8 @@ import { can, roleOf } from '../permissions.js'
 import { recordReview } from '../activity.js'
 import { awardBadges } from '../badges.js'
 import { folderPath, parseFolderName } from '../examFolders.js'
-import { derivedProblemFields, proposalFromProblem, statementImages, vocabulary } from '../submissions.js'
+import { parseProposal, derivedProblemFields, proposalFromProblem, statementImages, vocabulary } from '../submissions.js'
+import { personView, PERSON_FIELDS } from '../personView.js'
 import { imageUrl } from '../images.js'
 import { examFolderMap, examFoldersOfProblem, folderAndDescendants, syncFolderExams, syncProblemExams } from '../examSync.js'
 import { hasErrors, runSubmissionChecks } from './checks.js'
@@ -94,7 +95,7 @@ function describeProposal(proposal, ctx) {
 
 export async function listPending() {
   const [submissions, folders, openFlags, pendingTopics] = await Promise.all([
-    ProblemSubmission.find({ status: 'pending' }).sort({ createdAt: 1 }).populate('author', 'username').populate('problem', 'codigo publicationStatus').lean(),
+    ProblemSubmission.find({ status: 'pending' }).sort({ createdAt: 1 }).populate('author', PERSON_FIELDS).populate('problem', 'codigo publicationStatus').lean(),
     Category.find({ kind: 'exam', reviewStatus: 'pending' }).sort({ createdAt: 1 }).populate('createdBy', 'username').lean(),
     Flag.countDocuments({ status: 'open' }),
     Topic.find({ reviewStatus: 'pending' }).sort({ createdAt: 1 }).populate('createdBy', 'username').lean(),
@@ -109,6 +110,7 @@ export async function listPending() {
         id: String(submission._id),
         codigo: submission.problem?.codigo,
         kind: submission.kind,
+        proposer: submission.author ? personView(submission.author) : null,
         author: submission.author?.username ?? null,
         createdAt: submission.createdAt,
         ...describeProposal(submission.proposed, ctx),
@@ -147,6 +149,10 @@ export async function showSubmission(ref) {
     createdAt: submission.createdAt,
     proposed,
     // The same proposal with ids, for the review screen's pickers.
+    originalStatement: submission.originalStatement ?? proposed.enunciado,
+    originalSolution: submission.originalSolution ?? proposed.solution,
+    authorMessage: submission.authorMessage || '',
+    updatedAt: submission.updatedAt,
     proposedIds: {
       topics: (submission.proposed.topics || []).map(String),
       tags: (submission.proposed.tags || []).map(String),
@@ -223,13 +229,65 @@ async function refreshPoints(userId) {
 
 // --- approve / reject ---------------------------------------------------------
 
-export async function approveSubmission({ ref, reviewer, fixes = {}, apply = false }) {
+function checkVersion(submission, updatedAt) {
+  if (updatedAt && new Date(updatedAt).getTime() !== submission.updatedAt.getTime()) {
+    throw new ReviewError('El envío cambió. Vuelve a abrirlo para ver la versión más reciente.')
+  }
+}
+
+function reviewProposal(input, submission, fixes, ctx) {
+  if (!input) return applyFixes(submission.proposed.toObject(), fixes, ctx)
+  const parsed = parseProposal(input)
+  if (parsed.error) throw new ReviewError(parsed.error)
+  const existing = statementImages(submission.proposed.images)
+  const keep = new Set(parsed.proposal.images.map((entry) => entry.image))
+  if (parsed.proposal.images.some((entry) => !existing.some((old) => old.image === entry.image))) {
+    throw new ReviewError('Solo puedes conservar o quitar imágenes de este envío.')
+  }
+  return { ...parsed.proposal, images: existing.filter((entry) => keep.has(entry.image)) }
+}
+
+function messageForAuthor(message) {
+  if (typeof message !== 'string' || message.trim().length > 500) throw new ReviewError('El mensaje debe tener hasta 500 caracteres.')
+  return message.trim()
+}
+
+export async function saveReview({ ref, reviewer, input, message, updatedAt }) {
+  assertReviewer(reviewer, 'submissions:review')
+  const submission = await findSubmission(ref)
+  checkVersion(submission, updatedAt)
+  const ctx = await reviewContext(submission.problem)
+  const proposed = reviewProposal(input, submission, {}, ctx)
+  const checks = runSubmissionChecks(proposed, ctx)
+  if (hasErrors(checks)) throw new ReviewError('Revisa los campos señalados.', checks)
+  submission.set({ proposed, checks, authorMessage: messageForAuthor(message ?? submission.authorMessage ?? '') })
+  await submission.save()
+  return { updatedAt: submission.updatedAt, checks }
+}
+
+// Atlas can commit publication, review history and notification together.
+// Standalone development databases use the submission's optimistic version.
+mongoose.set('transactionAsyncLocalStorage', true)
+function decision(options, action) {
+  const topology = mongoose.connection.client?.topology?.description.type
+  if (options.apply && ['ReplicaSetWithPrimary', 'Sharded'].includes(topology)) {
+    return mongoose.connection.transaction(() => action(options))
+  }
+  return action(options)
+}
+
+export const approveSubmission = (options) => decision(options, approve)
+export const rejectSubmission = (options) => decision(options, reject)
+
+async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, apply = false }) {
   assertReviewer(reviewer, 'submissions:review')
   const submission = await findSubmission(ref)
   const problem = await Problem.findById(submission.problem)
   if (!problem || problem.deletedAt) throw new ReviewError('The problem was deleted; nothing to approve.')
   const ctx = await reviewContext(problem._id)
-  const proposal = applyFixes(submission.proposed.toObject(), fixes, ctx)
+  checkVersion(submission, updatedAt)
+  const note = messageForAuthor(message ?? submission.authorMessage ?? '')
+  const proposal = reviewProposal(input, submission, fixes, ctx)
   if (fixes.difficulty && !DIFFICULTY_LEVELS.includes(fixes.difficulty)) throw new ReviewError(`--difficulty must be one of ${DIFFICULTY_LEVELS.join(', ')}.`)
 
   // A pending folder is approved together with the problem (listed in
@@ -256,7 +314,7 @@ export async function approveSubmission({ ref, reviewer, fixes = {}, apply = fal
     enunciado: proposal.enunciado,
     // A solution only replaces the live one when the proposal brings one
     // (proposals sent before the field existed have none).
-    ...(proposal.solution ? { solution: proposal.solution } : {}),
+    ...(input || submission.originalSolution !== undefined || proposal.solution ? { solution: proposal.solution || undefined } : {}),
     topics: proposal.topics,
     tags: proposal.tags,
     // The statement pictures come from the proposal; pictures an editor put in
@@ -280,13 +338,13 @@ export async function approveSubmission({ ref, reviewer, fixes = {}, apply = fal
   ]
   if (apply) {
     const now = new Date()
+    submission.set({ status: 'approved', proposed: proposal, authorMessage: note, reviewedBy: reviewer._id, reviewedAt: now, checks: findings })
+    await submission.save()
     for (const folder of folders) await Category.updateOne({ _id: folder._id, reviewStatus: 'pending' }, { reviewStatus: 'approved', reviewedBy: reviewer._id, reviewedAt: now })
     problem.set(update)
     await problem.save()
     await syncProblemExams(before, problem)
-    submission.set({ status: 'approved', proposed: proposal, reviewedBy: reviewer._id, reviewedAt: now, checks: findings })
-    await submission.save()
-    await notify(submission.author, 'submission-approved', problem, submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`)
+    await notify(submission.author, 'submission-approved', problem, (submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`) + (note ? `\n${note}` : ''))
     await refreshPoints(submission.author)
     const folderNote = folders.length ? ` También aprobó la carpeta «${folderPath(proposal.examFolder, ctx.foldersById).join(' › ')}».` : ''
     await recordReview({
@@ -297,21 +355,23 @@ export async function approveSubmission({ ref, reviewer, fixes = {}, apply = fal
   return { mode: apply ? 'applied' : 'dry-run', codigo: problem.codigo, problemId: String(problem._id), changes, findings }
 }
 
-export async function rejectSubmission({ ref, reviewer, reason, apply = false }) {
+async function reject({ ref, reviewer, reason, message, updatedAt, apply = false }) {
   assertReviewer(reviewer, 'submissions:review')
   const text = typeof reason === 'string' ? reason.trim() : ''
   if (text.length < 5) throw new ReviewError('A rejection needs a reason (--reason "…", at least 5 characters). The author will read it.')
   if (text.length > REJECTION_REASON_MAX) throw new ReviewError(`The reason cannot exceed ${REJECTION_REASON_MAX} characters.`)
   const submission = await findSubmission(ref)
+  checkVersion(submission, updatedAt)
+  const note = messageForAuthor(message ?? submission.authorMessage ?? '')
   const problem = await Problem.findById(submission.problem).select('codigo titulo publicationStatus').lean()
   const changes = [
     `reject submission ${submission._id} (${problem?.codigo}) with reason: ${text}`,
     problem?.publicationStatus === 'published' ? 'the published version stays as it is' : 'the problem stays unpublished; the author can edit and resend it',
   ]
   if (apply) {
-    submission.set({ status: 'rejected', reason: text, reviewedBy: reviewer._id, reviewedAt: new Date() })
+    submission.set({ status: 'rejected', reason: text, authorMessage: note, reviewedBy: reviewer._id, reviewedAt: new Date() })
     await submission.save()
-    await notify(submission.author, 'submission-rejected', problem, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}`)
+    await notify(submission.author, 'submission-rejected', problem, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}` + (note ? `\n${note}` : ''))
     await recordReview({
       targetType: 'problem', target: submission.problem, targetLabel: `${problem?.codigo ?? 'Problema'} «${problem?.titulo ?? ''}»`, reviewer, action: 'rejected',
       summary: `${submission.kind === 'edit' ? 'los cambios propuestos a' : 'el problema nuevo'} ${problem?.codigo ?? ''}.`, note: text,

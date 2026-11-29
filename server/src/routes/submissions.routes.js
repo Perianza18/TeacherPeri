@@ -21,7 +21,7 @@ import mongoose from 'mongoose'
 import Category from '../models/Category.js'
 import Problem from '../models/Problem.js'
 import Topic from '../models/Topic.js'
-import ProblemSubmission from '../models/ProblemSubmission.js'
+import ProblemSubmission, { snapshotPending } from '../models/ProblemSubmission.js'
 import { requireAuth, requirePermission } from '../middleware/auth.js'
 import { ensureExamRoot, examFoldersVisibleTo, folderPath, parseFolderName } from '../lib/examFolders.js'
 import { hasErrors, runSubmissionChecks } from '../lib/review/checks.js'
@@ -186,6 +186,7 @@ router.put('/mine/:id', requirePermission('problems:edit-own'), async (req, res)
   const checks = runSubmissionChecks(proposal, { topics, tags, folders, problems })
   if (hasErrors(checks)) return invalid(res, checks)
 
+  await snapshotPending({ problem: problem._id })
   const pending = await ProblemSubmission.findOne({ problem: problem._id, status: 'pending' })
   const isLive = problem.publicationStatus === 'published'
   if (isLive && !pending && sameProposal(proposal, proposalFromProblem(problem.toObject(), allById))) {
