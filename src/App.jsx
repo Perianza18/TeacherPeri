@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './context/useAuth'
+import { canEdit } from './lib/panel'
 import HomePage from './pages/HomePage'
 import RedirectToEntrenamientoListas from './pages/ListasPage'
 
@@ -28,6 +30,7 @@ const MisEnviosPage = lazy(() => import('./pages/MisEnviosPage'))
 const EditarEnvioPage = lazy(() => import('./pages/MisEnviosPage').then((module) => ({ default: module.EditarEnvioPage })))
 const PerfilPage = lazy(() => import('./pages/PerfilPage'))
 const RankingsPage = lazy(() => import('./pages/RankingsPage'))
+const PagePlaceholder = lazy(() => import('./components/PagePlaceholder'))
 const UserListPage = lazy(() => import('./pages/UserListPage'))
 const RedirectToCollection = lazy(() => import('./pages/UserListPage').then((module) => ({ default: module.RedirectToCollection })))
 // Team pages (editors and admins). The server checks every permission.
@@ -52,6 +55,14 @@ const ProblemCardPreviewPage = import.meta.env.DEV ? lazy(() => import('./pages/
 const TheoryDraftPage = import.meta.env.DEV ? lazy(() => import('./pages/TheoryDraftPage')) : null
 const TheoryTestLessonPage = import.meta.env.DEV ? lazy(() => import('./pages/TheoryTestLessonPage')) : null
 
+// Rankings is still being finished: local dev and Admin/Editor accounts see
+// the real page; everyone else sees the «Próximamente» placeholder.
+function RankingsRoute() {
+  const { auth } = useAuth()
+  if (import.meta.env.DEV || canEdit(auth)) return <RankingsPage />
+  return <PagePlaceholder title="Rankings" description="Pronto publicaremos el ranking." />
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -63,7 +74,7 @@ function App() {
           {TheoryTestLessonPage && <Route path="/dev/teoria-prueba" element={<TheoryTestLessonPage />} />}
           {TheoryDraftPage && <Route path="/dev/teoria-borrador/:slug" element={<TheoryDraftPage />} />}
           <Route path="/rutas" element={<RutasPage />} />
-          <Route path="/rankings" element={<RankingsPage />} />
+          <Route path="/rankings" element={<RankingsRoute />} />
           <Route path="/rutas/*" element={<PathPage />} />
           <Route path="/entrenamiento" element={<EntrenamientoPage />}>
             <Route index element={<Navigate to="problemas" replace />} />
