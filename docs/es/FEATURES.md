@@ -131,6 +131,7 @@ Una Ruta es un recorrido ordenado por material que ya existe. En
 | Sistema de diseño «Cómic refinado» | Hecho | Colores, fuentes y estilos compartidos en `src/index.css`. Reglas en [DESIGN.md](DESIGN.md) |
 | Funciona en celulares (desde 375 px) | Hecho | |
 | Hospedaje: Vercel (sitio), Render (API), MongoDB Atlas (base de datos) | Hecho | Ver [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Las pestañas abiertas se recuperan tras un despliegue | Hecho | Una página abierta antes de un despliegue pide archivos de la versión anterior, que ya no existen. El sitio se recarga una vez para obtener la versión nueva en lugar de quedarse en blanco (`src/lib/staleBuild.js`). Si vuelve a fallar en menos de 10 segundos, muestra el error en lugar de recargar otra vez |
 | Dominio propio | Planeado | **Hoy:** teacherperi.vercel.app |
 
 Los créditos usan el nombre completo de la competencia y, solo cuando se conoce, quien propuso originalmente el problema; los originales de TeacherPeri muestran su fuente breve. Las listas omiten códigos internos y las tarjetas y páginas de teoría omiten la dificultad.
