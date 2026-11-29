@@ -111,7 +111,8 @@ test('exam and list reuse canonical problem links', async ({ page }, testInfo) =
   await assertFits(page)
   await page.goto(`/entrenamiento/listas/${entry('List', 'mixto-ciclo-1')._id}`)
   await expect(page.locator('main ol > li')).toHaveCount(5)
-  await expect(page.getByRole('link', { name: 'La diferencia divisible →' })).toHaveAttribute('href', `/entrenamiento/problemas/${entry('Problem', 'TP-C05')._id}`)
+  // Lists don't show TeacherPeri's own problem titles, only «Abrir problema».
+  await expect(page.locator('main ol > li').first().getByRole('link', { name: 'Abrir problema →' })).toHaveAttribute('href', `/entrenamiento/problemas/${entry('Problem', 'TP-C05')._id}`)
   await assertFits(page)
 })
 
