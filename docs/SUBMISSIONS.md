@@ -141,10 +141,15 @@ needed a migration.
   Mis envíos and can withdraw a pending one (`DELETE /api/solutions/:id`).
 - **Points** (`server/src/lib/levels.js`) only come from what the team accepted,
   so nobody climbs by pressing «Resuelto» or posting comments: accepted problem
-  +30, accepted solution +25, applied suggestion +10. `lib/badges.js` recounts
-  them and stores `User.points` whenever a profile or its badges are read and
-  right after an approval or an applied suggestion.
-- **Frames:** Lápiz (0), Bronce (30), Plata (100), Oro (250), Olímpico (500),
+  +30, accepted solution +25 (only the first per problem), applied suggestion
+  +10 (only the first per page). At most 90 points are credited per day
+  (Mexico City); the rest wait «en camino» and are credited on the next days,
+  90 a day, so a batch of approvals no longer jumps someone to the top.
+  Weekly podium prizes are added on top, uncapped. `lib/badges.js` recounts
+  them and stores `User.points` (and `pointsDay`) whenever a profile or its
+  badges are read, right after an approval or an applied suggestion, and once
+  a day from `GET /api/auth/me`.
+- **Frames:** Lápiz (0), Bronce (50), Plata (200), Oro (600), Olímpico (1500),
   drawn around the avatar everywhere it appears (`src/lib/frames.js`, artwork
   in `src/components/profile/FrameArt.jsx`). In «Editar perfil» a person picks any
   frame they have unlocked (`PUT /api/profiles/me { frame }`, 403 for a locked
