@@ -171,9 +171,9 @@ que no hizo falta migración.
   puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
   (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
   desde la página.
-- **Premios:** al cerrar la semana, el top 3 de cada ranking gana +30, +20 o
-  +10 puntos (guardados una sola vez en `WeeklyAward`, así cambios posteriores
-  no los mueven, y sumados a sus puntos) y un aviso. Durante la semana
+- **Premios:** al cerrar la semana, el top 3 de cada ranking recibe un aviso,
+  sin puntos: el premio es el marco. Los lugares se guardan una sola vez en
+  `WeeklyAward`, así cambios posteriores no los mueven. Durante la semana
   siguiente puede usar un marco de campeón (`User.championFrame`: oro, plata o
   bronce, según su mejor lugar), que elige en «Editar perfil». Las semanas se
   cierran la primera vez que algo pregunta después de que terminan
