@@ -137,6 +137,13 @@ archivos se guardan fuera del repositorio; el script está en
   guardan como cualquier imagen subida: WebP, de 1200 px de ancho como máximo, con
   texto alternativo en español. Un problema tiene hasta 4 figuras; cada una va
   con el enunciado o con la solución.
+- Una nota sobre la fuente que no es una solución (por ejemplo «El examen
+  original no incluye respuestas ni soluciones.») va en `sourceNote`, sin
+  «Nota:». La página del problema la muestra bajo el enunciado y no ofrece «Ver
+  solución razonada». Una `solution` que sea solo una línea «Nota:» se rechaza.
+  Importaciones anteriores guardaron esas notas como solución;
+  `npm run atlas:solution-notes:test` (o `:prod`, con `--apply` para escribir)
+  las pasa a `sourceNote`.
 - Carpetas, problemas y figuras se escriben en una sola transacción; después, la
   misma sincronización de exámenes del sitio crea o actualiza las tarjetas en
   Exámenes.

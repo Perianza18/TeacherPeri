@@ -122,6 +122,13 @@ outside the repository; the script is in
 - Figures (SVG drawn to the `Figura` rules, or a PNG crop) are stored like any
   uploaded image: WebP, at most 1200 px wide, with Spanish alt text. A problem
   has at most 4 figures; each one goes with the statement or with the solution.
+- A note about the source that is not a solution (for example «El examen
+  original no incluye respuestas ni soluciones.») goes in `sourceNote`, without
+  «Nota:». The problem page shows it under the statement and offers no «Ver
+  solución razonada». A `solution` that is only a «Nota:» line is refused.
+  Older imports stored such notes as solutions;
+  `npm run atlas:solution-notes:test` (or `:prod`, add `--apply` to write)
+  moves them to `sourceNote`.
 - Folders, problems and figures are written in one transaction; then the same
   exam sync the site uses creates or updates the exam cards on Exámenes.
 - Ids are stable, so a second run reports every problem as already there. A code

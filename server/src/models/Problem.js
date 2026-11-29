@@ -46,6 +46,10 @@ const problemSchema = new mongoose.Schema(
 
     hint: { type: String },
     solution: { type: String },
+    // A note about the source, not a solution («El examen original no incluye
+    // respuestas ni soluciones.»). Shown under the statement. See
+    // server/src/lib/sourceNotes.js.
+    sourceNote: { type: String, trim: true },
 
     // Up to 4 pictures (ProblemImage), each with its Spanish alt text, shown
     // under the statement or inside the solution. See server/src/lib/images.js.

@@ -29,6 +29,7 @@
     "review": "node server/src/scripts/review-submissions.js",
     "db:migrate:roles-users": "node server/src/scripts/migrate-roles-users.js",
     "db:migrate:ruta-temas": "node server/src/scripts/migrate-ruta-temas.js",
+    "db:migrate:solution-notes": "node server/src/scripts/migrate-solution-notes.js",
     "db:sync:exam-folders": "node server/src/scripts/sync-exam-folders.js",
     "content:import-exams": "node server/src/scripts/import-exam-problems.js",
     "db:local:start": "node server/src/scripts/start-local-mongo.js",
@@ -50,6 +51,8 @@
     "atlas:clean-topics:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod clean-topics",
     "atlas:ruta-temas:test": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js test ruta-temas",
     "atlas:ruta-temas:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod ruta-temas",
+    "atlas:solution-notes:test": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js test solution-notes",
+    "atlas:solution-notes:prod": "node --env-file=\"$HOME/.config/teacherperi/atlas.env\" server/src/scripts/atlas.js prod solution-notes",
     "test:browser": "playwright test",
     "start": "node server/src/server.js"
   },

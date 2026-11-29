@@ -31,6 +31,7 @@ export const TOOLS = {
   'import-exams': { script: 'import-exam-problems.js', uriVar: 'MONGO_EXAM_IMPORT_URI', confirmVar: 'EXAM_IMPORT_CONFIRM' },
   'clean-topics': { script: 'clean-up-topics.js', uriVar: 'MONGO_TOPIC_CLEANUP_URI', confirmVar: 'TOPIC_CLEANUP_CONFIRM' },
   'ruta-temas': { script: 'migrate-ruta-temas.js', uriVar: 'MONGO_RUTA_TEMAS_URI', confirmVar: 'RUTA_TEMAS_CONFIRM' },
+  'solution-notes': { script: 'migrate-solution-notes.js', uriVar: 'MONGO_SOLUTION_NOTES_URI', confirmVar: 'SOLUTION_NOTES_CONFIRM' },
 }
 
 export class AtlasError extends Error {}

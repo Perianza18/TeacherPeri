@@ -6,11 +6,14 @@
 //   On Atlas: npm run atlas:import-exams:test (or :prod) -- <folder> [--apply]
 //
 // Each file is an array of problem records:
-//   { codigo, titulo, enunciado, solution, sourceAttribution, año, tema, tipo,
+//   { codigo, titulo, enunciado, solution, sourceNote, sourceAttribution, año, tema, tipo,
 //     problemNumber, competition, round (optional), subtopics: [tag labels],
 //     subtopicTopics: [subtopic names under the área], difficulty, dificultad,
 //     publicationStatus, figures: [{ id, kind: 'svg'|'png', alt, placement }] }
 // (`figure: { id, kind, alt }`, one statement figure, is still accepted.)
+// `sourceNote` (optional, without «Nota:») says something about the source,
+// such as «El examen original no incluye respuestas ni soluciones.». It is
+// shown under the statement; a `solution` that is only such a note is refused.
 // Figures are read from <folder>/figures/<id>.svg or .png and stored like any
 // uploaded image (WebP, at most 1200 px wide); placement is 'statement'
 // (default) or 'solution'. At most 4 per problem.
@@ -41,6 +44,7 @@ import { EXAM_ROOT_NAME } from '../lib/examFolders.js'
 import { syncFolderExams } from '../lib/examSync.js'
 import { processImage } from '../lib/images.js'
 import { mathFindings } from '../lib/review/checks.js'
+import { noteOnlySolution } from '../lib/sourceNotes.js'
 import { normalizeSlug } from '../models/content.js'
 
 export function examImportTarget(env = process.env, apply = false) {
@@ -80,6 +84,8 @@ export function recordProblems(records, file) {
     if (!AREAS.includes(r.tema)) errors.push(`${where}: unknown área «${r.tema}»`)
     if (!['published', 'draft'].includes(r.publicationStatus)) errors.push(`${where}: publicationStatus must be published or draft`)
     for (const finding of [...mathFindings(r.enunciado), ...mathFindings(r.solution || '')]) errors.push(`${where}: ${finding.message}`)
+    if (noteOnlySolution(r.solution)) errors.push(`${where}: a «Nota:» is not a solution; put it in sourceNote`)
+    if (r.sourceNote !== undefined && (typeof r.sourceNote !== 'string' || !r.sourceNote.trim() || /^\s*Nota\s*:/i.test(r.sourceNote))) errors.push(`${where}: sourceNote must be text without «Nota:»`)
     if (r.round !== undefined && r.round !== null && (typeof r.round !== 'string' || !r.round.trim())) errors.push(`${where}: round must be a name or absent`)
     const figures = recordFigures(r)
     if (figures.length > 4) errors.push(`${where}: at most 4 figures`)
@@ -169,6 +175,7 @@ export async function importExamProblems({ folder, apply }) {
         const doc = {
           _id: stableId('problem', r.codigo),
           codigo: r.codigo, titulo: r.titulo, enunciado: r.enunciado, solution: r.solution || '',
+          ...(r.sourceNote ? { sourceNote: r.sourceNote.trim() } : {}),
           sourceAttribution: r.sourceAttribution, año: r.año, tema: r.tema, tipo: r.tipo,
           competition: r.competition, ...(r.round ? { round: r.round } : {}), problemNumber: r.problemNumber,
           category: year._id, categories: [year._id],
