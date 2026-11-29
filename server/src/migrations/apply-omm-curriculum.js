@@ -1,3 +1,4 @@
+import { temasForPath } from '../data/pathTemas.js'
 // Guarded additive application for a reviewed recursive curriculum.
 import 'dotenv/config'
 import mongoose from 'mongoose'
@@ -9,7 +10,7 @@ import { assertVerifiedDatabase, developmentMigrationTarget } from '../database-
 import { OMM_CURRICULUM, validateOmmCurriculumDefinition } from '../data/ommCurriculum.js'
 
 function fields(specification) {
-  return { slug: specification.slug, title: specification.title, description: specification.description, level: specification.level, publicationStatus: specification.publicationStatus }
+  return { slug: specification.slug, title: specification.title, description: specification.description, level: specification.level, temas: temasForPath(specification), publicationStatus: specification.publicationStatus }
 }
 
 async function existingPath(specification) {

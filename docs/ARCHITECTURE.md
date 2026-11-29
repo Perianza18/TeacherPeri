@@ -73,7 +73,7 @@ All routes are in `src/App.jsx`. Every visible text is in Spanish.
 | Address | Page |
 | --- | --- |
 | `/` | Inicio |
-| `/rutas` | Ruta list, with search and a tag filter |
+| `/rutas` | Ruta list, with search and a tema filter (`?tema=`) |
 | `/rutas/...` | A Ruta page. The address follows the path you took, e.g. `/rutas/preparacion-para-la-omm/fundamentos-para-olimpiadas` |
 | `/entrenamiento` | Redirects to `/entrenamiento/problemas` |
 | `/entrenamiento/problemas`, `/entrenamiento/problemas/:id` | Problem library and problem page |

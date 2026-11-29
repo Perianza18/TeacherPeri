@@ -29,7 +29,7 @@ Una Ruta es un recorrido ordenado por material que ya existe. En
 
 | Función | Estado | Notas |
 | --- | --- | --- |
-| Página de Rutas con búsqueda y filtro por etiqueta | Hecho | `/rutas` |
+| Página de Rutas con búsqueda y filtro por tema (`?tema=`) | Hecho | `/rutas` |
 | Páginas de Ruta: migas de pan, franja «En la Ruta», paso anterior y siguiente | Hecho | La dirección sigue el camino que tomaste, p. ej. `/rutas/preparacion-para-la-omm/...` |
 | Marcar un paso como completado; progreso de las Rutas que lo contienen | Hecho | Solo con sesión iniciada. El progreso nunca bloquea contenido |
 | Ruta OMM: Preparación (18 lecciones) y Ciclo 1 (17 lecciones) | Hecho | |

@@ -11,6 +11,7 @@ import PathReference from '../models/PathReference.js'
 import Step from '../models/Step.js'
 import { buildMvpManifest, contentId } from '../data/mvpManifest.js'
 import { NEW_THEORY_SLUGS, PREVIOUS_THEORY } from '../data/mvpLessons.js'
+import { temasForPath } from '../data/pathTemas.js'
 import { OMM_CURRICULUM } from '../data/ommCurriculum.js'
 import { THEORY_REWRITES } from '../data/theory/index.js'
 import { EARLIER_THEORY } from '../data/theory/earlier.js'
@@ -114,7 +115,7 @@ function conflict(message) {
 
 function originalDraftPath(existing, slug) {
   const original = OMM_CURRICULUM.paths.find((path) => path.slug === slug)
-  return Boolean(original) && matches(existing, { slug: original.slug, title: original.title, level: original.level, description: original.description, tags: [], publicationStatus: 'draft' })
+  return Boolean(original) && matches(existing, { slug: original.slug, title: original.title, level: original.level, description: original.description, ...(existing.temas?.length ? { temas: temasForPath(original) } : {}), publicationStatus: 'draft' })
 }
 
 // Same identity rules as the content importer: existing records keep their ids.

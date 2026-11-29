@@ -9,14 +9,12 @@ import RandomMascot from '../decor/RandomMascot'
 import Mascot from '../decor/Mascot'
 import { isWidePose } from '../../lib/mascots'
 import { SkeletonGrid } from '../Skeleton'
-import FolderFilter from './FolderFilter'
 import { useAreaTree } from './filters/areaTree'
 import { ActiveFilters } from './filters/FilterParts'
 import AreaFilters from './filters/AreaFilters'
 import { usePageMeta } from '../../hooks/usePageMeta'
 import LibraryCard from './LibraryCard'
 
-const LEVELS = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' }
 // Header tone and symbol sticker per library, and a strip color per problem area.
 const LOOK = {
   problems: { tone: 'violet', strip: 'bg-tp-yellow', glyph: '?', tile: 'bg-tp-yellow', small: 'x²', mascot: 'cath-jugando' },
@@ -24,8 +22,7 @@ const LOOK = {
   exams: { tone: 'orange', strip: 'bg-tp-orange-soft', glyph: '≥', tile: 'bg-tp-yellow', small: '✓', mascot: 'cath-jugando' },
   lists: { tone: 'mint', strip: 'bg-tp-mint-soft', glyph: '√', tile: 'bg-tp-surface', small: 'n!' },
 }
-const CHIP = 'cursor-pointer rounded-full border-2 border-tp-ink bg-tp-surface px-3 py-1 text-xs font-semibold transition-colors hover:bg-tp-yellow-soft has-[:checked]:bg-tp-yellow'
-const EMPTY_FILTERS = { q: '', area: '', topics: '', tags: '', level: '', categories: [], year: [], subject: [], type: [] }
+const EMPTY_FILTERS = { q: '', area: '', topics: '', level: '', categories: [], year: [], subject: [], type: [] }
 const EXAM_FOLDER_DESCRIPTIONS = {
   'TeacherPeri Originals': 'Exámenes de práctica originales de TeacherPeri.',
   OMM: 'Olimpiada Mexicana de Matemáticas.',
@@ -72,11 +69,11 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
   const external = source === 'external'
   usePageMeta(PAGE_META[external ? 'resources' : type] || { title, description: subtitle })
   const location = useLocation()
-  const [filters, setFilters] = useState({ q: '', area: '', topics: new URLSearchParams(location.search).get('topics') || '', tags: '', level: '', categories: [], year: [], subject: [], type: [] })
+  const [filters, setFilters] = useState({ q: '', area: '', topics: new URLSearchParams(location.search).get('topics') || '', level: '', categories: [], year: [], subject: [], type: [] })
   const [page, setPage] = useState(1)
   const [folder, setFolder] = useState(null)
   const [examPath, setExamPath] = useState([])
-  const [metadata, setMetadata] = useState({ categories: [], topics: [], tags: [], facets: {} })
+  const [metadata, setMetadata] = useState({ categories: [] })
   const [results, setResults] = useState({ key: null, items: [], total: 0, totalPages: 0, error: null })
   const key = JSON.stringify({ type, source, filters, folder, page })
   const loading = results.key !== key
@@ -110,9 +107,8 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([apiFetch('/api/categories'), apiFetch('/api/topics'), apiFetch('/api/tags'), type === 'problems' ? apiFetch('/api/problems/facets') : Promise.resolve({})])
-      // Problems filter by exam folders, and Exams use them for browsing.
-      .then(([categories, topics, tags, facets]) => { if (!cancelled) setMetadata({ categories: ['problems', 'exams'].includes(type) ? categories : categories.filter((c) => c.kind !== 'exam'), topics, tags, facets }) })
+    apiFetch('/api/categories')
+      .then((categories) => { if (!cancelled) setMetadata({ categories: ['problems', 'exams'].includes(type) ? categories : categories.filter((c) => c.kind !== 'exam') }) })
       .catch(() => {})
     return () => { cancelled = true }
   }, [type])
@@ -126,7 +122,6 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
   const examNode = examPath.reduce((node, name) => node?.children.find((child) => child.name === name), examTree) || { children: [], exams: [] }
   const examContents = examBrowseContents(examNode, examPath.length === 0)
   const shownItems = type === 'exams' ? examContents.exams : results.items
-  const select = (field, label, choices) => <label className="text-sm font-bold text-tp-ink">{label}<select value={filters[field]} onChange={(e) => change(field, e.target.value)} className="tp-input mt-1.5 font-normal"><option value="">Todos</option>{choices.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
   const look = LOOK[type] || LOOK.problems
   const base = external ? LIBRARY_BASE.resources : LIBRARY_BASE[type]
   // The result count, cards and pages; `resultsTop` and `grid` fit each layout.
@@ -151,14 +146,6 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
     {!areaLibrary && <>
     <div className="tp-card-soft bg-tp-surface p-5 sm:p-6">
       <label className="text-sm font-bold text-tp-ink">Buscar en {title.toLowerCase()}<input type="search" value={filters.q} onChange={(e) => change('q', e.target.value)} placeholder={external ? 'Nombre o tema del recurso' : 'Título, tema o palabra clave'} className="tp-input mt-2 bg-tp-paper" /></label>
-      {!external && <><div className="mt-4 grid gap-3 sm:grid-cols-3">
-        {type !== 'exams' && select('topics', 'Tema curricular', metadata.topics.map((t) => [t._id, t.name]))}
-        {select('tags', 'Etiqueta', metadata.tags.map((t) => [t._id, t.label]))}
-        {type !== 'exams' && select('level', 'Nivel', Object.entries(LEVELS))}
-      </div>
-      {type === 'problems' && <div className="mt-5 grid gap-4 sm:grid-cols-3">{[['year', 'Año', 'years'], ['subject', 'Área', 'subjects'], ['type', 'Colección', 'types']].map(([field, label, facet]) => <fieldset key={field}><legend className="text-sm font-bold text-tp-ink">{label}</legend><div className="mt-2 flex flex-wrap gap-2">{(metadata.facets[facet] || []).map((value) => <label key={value} className={CHIP}><input type="checkbox" checked={filters[field].includes(value)} onChange={(e) => change(field, e.target.checked ? [...filters[field], value] : filters[field].filter((v) => v !== value))} className="mr-1.5 accent-tp-violet" />{value}</label>)}</div></fieldset>)}</div>}
-      {type === 'problems' && <FolderFilter categories={metadata.categories} value={filters.categories} onChange={(ids) => change('categories', ids)} />}
-      <button onClick={() => { clearAll() }} className="mt-4 text-sm font-bold text-tp-violet underline underline-offset-2">Limpiar filtros</button></>}
     </div>
     {type === 'exams' && <nav aria-label="Carpetas de exámenes" className="mt-6">
       <div className="flex flex-wrap items-center gap-2 text-sm"><button onClick={() => setExamPath([])} className="font-bold text-tp-violet underline-offset-2 hover:underline">Exámenes</button>{examPath.map((name, index) => <span key={index}> › <button onClick={() => setExamPath(examPath.slice(0, index + 1))} className="font-bold hover:underline">{name}</button></span>)}</div>

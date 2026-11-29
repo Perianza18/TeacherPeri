@@ -29,7 +29,7 @@ A Ruta is an ordered path through existing material. See
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Rutas page with search and tag filter | Done | `/rutas` |
+| Rutas page with search and six tema filters | Done | `/rutas` |
 | Ruta pages: breadcrumbs, «En la Ruta» strip, previous and next step | Done | The address follows the path you took, e.g. `/rutas/preparacion-para-la-omm/...` |
 | Mark a step complete; progress of parent Rutas | Done | Signed-in users only. Progress never locks content |
 | OMM Ruta: Preparación (18 lessons) and Ciclo 1 (17 lessons) | Done | |

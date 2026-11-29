@@ -74,7 +74,7 @@ Todas las rutas están en `src/App.jsx`. Todo el texto visible está en español
 | Dirección | Página |
 | --- | --- |
 | `/` | Inicio |
-| `/rutas` | Lista de Rutas, con búsqueda y filtro por etiqueta |
+| `/rutas` | Lista de Rutas, con búsqueda y filtro por tema (`?tema=`) |
 | `/rutas/...` | Una Ruta. La dirección sigue el camino que tomaste, p. ej. `/rutas/preparacion-para-la-omm/fundamentos-para-olimpiadas` |
 | `/entrenamiento` | Redirige a `/entrenamiento/problemas` |
 | `/entrenamiento/problemas`, `/entrenamiento/problemas/:id` | Biblioteca de problemas y página de un problema |

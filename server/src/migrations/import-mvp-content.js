@@ -12,6 +12,7 @@ import PathSection from '../models/PathSection.js'
 import PathReference from '../models/PathReference.js'
 import Step from '../models/Step.js'
 import { buildMvpManifest, contentId } from '../data/mvpManifest.js'
+import { temasForPath } from '../data/pathTemas.js'
 import { OMM_CURRICULUM } from '../data/ommCurriculum.js'
 import { OMM_LAUNCH_CONTENT_BATCH_1 } from '../data/ommLaunchContent.js'
 
@@ -32,7 +33,7 @@ function originalDraft(entry, existing) {
   if (existing.publicationStatus !== 'draft') return false
   if (entry.model === 'Path') {
     const original = OMM_CURRICULUM.paths.find((p) => p.slug === entry.key)
-    return original && matches(existing, { slug: original.slug, title: original.title, level: original.level, description: original.description, tags: [], publicationStatus: 'draft' })
+    return original && matches(existing, { slug: original.slug, title: original.title, level: original.level, description: original.description, ...(existing.temas?.length ? { temas: temasForPath(original) } : {}), publicationStatus: 'draft' })
   }
   if (entry.model === 'Theory') {
     const original = OMM_LAUNCH_CONTENT_BATCH_1.lessons.find((l) => l.theory.key === entry.key)?.theory

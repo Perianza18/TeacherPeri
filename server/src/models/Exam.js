@@ -16,7 +16,6 @@ const examSchema = new mongoose.Schema(
     problems: { type: [orderedProblemSchema], default: [] },
     sourceUrl: { type: String, trim: true },
     pdfUrl: { type: String, trim: true },
-    tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }],
     categories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
     ...publicationFields,
   },

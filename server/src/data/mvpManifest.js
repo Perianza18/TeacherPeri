@@ -1,3 +1,4 @@
+import { temasForPath } from './pathTemas.js'
 import { createHash } from 'node:crypto'
 import { OMM_CURRICULUM } from './ommCurriculum.js'
 import { MVP_LESSONS } from './mvpLessons.js'
@@ -54,7 +55,7 @@ export function buildMvpManifest(resolve = (model, key) => contentId(model, key)
   }
   for (const exam of MVP_EXAMS) {
     const { key, problemCodes, ...fields } = exam
-    const data = { ...fields, competition: 'TeacherPeri', year: '2026', organization: 'TeacherPeri', country: 'México', categories: [resolve('Category', key === 'congruencias' ? 'number-theory' : 'mixed')], tags: [resolve('Tag', 'original')], problems: problemCodes.map((code, i) => ({ problem: resolve('Problem', code), position: i + 1 })), publicationStatus: 'published' }
+    const data = { ...fields, competition: 'TeacherPeri', year: '2026', organization: 'TeacherPeri', country: 'México', categories: [resolve('Category', key === 'congruencias' ? 'number-theory' : 'mixed')], problems: problemCodes.map((code, i) => ({ problem: resolve('Problem', code), position: i + 1 })), publicationStatus: 'published' }
     add('Exam', key, data, { competition: data.competition, year: data.year, round: data.round })
   }
   // The problem boxes of rewritten lessons, after the problems they point to.
@@ -70,7 +71,7 @@ export function buildMvpManifest(resolve = (model, key) => contentId(model, key)
   }
   for (const path of OMM_CURRICULUM.paths) {
     const lesson = MVP_LESSONS.find((l) => l.pathSlug === path.slug)
-    const data = { slug: path.slug, title: path.title, level: path.level, description: lesson?.theory.summary || (published.has(path.slug) ? `Recorre las lecciones disponibles de ${path.title}. Los tramos pendientes están indicados como Próximamente.` : path.description), tags: [], publicationStatus: published.has(path.slug) ? 'published' : 'draft' }
+    const data = { slug: path.slug, title: path.title, level: path.level, description: lesson?.theory.summary || (published.has(path.slug) ? `Recorre las lecciones disponibles de ${path.title}. Los tramos pendientes están indicados como Próximamente.` : path.description), temas: temasForPath(path), publicationStatus: published.has(path.slug) ? 'published' : 'draft' }
     add('Path', path.slug, data, { slug: path.slug })
   }
   for (const section of OMM_CURRICULUM.sections) {
