@@ -125,8 +125,11 @@ que no hizo falta migración.
   revisión por persona y problema; varias personas pueden proponer para el mismo.
 - **Revisión:** Revisión › «Soluciones propuestas» (`GET /api/solutions/pending`,
   `POST /api/solutions/:id/approve | reject`, permiso `solutions:review`).
-  Rechazar pide un motivo que la persona lee. Ambas decisiones quedan en
-  «Cambios de editores» y la persona recibe un aviso con enlace al problema.
+  Editores y admins pueden editar la solución con vista previa de KaTeX y recuperar
+  el texto enviado con «Revertir a original». Al aprobar, se publica el texto revisado
+  con el nombre de la persona autora y se conserva el original. Ambas decisiones
+  quedan en «Cambios de editores» y generan un aviso en el sitio con enlace al
+  problema y el mensaje opcional. Rechazar también requiere un motivo.
 - **Publicada:** las soluciones aceptadas aparecen en «Soluciones de la
   comunidad» (cerrada hasta abrirla), cada una con «Solución de @usuario», su
   avatar y su marco (`GET /api/solutions/problem/:id`). La «Solución» oficial
