@@ -233,18 +233,17 @@ function Row({ person, type, auth, onSignIn, onFollow, delay, max }) {
 
 const WHY_NOT = {
   hidden: 'Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).',
-  none: 'Todavía no apareces esta semana: cuando el equipo acepte un problema o una solución tuya, entras al ranking.',
 }
 
 function MyPlace({ me, type, auth, period }) {
-  if (!auth || !me || me.reason === 'team') return null
+  if (!auth || !me || me.reason === 'team' || (!me.rank && me.reason === 'none' && period === 'week')) return null
   return (
     <div className="sticky bottom-4 z-20 mt-6 flex items-center gap-3 rounded-[22px] border-[3px] border-tp-ink bg-white px-4 py-3 shadow-[5px_5px_0_#111]" role="status">
       <span className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-lg font-extrabold text-white" style={{ background: BLUE }}>{me.rank ?? '–'}</span>
       <span className="flex w-14 shrink-0 justify-center"><Avatar id={auth.user.avatar} color={auth.user.avatarColor} frame={auth.user.frame} /></span>
       {me.rank
         ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}{period === 'week' && me.rank > 3 ? ' · ¡súbete al podio antes del domingo!' : ''}</span></p>
-        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">{period === 'last' && me.reason === 'none' ? 'La semana pasada no apareciste en este ranking.' : (WHY_NOT[me.reason] ?? WHY_NOT.none)}</p>}
+        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">{period === 'last' && me.reason === 'none' ? 'La semana pasada no apareciste en este ranking.' : WHY_NOT[me.reason]}</p>}
       {!me.rank && me.reason === 'none' && <Link to={PROPOSE_PATH} className="hidden shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white sm:inline-flex" style={{ background: BLUE }}>Proponer</Link>}
     </div>
   )
