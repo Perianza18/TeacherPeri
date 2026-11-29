@@ -242,7 +242,7 @@ describe('Carpetas de examen', () => {
     expect((await request(app).post('/api/submissions/folders').set(as(ana.token)).send({ name: '<script>', parent: root._id })).status).toBe(400)
   })
 
-  it('un problema de examen toma título y año de su carpeta; aprobarlo aprueba las carpetas', async () => {
+  it('un problema de examen toma el título de su número y el año de su carpeta; aprobarlo aprueba las carpetas', async () => {
     const { ana, beto, admin, algebra } = await setup()
     const root = (await request(app).get('/api/submissions/folders').set(as(ana.token))).body[0]
     const estatal = await Category.create({ name: 'OMM Estatal', parent: root._id, kind: 'exam' })
@@ -254,7 +254,7 @@ describe('Carpetas de examen', () => {
     expect(res.body.examFolderPath).toEqual(['Exámenes', 'OMM Estatal', 'Jalisco', '2023'])
     expect(res.body.examFolderPending).toBe(true)
     const stored = await Problem.findById(res.body._id).lean()
-    expect(stored).toMatchObject({ titulo: 'OMM Estatal · Jalisco · 2023 · Problema 3', año: '2023', tipo: 'Examen', competition: 'OMM Estatal', problemNumber: 3 })
+    expect(stored).toMatchObject({ titulo: 'Problema 3', año: '2023', tipo: 'Examen', competition: 'OMM Estatal', problemNumber: 3 })
 
     // Someone else can't file into Ana's pending folder.
     expect((await submit(beto.token, { enunciado: OTHER, isExam: true, examFolder: year._id })).status).toBe(422)
@@ -284,7 +284,7 @@ describe('Carpetas de examen', () => {
     await approveSubmission({ ref: res.body.codigo, reviewer: admin.user, fixes: { folder: 'OMM › 2024' }, apply: true })
     const stored = await Problem.findById(res.body._id).lean()
     expect(stored.categories.map(String)).toEqual([String(y2024._id)])
-    expect(stored.titulo).toBe('OMM · 2024')
+    expect(stored.titulo).toBe('Problema')
 
     await rejectFolder({ ref: typo._id, reviewer: admin.user, reason: 'Duplicado de 2024', apply: true })
     expect((await Category.findById(typo._id).lean()).reviewStatus).toBe('rejected')
@@ -396,16 +396,16 @@ describe('Solución opcional', () => {
 
     const res = await submit(ana.token, { enunciado: STATEMENT, topics: [String(algebra._id)], solution: '  $n(n+1)$ es producto de consecutivos.  ' })
     expect(res.status).toBe(201)
-    expect(res.body.proposal.solution).toBe('$n(n+1)$ es producto de consecutivos.')
+    expect(res.body.proposal.solution).toBe('  $n(n+1)$ es producto de consecutivos.  ')
     expect((await request(app).get(`/api/problems/${res.body._id}`)).status).toBe(404)
 
     await approveSubmission({ ref: res.body.codigo, reviewer: admin.user, apply: true })
-    expect((await Problem.findById(res.body._id).lean()).solution).toBe('$n(n+1)$ es producto de consecutivos.')
+    expect((await Problem.findById(res.body._id).lean()).solution).toBe('  $n(n+1)$ es producto de consecutivos.  ')
 
     // Editing the published problem keeps the live solution until approved.
     const edit = await request(app).put(`/api/submissions/mine/${res.body._id}`).set(as(ana.token)).send({ enunciado: STATEMENT, topics: [String(algebra._id)], solution: 'Otra solución.' })
     expect(edit.status).toBe(200)
-    expect((await Problem.findById(res.body._id).lean()).solution).toBe('$n(n+1)$ es producto de consecutivos.')
+    expect((await Problem.findById(res.body._id).lean()).solution).toBe('  $n(n+1)$ es producto de consecutivos.  ')
     await approveSubmission({ ref: res.body.codigo, reviewer: admin.user, apply: true })
     expect((await Problem.findById(res.body._id).lean()).solution).toBe('Otra solución.')
   })
@@ -415,5 +415,36 @@ describe('Solución opcional', () => {
     const res = await submit(ana.token, { enunciado: STATEMENT, topics: [String(algebra._id)] })
     expect(res.status).toBe(201)
     expect((await Problem.findById(res.body._id).lean()).solution).toBeUndefined()
+  })
+})
+
+describe('edición de un envío pendiente', () => {
+  it('conserva el original, detecta cambios simultáneos y publica la versión revisada', async () => {
+    const { ana, editor, algebra } = await setup()
+    const statement = '  ' + STATEMENT + '\n'
+    const input = { enunciado: statement, solution: 'La respuesta es $4$.', topics: [String(algebra._id)] }
+    const created = await submit(ana.token, input)
+    expect(created.status).toBe(201)
+    const initial = await ProblemSubmission.findOne({ problem: created.body._id }).lean()
+    expect(initial.originalStatement).toBe(statement)
+    expect(initial.originalSolution).toBe(input.solution)
+
+    // Simulate a proposal submitted before original snapshots were introduced.
+    await ProblemSubmission.collection.updateOne({ _id: initial._id }, { $unset: { originalStatement: '', originalSolution: '' } })
+    const path = `/api/review/submissions/${initial._id}`
+    const detail = await request(app).get(path).set(as(editor.token))
+    expect(detail.body.originalStatement).toBe(statement)
+    const body = { proposal: { ...input, enunciado: OTHER }, message: '¡Gracias por compartirlo!', updatedAt: detail.body.updatedAt }
+    expect((await request(app).post(path + '/save').set(as(ana.token)).send(body)).status).toBe(403)
+    const saved = await request(app).post(path + '/save').set(as(editor.token)).send(body)
+    expect(saved.status).toBe(200)
+    expect((await request(app).post(path + '/approve').set(as(editor.token)).send(body)).status).toBeGreaterThanOrEqual(400)
+    const fresh = await request(app).get(path).set(as(editor.token))
+    expect(fresh.body).toMatchObject({ originalStatement: statement, originalSolution: input.solution, proposed: { enunciado: OTHER }, authorMessage: body.message })
+    expect((await request(app).post(path + '/approve').set(as(editor.token)).send({ updatedAt: saved.body.updatedAt })).status).toBe(200)
+    const problem = await request(app).get('/api/problems/' + created.body._id)
+    expect(problem.body).toMatchObject({ enunciado: OTHER, proposer: { username: 'ana' } })
+    const notifications = await request(app).get('/api/notifications').set(as(ana.token))
+    expect(notifications.body.items.some((item) => item.message.includes(body.message))).toBe(true)
   })
 })

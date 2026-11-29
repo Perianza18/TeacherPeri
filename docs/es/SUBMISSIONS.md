@@ -4,18 +4,19 @@
 
 Los usuarios con sesión iniciada (rol `user` en adelante, ver
 [ROLES.md](ROLES.md)) pueden proponer problemas, proponer carpetas de examen y
-reportar errores. Nada de lo que mandan es público hasta que un admin lo revisa.
+reportar errores. Un editor o admin revisa los problemas propuestos antes de su publicación.
 
 ## Problemas
 
 - **Proponer:** `/entrenamiento/problemas/proponer`. El enunciado (KaTeX con
-  `$…$` y `$$…$$`), áreas y etiquetas elegidas del vocabulario existente (Topics y
-  Tags; «Original TeacherPeri» está reservada para el equipo) y, si quieres,
+  `$…$` y `$$…$$`), áreas y subtemas del vocabulario existente y, si quieres,
   «Es un problema de examen» con una carpeta y un número de problema.
 - **Se guarda como:** un `Problem` con `author` y `publicationStatus: draft`, más
-  un `ProblemSubmission` (`kind: create`, `status: pending`) con la propuesta. El
-  código `U-00001`, el título, el año, el área y la colección se llenan solos
-  (los problemas de examen toman título y año de su carpeta).
+  un `ProblemSubmission` (`kind: create`, `status: pending`) con la propuesta. La
+  carpeta de examen determina el año y aparece en los datos del problema.
+  Solo los problemas de examen admiten un título opcional. Con el número 5,
+  el título predeterminado es «Problema 5». Si se omiten el número y el
+  título, se muestra «Problema».
 - **Editar:** un borrador se actualiza en su lugar. Un problema publicado
   conserva su versión aprobada en público; el cambio espera como un
   `ProblemSubmission` (`kind: edit`). Hay a lo más un envío pendiente por problema.
@@ -185,10 +186,20 @@ que no hizo falta migración.
 editores y admins. Lista problemas nuevos, cambios a problemas publicados,
 carpetas de examen propuestas y sugerencias, con un filtro: «Todo», «Problemas»
 (problemas nuevos, cambios y sugerencias en problemas), «Teoría» (sugerencias en
-lecciones) y «Carpetas». Cada propuesta muestra sus revisiones automáticas;
-«Revisar» la abre, y ahí se puede corregir título, áreas, etiquetas, carpeta y
-número antes de «Aprobar y publicar», o escribir un motivo y «Rechazar». Las
-carpetas de examen propuestas se aprueban, renombran o rechazan. Cada sugerencia
+lecciones) y «Carpetas». Abre «Revisar» para editar el enunciado y la solución
+con vista previa de las fórmulas, conservar o quitar imágenes y ajustar la
+clasificación y los datos del examen. «Revertir a original» restaura ambos
+textos. Cada envío nuevo conserva su texto original. Al abrir la revisión,
+el sitio guarda el texto disponible de los envíos pendientes más antiguos
+que todavía carecen de esa copia.
+
+«Guardar cambios» conserva la edición y el mensaje opcional en el envío
+pendiente. «Aprobar» publica la versión revisada. «Rechazar» pide un motivo.
+La persona que envió el problema recibe la decisión, el mensaje opcional y el
+motivo del rechazo en el menú de su avatar. Las tarjetas y la página del
+problema muestran «Propuesto por» con un enlace al perfil en Mi Espacio.
+
+Las carpetas de examen propuestas se aprueban, renombran o rechazan. Cada sugerencia
 muestra la página (con enlace), la persona, el mensaje y la fecha, un enlace a
 «Editar problema» o «Editar lección», y «Aplicada» / «Descartar» con nota
 opcional. La página llama a `/api/review` y `/api/flags`, que corren las mismas

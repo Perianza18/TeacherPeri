@@ -1,3 +1,4 @@
+import { proposerPopulation } from '../lib/personView.js'
 import mongoose from 'mongoose'
 import Category from '../models/Category.js'
 import Tag from '../models/Tag.js'
@@ -43,7 +44,7 @@ export function difficultyOrBadRequest(res, value, field = 'difficulty') {
 }
 
 export function populatedContent(query) {
-  return query.populate('topics', 'name slug').populate('tags', 'name slug label').populate('categories', 'name parent')
+  return query.populate('topics', 'name slug').populate('tags', 'name slug label').populate('categories', 'name parent kind')
 }
 
 export async function paginatedResponse({ req, res, model, filter, sort = { updatedAt: -1 }, populate = populatedContent }) {
@@ -68,7 +69,7 @@ export async function descendantCategoryIds(ids) {
 }
 
 export function populatedProblems(query) {
-  return query.populate({ path: 'problems.problem', match: publishedOrLegacyProblemQuery(), select: 'codigo titulo enunciado problemNumber difficulty dificultad sourceAttribution' })
+  return query.populate({ path: 'problems.problem', match: publishedOrLegacyProblemQuery(), select: 'codigo titulo enunciado problemNumber difficulty dificultad sourceAttribution author tipo competition año', populate: proposerPopulation })
 }
 
 // Keyword search that forgives accents and capitals: «geometria», «GEOMETRÍA»

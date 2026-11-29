@@ -1,3 +1,4 @@
+import { proposerPopulation } from '../lib/personView.js'
 import { Router } from 'express'
 import Problem from '../models/Problem.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
@@ -5,7 +6,7 @@ import { EXERCISE_LISTS } from '../data/exerciseLists.js'
 import { AREAS } from '../data/mvpManifest.js'
 
 const router = Router()
-const visible = () => Problem.find({ codigo: { $in: [...new Set(EXERCISE_LISTS.flatMap((list) => list.codes))] }, ...publishedOrLegacyProblemQuery() }).select('_id codigo titulo enunciado hint solution difficulty').lean()
+const visible = () => Problem.find({ codigo: { $in: [...new Set(EXERCISE_LISTS.flatMap((list) => list.codes))] }, ...publishedOrLegacyProblemQuery() }).select('_id codigo titulo enunciado hint solution difficulty author').populate(proposerPopulation).lean()
 
 router.get('/', async (_req, res) => {
   const available = new Set((await visible()).map((problem) => problem.codigo))

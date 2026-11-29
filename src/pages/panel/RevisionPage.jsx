@@ -1,3 +1,6 @@
+import AutorChip from '../../components/profile/AutorChip'
+import ProposalTextField from '../../components/submissions/ProposalTextField'
+import ExamTitleField from '../../components/submissions/ExamTitleField'
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PanelShell, { CloseActions, LoadState, PanelNotice, Segmented } from '../../components/panel/PanelShell'
@@ -9,8 +12,6 @@ import { apiFetch } from '../../lib/api'
 import { editLessonPath, editProblemPath, fechaHora, useApiData } from '../../lib/panel'
 
 const LEVEL_TONES = { error: 'bg-tp-orange-soft', warning: 'bg-tp-yellow-soft', info: 'bg-tp-sky-soft' }
-const sameList = (a, b) => [...a].sort().join(',') === [...b].sort().join(',')
-
 function Findings({ findings }) {
   if (!findings?.length) return <p className="text-sm text-tp-ink-muted">Revisiones automáticas: todo bien.</p>
   return (
@@ -41,8 +42,7 @@ function Proposal({ data, label }) {
   )
 }
 
-// The full review of one submission: fix áreas, tags, folder, number or
-// title, then approve; or reject with a reason the author will read.
+// Load the editable proposal only when a reviewer opens its card.
 function ReviewForm({ id, token, vocab, onDone }) {
   const detail = useApiData(`/api/review/submissions/${id}`, token)
   const d = detail.data
@@ -51,49 +51,45 @@ function ReviewForm({ id, token, vocab, onDone }) {
 }
 
 function ReviewFields({ d, token, vocab, onDone }) {
-  const formId = useId()
-  const original = d.proposedIds
-  const [form, setForm] = useState({ ...original, problemNumber: original.problemNumber ?? '', title: '' })
+  const [form, setForm] = useState({
+    ...d.proposedIds, enunciado: d.proposed.enunciado, solution: d.proposed.solution || '',
+    images: d.proposed.images, problemNumber: d.proposedIds.problemNumber ?? '',
+  })
+  const [version, setVersion] = useState(d.updatedAt)
+  const [message, setMessage] = useState(d.authorMessage || '')
   const [reason, setReason] = useState('')
-  const [state, setState] = useState({ busy: false, error: null, checks: [] })
-  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
-
-  const act = async (path, body) => {
-    setState({ busy: true, error: null, checks: [] })
+  const [rejecting, setRejecting] = useState(false)
+  const [state, setState] = useState({ busy: false, error: '', saved: false, checks: [] })
+  const update = (fields) => {
+    setForm((current) => ({ ...current, ...fields }))
+    setState((current) => ({ ...current, saved: false }))
+  }
+  const set = (field, value) => update({ [field]: value })
+  const act = async (action) => {
+    setState({ busy: true, error: '', saved: false, checks: [] })
     try {
-      await apiFetch(path, { method: 'POST', token, body })
+      const result = await apiFetch(`/api/review/submissions/${d.id}/${action}`, { method: 'POST', token,
+        body: { proposal: form, reason, message, updatedAt: version } })
+      if (action === 'save') {
+        setVersion(result.updatedAt)
+        setState({ busy: false, error: '', saved: true, checks: result.checks })
+      }
       onDone()
     } catch (error) {
-      setState({ busy: false, error: error.message, checks: error.data?.checks || [] })
+      setState({ busy: false, error: error.message, saved: false, checks: error.data?.checks || [] })
     }
   }
-  const approve = () => {
-    const fixes = {}
-    if (!sameList(form.topics, original.topics)) fixes.topics = form.topics
-    if (!sameList(form.tags, original.tags)) fixes.tags = form.tags
-    if (!form.isExam && original.isExam) fixes.notExam = true
-    if (form.isExam && form.examFolder && form.examFolder !== original.examFolder) fixes.folder = form.examFolder
-    const number = form.isExam && form.problemNumber !== '' ? Number(form.problemNumber) : null
-    if (form.isExam && number !== (original.problemNumber ?? null) && number !== null) fixes.number = number
-    if (form.title.trim()) fixes.title = form.title.trim()
-    return act(`/api/review/submissions/${d.id}/approve`, { fixes })
-  }
-
+  const original = form.enunciado === d.originalStatement && form.solution === d.originalSolution
   return (
-    <div className="flex flex-col gap-5 border-t-2 border-dashed border-tp-rule pt-5">
-      {d.live && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="tp-card-quiet bg-tp-paper p-4"><Proposal data={d.live} label="Publicado ahora" /></div>
-          <div className="tp-card-quiet bg-tp-yellow-soft p-4"><Proposal data={d.proposed} label={`Propuesto · cambia: ${d.changedFields.join(', ') || 'nada'}`} /></div>
-        </div>
-      )}
-      <Findings findings={d.findings} />
-      <label className="flex flex-col gap-2 text-sm font-bold">
-        Título (opcional)
-        <input value={form.title} onChange={(event) => set('title', event.target.value)} maxLength={200} placeholder={d.titulo || 'Se calcula solo'} className="tp-input font-normal" />
-        <span className="font-normal text-tp-ink-muted">Déjalo vacío para usar «{d.titulo}» (los problemas de examen toman el nombre de su carpeta).</span>
-      </label>
-      <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={(next) => setForm((current) => ({ ...current, ...next }))} allowReserved />
+    <fieldset disabled={state.busy} onChange={() => setState((current) => ({ ...current, saved: false }))} className="flex min-w-0 flex-col gap-5 border-t-2 border-dashed border-tp-rule pt-5">
+      {d.live && <details className="rounded-xl border-2 border-tp-rule p-3"><summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Ver versión publicada</summary><Proposal data={d.live} /></details>}
+      <ProposalTextField label="Enunciado" value={form.enunciado} onChange={(value) => set('enunciado', value)} />
+      {(d.proposed.solution || d.originalSolution) && <ProposalTextField solution label="Solución" value={form.solution} onChange={(value) => set('solution', value)} />}
+      <ReviewImages images={form.images} onRemove={(id) => set('images', form.images.filter((entry) => entry.image !== id))} />
+      <button type="button" disabled={original} onClick={() => {
+        update({ enunciado: d.originalStatement, solution: d.originalSolution })
+      }} className="tp-button self-start bg-tp-surface px-3 text-sm font-bold disabled:opacity-50">Revertir a original</button>
+      <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={update} />
       <div className="flex flex-col gap-3">
         <label className="inline-flex min-h-11 items-center gap-3 text-sm font-bold">
           <input type="checkbox" checked={form.isExam} onChange={(event) => set('isExam', event.target.checked)} className="h-5 w-5 accent-tp-violet" />
@@ -106,24 +102,26 @@ function ReviewFields({ d, token, vocab, onDone }) {
               Número de problema (opcional)
               <input type="number" min={1} max={999} inputMode="numeric" value={form.problemNumber} onChange={(event) => set('problemNumber', event.target.value)} className="tp-input mt-1 font-normal" />
             </label>
+            <ExamTitleField value={form.title} number={form.problemNumber} onChange={(value) => set('title', value)} />
           </>
         )}
       </div>
-      {state.error && (
-        <div role="alert" className="tp-card-quiet bg-tp-orange-soft p-4 text-sm leading-6">
-          <p className="font-bold">{state.error}</p>
-          {state.checks.length > 0 && <ul className="mt-2 list-disc pl-5">{state.checks.filter((check) => check.level === 'error').map((check) => <li key={`${check.code}-${check.message}`}>{check.message}</li>)}</ul>}
-        </div>
-      )}
+      <label className="flex flex-col gap-2 text-sm font-bold">Mensaje para el autor (opcional)
+        <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ej.: ¡Gracias por tu problema!" className="tp-input font-normal" />
+      </label>
+      {state.error && <p role="alert" className="rounded-xl bg-tp-orange-soft p-3 font-semibold">{state.error}</p>}
+      {state.checks.some((check) => check.level !== 'info') && <Findings findings={state.checks.filter((check) => check.level !== 'info')} />}
+      {state.saved && <p role="status">Cambios guardados.</p>}
+      {rejecting && <label className="flex flex-col gap-2 text-sm font-bold">Motivo del rechazo
+        <textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={2} className="tp-input font-normal" />
+      </label>}
       <div className="flex flex-wrap gap-3">
-        <button type="button" disabled={state.busy} onClick={approve} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink disabled:opacity-60">{d.kind === 'edit' ? 'Aprobar cambios' : 'Aprobar y publicar'}</button>
+        <button type="button" onClick={() => act('approve')} className="tp-button bg-tp-mint px-4 font-bold">Aprobar</button>
+        <button type="button" onClick={() => act('save')} className="tp-button bg-tp-surface px-4 font-bold">Guardar cambios</button>
+        <button type="button" disabled={rejecting && reason.trim().length < 5} onClick={() => rejecting ? act('reject') : setRejecting(true)} className="tp-button bg-tp-coral px-4 font-bold disabled:opacity-50">{rejecting ? 'Confirmar rechazo' : 'Rechazar'}</button>
+        {rejecting && <button type="button" onClick={() => setRejecting(false)} className="min-h-11 px-2 underline">Cancelar</button>}
       </div>
-      <div className="flex flex-col gap-2 border-t-2 border-dashed border-tp-rule pt-4">
-        <label htmlFor={`${formId}-motivo`} className="text-sm font-bold">Motivo del rechazo (la persona autora lo leerá)</label>
-        <textarea id={`${formId}-motivo`} value={reason} onChange={(event) => setReason(event.target.value)} rows={2} maxLength={1000} placeholder="Por ejemplo: falta decir que $n$ es entero positivo." className="tp-input" />
-        <div><button type="button" disabled={state.busy || reason.trim().length < 5} onClick={() => act(`/api/review/submissions/${d.id}/reject`, { reason })} className="tp-button bg-tp-orange px-4 text-sm font-bold text-tp-ink disabled:opacity-60">Rechazar</button></div>
-      </div>
-    </div>
+    </fieldset>
   )
 }
 
@@ -132,15 +130,15 @@ function SubmissionCard({ item, token, vocab, onDone }) {
   return (
     <article className="tp-card-soft flex flex-col gap-3 bg-tp-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-black uppercase tracking-wider text-tp-violet">{item.codigo}</span>
+        <AutorChip author={item.proposer} />
+        <time dateTime={item.createdAt} className="text-sm text-tp-ink-muted">{fechaHora(item.createdAt)}</time>
         <span className={`tp-pill text-xs ${item.kind === 'edit' ? 'bg-tp-sky-soft' : 'bg-tp-yellow-soft'}`}>{item.kind === 'edit' ? 'Cambio a un problema publicado' : 'Problema nuevo'}</span>
         {item.examFolderStatus === 'pending' && <span className="tp-pill bg-tp-yellow-soft text-xs">Carpeta en revisión</span>}
         {item.findings.some((f) => f.code === 'topic-pending') && <span className="tp-pill bg-tp-yellow-soft text-xs">Tema en revisión</span>}
-        <span className="text-sm text-tp-ink-muted">@{item.author ?? '—'} · {fechaHora(item.createdAt)}</span>
+
       </div>
       {!open && <Proposal data={item} />}
       {!open && item.findings.some((f) => f.level !== 'info') && <Findings findings={item.findings.filter((f) => f.level !== 'info')} />}
-      {open && !item.live && <Proposal data={item} />}
       <div>
         <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="tp-button bg-tp-surface px-4 text-sm font-bold">{open ? 'Cerrar' : 'Revisar'}</button>
       </div>
@@ -340,7 +338,7 @@ function SolutionCard({ item, token, onDone }) {
 // proposes: new problems, changes to problems, temas, exam folders and suggestions.
 export default function RevisionPage() {
   return (
-    <PanelShell title="Revisión" lead="Todo lo que propone la comunidad: problemas nuevos, cambios a problemas, soluciones, temas, carpetas de examen y sugerencias en problemas y lecciones. Al aprobar, la persona autora recibe un aviso.">
+    <PanelShell title="Revisión">
       {(auth) => <Revision token={auth.token} />}
     </PanelShell>
   )

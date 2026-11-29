@@ -32,14 +32,15 @@ import UserListItem from '../models/UserListItem.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { requireAuth } from '../middleware/auth.js'
 import { optionalAuth } from '../middleware/optionalAuth.js'
-import { roleOf } from '../lib/permissions.js'
-import { AVATAR_COLORS, AVATAR_PRICES, CHOOSABLE_AVATAR_IDS, avatarColorOf, avatarOf, isOwner, keptAvatar, ownedAvatars, ownsAvatar, parseBio, pointBalance } from '../lib/profile.js'
+import { AVATAR_COLORS, AVATAR_PRICES, CHOOSABLE_AVATAR_IDS, isOwner, keptAvatar, ownedAvatars, ownsAvatar, parseBio, pointBalance } from '../lib/profile.js'
 import { awardBadges, publicCommentFilter } from '../lib/badges.js'
-import { FRAME_IDS, activeChampionFrame, canWearFrame, frameOf } from '../lib/levels.js'
+import { FRAME_IDS, activeChampionFrame, canWearFrame } from '../lib/levels.js'
 import { clearRankingCache, closeFinishedWeeks } from '../lib/rankings.js'
 import { contentNames, problemHref } from '../lib/profileContent.js'
 import { ownSubmissionViews } from '../lib/submissions.js'
 import { listSummaries } from './userLists.routes.js'
+import { personView, PERSON_FIELDS } from '../lib/personView.js'
+export { personView, PERSON_FIELDS }
 
 const router = Router()
 const FOLLOW_PAGE = 50
@@ -51,10 +52,6 @@ export const SEARCH_MAX = 30
 export const SEARCH_LIMIT = 20
 
 const page = (value) => Math.max(1, Math.min(1000, Number.parseInt(value, 10) || 1))
-export const personView = (user) => ({ username: user.username, avatar: avatarOf(user), avatarColor: avatarColorOf(user), frame: frameOf(user), role: roleOf(user) })
-// The User fields personView needs.
-export const PERSON_FIELDS = 'username role avatar avatarColor points frame championFrame unlockedAvatars freeAvatars'
-
 // «Buscar usuarios» has its own budget per IP on top of the general /api one.
 export const searchLimiter = ({ max = 60, windowMs = 60 * 1000 } = {}) => rateLimit({
   windowMs,

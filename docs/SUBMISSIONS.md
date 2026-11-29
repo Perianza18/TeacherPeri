@@ -3,19 +3,19 @@
 English · **[Español](es/SUBMISSIONS.md)**
 
 Signed-in users (role `user` and up, see [ROLES.md](ROLES.md)) can propose
-problems, propose exam folders and report errors. Nothing they send is public
-until an admin reviews it.
+problems, propose exam folders and report errors. An editor or admin reviews proposed problems before publication.
 
 ## Problems
 
 - **Propose:** `/entrenamiento/problemas/proponer`. The statement (KaTeX with
-  `$…$` and `$$…$$`), áreas and tags picked from the existing vocabulary
-  (Topics and Tags; «Original TeacherPeri» is reserved for staff), and optionally
+  `$…$` and `$$…$$`), áreas and subtemas from the existing vocabulary, and optionally
   «Es un problema de examen» with a folder and a problem number.
 - **Stored as:** a `Problem` with `author` and `publicationStatus: draft`, plus a
   `ProblemSubmission` (`kind: create`, `status: pending`) holding the proposal.
-  Code `U-00001`, title, year, área and collection are filled automatically
-  (exam problems take title and year from their folder).
+  The exam folder supplies the year and appears in the problem metadata. Exam
+  submissions accept an optional title. Number 5 defaults to «Problema 5».
+  An exam with no number or custom title displays «Problema». Only exam
+  submissions offer the title field.
 - **Edit:** a draft is updated in place. A published problem keeps its approved
   version public; the change waits as a `ProblemSubmission` (`kind: edit`). There
   is at most one pending submission per problem.
@@ -190,10 +190,19 @@ needed a migration.
 editors and admins. It lists new problems, changes to published problems,
 proposed exam folders and suggestions, with a filter: «Todo», «Problemas» (new
 problems, changes and suggestions on problems), «Teoría» (suggestions on
-lessons) and «Carpetas». Each proposal shows its automatic checks; «Revisar»
-opens it, where the reviewer can fix the title, áreas, tags, exam folder and
-number before «Aprobar y publicar», or write a reason and «Rechazar». Proposed
-exam folders can be approved, renamed or rejected. Each suggestion shows the
+lessons) and «Carpetas». Open «Revisar» to edit the statement and solution with
+a live math preview, keep or remove images, and adjust the classification
+and exam details. «Revertir a original» restores both text fields. Each new
+submission keeps its original text. Opening the queue captures the current
+text of older pending submissions that lack a snapshot.
+
+«Guardar cambios» keeps edits and the optional author message in the pending
+submission. «Aprobar» publishes the reviewed version. «Rechazar» asks for a
+reason. The avatar menu delivers the decision, optional message and any
+rejection reason. Published community problems link the proposer’s avatar and
+username to Mi Espacio on cards and on the problem page.
+
+Proposed exam folders can be approved, renamed or rejected. Each suggestion shows the
 page (with a link), the person, the message and the date, a link to «Editar
 problema» or «Editar lección», and «Aplicada» / «Descartar» with an optional
 note. The page calls `/api/review` and `/api/flags`, which run the same functions

@@ -130,7 +130,7 @@ describe('Editores y admins: revisión en el sitio', () => {
     expect(queue.body.submissions).toHaveLength(1)
     const ok = await request(app).post(`/api/review/submissions/${submission._id}/approve`).set(as(admin.token)).send({ fixes: { title: 'Paridad de n^2+n' } })
     expect(ok.status).toBe(200)
-    expect((await Problem.findById(sent.body._id).lean())).toMatchObject({ publicationStatus: 'published', titulo: 'Paridad de n^2+n' })
+    expect((await Problem.findById(sent.body._id).lean())).toMatchObject({ publicationStatus: 'published', titulo: 'Problema propuesto' })
     expect(await Notification.countDocuments({ user: usuario.user._id, type: 'submission-approved' })).toBe(1)
     expect(await ContentRevision.findOne({ kind: 'review' }).lean()).toMatchObject({ action: 'approved', editorRole: 'admin', targetType: 'problem' })
     expect(await Notification.countDocuments({ type: 'editor-reviewed' })).toBe(0)

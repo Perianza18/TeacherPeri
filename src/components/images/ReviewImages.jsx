@@ -5,7 +5,7 @@ import MathText from '../math/MathText'
 // For reviewers (Panel del equipo): each picture with its description next to
 // it, math rendered with KaTeX, so they can read what a screen reader will
 // say. The public page never shows the description (see ProblemImages).
-export default function ReviewImages({ images }) {
+export default function ReviewImages({ images, onRemove }) {
   if (!images?.length) return null
   return (
     <ol className="flex flex-col gap-3" aria-label="Imágenes y sus descripciones">
@@ -17,6 +17,7 @@ export default function ReviewImages({ images }) {
               Imagen {index + 1}{entry.placement === 'solution' ? ' · dentro de la solución' : ''} · descripción para lectores de pantalla
             </p>
             <MathText text={entry.alt} className="mt-1 break-words text-sm leading-6 text-tp-ink" />
+            {onRemove && <button type="button" aria-label={`Quitar imagen ${index + 1}`} onClick={() => onRemove(entry.image)} className="min-h-11 font-bold underline">Quitar imagen</button>}
           </div>
         </li>
       ))}

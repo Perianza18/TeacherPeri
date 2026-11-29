@@ -1,3 +1,4 @@
+import AutorChip from '../profile/AutorChip'
 import { Link } from 'react-router-dom'
 import MathText from '../math/MathText'
 import { examTitle } from '../../lib/libraryPaths'
@@ -17,6 +18,7 @@ export default function LibraryCard({ item, type, title, strip, base, onOpen, pr
     </div>
     <div className="flex flex-1 flex-col p-5">
       {heading && <h3 className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.02em]">{preview ? heading : <Link to={href} className="hover:text-tp-violet">{heading}</Link>}</h3>}
+      {type === 'problems' && <AutorChip author={item.proposer} />}
       {item.enunciado ? <MathText text={item.enunciado} className="mt-3 line-clamp-4 text-sm leading-6 text-tp-ink-muted" /> : item.summary && <p className="mt-3 line-clamp-4 text-sm leading-6 text-tp-ink-muted">{item.summary}</p>}
       {item.sourceOrganization && <p className="mt-4 text-xs text-tp-ink-muted">Fuente: {item.sourceOrganization}</p>}
       {type === 'exams' && <p className="mt-4 text-xs text-tp-ink-muted">{item.problems?.length === 1 ? '1 problema' : `${item.problems?.length || 0} problemas`} · {item.durationMinutes || 'Sin límite de'} minutos</p>}

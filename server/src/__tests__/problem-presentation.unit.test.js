@@ -35,7 +35,8 @@ describe('problem credits', () => {
     expect(sourceProblemTitle(problem)).toBe('Regional Sureste 2024 · Problema 3')
     expect(problemCredit({ competition: 'OMM Regional' }).source).toBe('OMM Regional.')
   })
-  it('retains attribution for other community material', () => {
-    expect(problemCredit({ sourceAttribution: 'Propuesto por @ana.' })).toEqual({ label: 'Fuente', source: 'Propuesto por @ana.' })
+  it('keeps the proposer credit in the linked author row', () => {
+    expect(problemCredit({ sourceAttribution: 'Propuesto por @ana.' })).toBeNull()
+    expect(problemCredit({ sourceAttribution: 'Archivo de la escuela.' })).toEqual({ label: 'Fuente', source: 'Archivo de la escuela.' })
   })
 })

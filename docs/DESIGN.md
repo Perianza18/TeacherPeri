@@ -20,7 +20,7 @@ Problem cards use the area-colored strip for the full area and one available
 subtopic in uppercase text, separated by a dot (for example, «COMBINATORIA ·
 PRINCIPIO DE CASILLAS»). Allow wrapping rather than abbreviating topic names.
 Do not display internal codes, difficulty labels, or generic titles on the card.
-An exam heading identifies its source, year and problem number.
+Community exam headings use the submitted title or «Problema N». The problem page shows the exam folder near the heading.
 
 ## 2. Color tokens
 

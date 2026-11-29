@@ -191,6 +191,10 @@ export async function applyProblemEdit(problem, edit, { baseUpdatedAt } = {}) {
   if (changes.length) {
     const otherCategories = (problem.categories || []).map(String).filter((id) => foldersById.get(id)?.kind !== 'exam')
     problem.set({
+      ...(problem.author && currentFolder !== edit.examFolder ? {
+        tipo: edit.examFolder ? 'Examen' : 'Comunidad',
+        competition: edit.examFolder ? folderPath(edit.examFolder, foldersById)[1] || null : null,
+      } : {}),
       titulo: edit.titulo,
       enunciado: edit.enunciado,
       hint: edit.hint || undefined,

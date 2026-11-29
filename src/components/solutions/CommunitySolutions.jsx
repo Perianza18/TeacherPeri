@@ -1,10 +1,8 @@
 import { useEffect, useId, useState } from 'react'
-import { Link } from 'react-router-dom'
 import MathText from '../math/MathText'
-import Avatar from '../profile/Avatar'
+import AutorChip from '../profile/AutorChip'
 import { apiFetch } from '../../lib/api'
 import { POINTS } from '../../lib/frames'
-import { profilePath } from '../../lib/profile'
 import { useAuth } from '../../context/useAuth'
 
 const MIN = 20
@@ -62,12 +60,7 @@ function SolutionItem({ item }) {
   const author = item.author
   return (
     <li className="border-t-2 border-dashed border-tp-rule py-5 first:border-t-0 first:pt-1 last:pb-1">
-      <p className="flex flex-wrap items-center gap-2.5 text-sm">
-        {author && <Avatar id={author.avatar} color={author.avatarColor} frame={author.frame} size="sm" />}
-        <span className="font-bold text-tp-ink">Solución de {author
-          ? <Link to={profilePath(author.username)} className="underline decoration-tp-violet decoration-2 underline-offset-4 hover:text-tp-violet">@{author.username}</Link>
-          : 'una cuenta eliminada'}</span>
-      </p>
+      {author ? <AutorChip author={author} label="Solución de" /> : <span>Solución de una cuenta eliminada</span>}
       <MathText text={item.body} className="tp-reading-text mt-3 whitespace-pre-wrap leading-8" />
     </li>
   )
