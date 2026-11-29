@@ -5,12 +5,10 @@ import { descendantCategoryIds, idsOrBadRequest, paginatedResponse, populatedPro
 const router = Router()
 const published = { publicationStatus: 'published' }
 async function examFilter(req, res) {
-  const tags = idsOrBadRequest(res, req.query.tags, 'tags')
   const categoryFilter = idsOrBadRequest(res, req.query.categories, 'categories')
   const categories = categoryFilter ? await descendantCategoryIds(categoryFilter) : null
-  if (!tags || !categories) return null
+  if (!categories) return null
   const filter = { ...published }
-  if (tags.length) filter.tags = { $in: tags }
   if (categories.length) filter.categories = { $in: categories }
   if (req.query.competition) filter.competition = textSearch(req.query.competition)
   if (req.query.year) filter.year = req.query.year
@@ -32,13 +30,12 @@ router.get('/', async (req, res) => {
     model: Exam,
     filter,
     sort: { year: -1, competition: 1, round: 1 },
-    populate: (query) => query.populate('tags', 'name slug label').populate('categories', 'name parent'),
+    populate: (query) => query.populate('categories', 'name parent'),
   })
 })
 router.get('/:id', async (req, res) => {
   if (!validObjectId(req.params.id)) return res.status(400).json({ error: 'Identificador de examen inválido.' })
   const item = await populatedProblems(Exam.findOne({ _id: req.params.id, ...published }))
-    .populate('tags', 'name slug label')
     .populate('categories', 'name parent')
     .lean()
   if (!item) return res.status(404).json({ error: 'Ese examen no existe o no está publicado.' })

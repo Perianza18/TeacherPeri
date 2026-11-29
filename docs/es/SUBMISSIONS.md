@@ -125,8 +125,11 @@ que no hizo falta migración.
   revisión por persona y problema; varias personas pueden proponer para el mismo.
 - **Revisión:** Revisión › «Soluciones propuestas» (`GET /api/solutions/pending`,
   `POST /api/solutions/:id/approve | reject`, permiso `solutions:review`).
-  Rechazar pide un motivo que la persona lee. Ambas decisiones quedan en
-  «Cambios de editores» y la persona recibe un aviso con enlace al problema.
+  Editores y admins pueden editar la solución con vista previa de KaTeX y recuperar
+  el texto enviado con «Revertir a original». Al aprobar, se publica el texto revisado
+  con el nombre de la persona autora y se conserva el original. Ambas decisiones
+  quedan en «Cambios de editores» y generan un aviso en el sitio con enlace al
+  problema y el mensaje opcional. Rechazar también requiere un motivo.
 - **Publicada:** las soluciones aceptadas aparecen en «Soluciones de la
   comunidad» (cerrada hasta abrirla), cada una con «Solución de @usuario», su
   avatar y su marco (`GET /api/solutions/problem/:id`). La «Solución» oficial
@@ -135,7 +138,7 @@ que no hizo falta migración.
 - **Puntos** (`server/src/lib/levels.js`): solo cuenta lo que el equipo aceptó,
   así nadie sube marcando «Resuelto» o comentando: problema aceptado +30,
   solución aceptada +25 (solo la primera por problema), sugerencia aplicada +10
-  (solo la primera por página), más los premios semanales. `lib/badges.js` los
+  (solo la primera por página). `lib/badges.js` los
   recalcula y guarda `User.points` al leer un perfil o sus insignias, y justo
   después de una aprobación o una sugerencia aplicada.
 - **Marcos:** Lápiz (0), Bronce (100), Plata (500), Oro (1000), Olímpico (2000),
@@ -172,9 +175,9 @@ que no hizo falta migración.
   puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
   (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
   desde la página.
-- **Premios:** al cerrar la semana, el top 3 de cada ranking gana +30, +20 o
-  +10 puntos (guardados una sola vez en `WeeklyAward`, así cambios posteriores
-  no los mueven, y sumados a sus puntos) y un aviso. Durante la semana
+- **Premios:** al cerrar la semana, el top 3 de cada ranking recibe un aviso,
+  sin puntos: el premio es el marco. Los lugares se guardan una sola vez en
+  `WeeklyAward`, así cambios posteriores no los mueven. Durante la semana
   siguiente puede usar un marco de campeón (`User.championFrame`: oro, plata o
   bronce, según su mejor lugar), que elige en «Editar perfil». Las semanas se
   cierran la primera vez que algo pregunta después de que terminan

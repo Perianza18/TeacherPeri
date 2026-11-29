@@ -77,6 +77,41 @@ describe('Proponer una solución', () => {
     expect((await request(app).delete(`/api/solutions/${b.body.id}`).set(as(beto.token))).status).toBe(200)
     expect((await SolutionProposal.findById(b.body.id).lean()).status).toBe('withdrawn')
   })
+
+  it('publica la edición con crédito, conserva el texto exacto y entrega mensajes en ambas decisiones', async () => {
+    const { problem, ana, beto, editor } = await setup()
+    const admin = await account('admin', 'admin')
+    const problemId = String(problem._id)
+    const original = `  ${BODY}\n\n`
+    const edited = BODY.replace('$3+1=4$', '$4>3$')
+    const { body: { id } } = await propose(ana.token, { problemId, body: original })
+    const approve = (token, body) => request(app).post(`/api/solutions/${id}/approve`).set(as(token)).send(body)
+    const reject = (id, token, body) => request(app).post(`/api/solutions/${id}/reject`).set(as(token)).send(body)
+    const message = 'Gracias por tu explicación.'
+    const reason = 'Falta justificar el último paso.'
+
+    expect((await approve(ana.token, { body: edited, message })).status).toBe(403)
+    expect((await reject(id, ana.token, { reason, message })).status).toBe(403)
+    expect((await approve(editor.token, { body: `${edited} $x`, message })).status).toBe(400)
+    expect((await approve(editor.token, { body: edited, message: 'a'.repeat(501) })).status).toBe(400)
+    const pending = await request(app).get('/api/solutions/pending').set(as(editor.token))
+    expect(pending.body.items[0].body).toBe(original)
+
+    expect((await approve(editor.token, { body: edited, message: ` ${message} ` })).status).toBe(200)
+    expect((await approve(admin.token, { body: original, message })).status).toBe(404)
+    expect(await SolutionProposal.findById(id).lean()).toMatchObject({ body: original, reviewedBody: edited, authorMessage: message })
+    const published = await request(app).get(`/api/solutions/problem/${problemId}`)
+    expect(published.body.items[0]).toMatchObject({ body: edited, author: { username: 'ana', avatar: 'a04' } })
+    expect(published.body.items[0]).not.toHaveProperty('authorMessage')
+    const notices = await Notification.find({ user: ana.user._id, type: 'solution-approved' }).lean()
+    expect(notices).toHaveLength(1)
+    expect(notices[0].message).toContain(`\n${message}`)
+
+    const sent = await propose(beto.token, { problemId, body: BODY })
+    expect((await reject(sent.body.id, admin.token, { reason, message })).status).toBe(200)
+    const notice = await Notification.findOne({ user: beto.user._id, type: 'solution-rejected' }).lean()
+    expect(notice.message).toContain(`${reason}\n${message}`)
+  })
 })
 
 describe('Puntos y marcos', () => {

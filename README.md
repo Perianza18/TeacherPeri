@@ -10,6 +10,8 @@ can train without hunting for material.
 - **Live site:** https://www.teacherperi.com
 - **API:** https://teacherperi-api.onrender.com (for example `/api/problems`)
 
+Rutas can have several temas. Use Todas or filter by Álgebra, Combinatoria, Geometría, Teoría de números, Demostraciones (proof methods and strategies), or General (training and olympiad orientation). Exams keep text search and folder browsing. Both sections have retired etiquetas. [Ruta → temas](docs/RUTAS_TEMAS.md).
+
 ## What's on the site
 
 | Section | What it does | Status |

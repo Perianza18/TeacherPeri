@@ -26,7 +26,7 @@ const STEPS = [
 
 const EXPLORE = [
   { kicker: 'Entrenamiento', art: 'bg-tp-sky', glyph: 'π', title: 'Resolver problemas por tema', text: 'Problemas, teoría y exámenes, con filtros por tema.', cta: 'Abrir Entrenamiento', to: '/entrenamiento' },
-  { kicker: 'Exámenes', art: 'bg-tp-orange', glyph: '≥', title: 'Practicar con exámenes reales', text: 'OMMU Primera Ronda, OMMU Nacional y Putnam.', cta: 'Ver exámenes', to: LIBRARY_BASE.exams },
+  { kicker: 'Exámenes', art: 'bg-tp-orange', glyph: '≥', title: 'Practicar con exámenes reales', text: 'OMM estatal/nacional, PAGMO, OMCC y más próximamente', cta: 'Ver exámenes', to: LIBRARY_BASE.exams },
   { kicker: 'Listas', art: 'bg-tp-mint', glyph: '√', title: 'Practicar con una selección', text: 'Colecciones de problemas elegidas por el equipo.', cta: 'Ver Listas', to: LIBRARY_BASE.lists },
 ]
 

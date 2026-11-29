@@ -8,7 +8,7 @@ const ME = { id: 'u-lalo', username: 'lalo', email: 'lalo@example.test', role: '
 const person = (username, value, rank, extra = {}) => ({ rank, value, user: { username, avatar: 'a04', avatarColor: null, frame: 'lapiz', role: 'user' }, isMe: false, isFollowing: false, ...extra })
 const ITEMS = [person('ana', 90, 1), person('beto', 60, 2, { isFollowing: true }), person('caro', 30, 3), person('dani', 25, 4), person('lalo', 10, 5, { isMe: true })]
 
-async function mockApi(page, { signedIn }) {
+async function mockApi(page, { signedIn, team = false, unranked = false, emptyLast = false }) {
   const calls = { rankings: [], follows: [] }
   if (signedIn) await page.addInitScript((user) => localStorage.setItem('teacherperi_auth', JSON.stringify({ token: 'fixture-token', user })), ME)
   await page.route('**/api/**', async (route) => {
@@ -16,9 +16,10 @@ async function mockApi(page, { signedIn }) {
     if (url.pathname === '/api/rankings') {
       calls.rankings.push(url.search)
       const type = url.searchParams.get('type')
-      const items = type === 'solutions' ? [] : ITEMS
+      const period = url.searchParams.get('period')
+      const items = type === 'solutions' || (period === 'last' && emptyLast) ? [] : ITEMS
       const week = { from: new Date(Date.now() - 2 * 86400e3).toISOString(), to: new Date(Date.now() + 5 * 86400e3).toISOString() }
-      return route.fulfill({ json: { type, period: url.searchParams.get('period'), ...week, prizes: { 1: 30, 2: 20, 3: 10 }, total: items.length, items, me: signedIn ? { rank: 5, value: 10, of: 5 } : null } })
+      return route.fulfill({ json: { type, period, ...week, total: items.length, items, me: signedIn ? (team ? { rank: null, value: 0, of: 5, reason: 'team' } : unranked ? { rank: null, value: 0, of: 5, reason: 'none' } : { rank: 5, value: 10, of: 5 }) : null } })
     }
     if (url.pathname.endsWith('/follow')) {
       calls.follows.push(`${route.request().method()} ${url.pathname}`)
@@ -67,4 +68,36 @@ test('cambiar de ranking y de semana; podio vacío; sin sesión, seguir pide ent
   await page.getByRole('button', { name: 'Seguir a @ana' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByText('Tu lugar')).toHaveCount(0)
+})
+
+test('el ranking no muestra el aviso del equipo ni el párrafo eliminado', async ({ page }) => {
+  await mockApi(page, { signedIn: true, team: true })
+  const response = page.waitForResponse((res) => res.url().includes('/api/rankings'))
+  await page.goto('/rankings')
+  await response
+  await expect(page.getByRole('heading', { name: 'Rankings' })).toBeVisible()
+  await expect(page.getByText('El equipo no aparece en los rankings.')).toHaveCount(0)
+  await expect(page.getByText(/Solo cuenta lo que el equipo acepta/)).toHaveCount(0)
+  await expect(page.getByRole('status')).toHaveCount(0)
+})
+
+test('sin lugar esta semana no muestra el panel ni el botón Proponer', async ({ page }) => {
+  await mockApi(page, { signedIn: true, unranked: true })
+  await page.goto('/rankings')
+  await expect(page.getByRole('list', { name: 'Podio de problemas' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Soluciones' }).click()
+  await expect(page.getByText('¡El podio está vacío!')).toBeVisible()
+  await expect(page.getByRole('status')).toHaveCount(0)
+})
+
+test('la semana pasada no muestra los paneles vacíos en Problemas ni en Soluciones', async ({ page }) => {
+  await mockApi(page, { signedIn: true, unranked: true, emptyLast: true })
+  for (const tipo of ['problemas', 'soluciones']) {
+    await page.goto(`/rankings?semana=pasada&tipo=${tipo}`)
+    await expect(page.getByText(/^Campeones del/)).toBeVisible()
+    await expect(page.getByText('¡El podio está vacío!')).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /^Proponer( un problema)?$/ })).toHaveCount(0)
+  }
 })

@@ -20,7 +20,7 @@ export const POSES = {
   peri: { src: peri, width: 468, height: 800 },
   'peri-saludando': { src: periSaludando, width: 458, height: 640 },
   'peri-estudioso': { src: periEstudioso, width: 457, height: 640 },
-  cath: { src: cath, width: 438, height: 640 },
+  cath: { src: cath, width: 408, height: 640 },
   'cath-patita': { src: cathPatita, width: 414, height: 640 },
   'cath-acostada': { src: cathAcostada, width: 640, height: 344 },
   'cath-jugando': { src: cathJugando, width: 640, height: 465 },

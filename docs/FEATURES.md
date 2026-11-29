@@ -12,7 +12,7 @@ Everything TeacherPeri does today or aims to do. Each feature has a status:
 Update this file, and [es/FEATURES.md](es/FEATURES.md), in the same pull request
 that changes a feature (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
-_Last updated: 2026-11-22._
+_Last updated: 2026-11-28._
 
 ## Inicio (home)
 
@@ -29,7 +29,7 @@ A Ruta is an ordered path through existing material. See
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Rutas page with search and tag filter | Done | `/rutas` |
+| Rutas page with search and a tema filter | Done | `/rutas` shows a search box and the tiles «Todas», Álgebra, Combinatoria, Geometría, Teoría de números, Demostraciones and General, each with its count; `?tema=` opens one. A ruta can have several temas. Etiquetas are gone from Rutas. See [RUTAS_TEMAS.md](RUTAS_TEMAS.md) |
 | Ruta pages: breadcrumbs, «En la Ruta» strip, previous and next step | Done | The address follows the path you took, e.g. `/rutas/preparacion-para-la-omm/...` |
 | Mark a step complete; progress of parent Rutas | Done | Signed-in users only. Progress never locks content |
 | OMM Ruta: Preparación (18 lessons) and Ciclo 1 (17 lessons) | Done | |
@@ -51,7 +51,7 @@ A Ruta is an ordered path through existing material. See
 | Teoría: new lesson format (definitions, theorems, figures, exercise boxes) | Done | All 49 lessons before Ciclo 3 use the new format in the code, with figures computed by scripts in `server/src/scripts/figures/`. `content:revise-theory` publishes them lesson by lesson: it revises the 37 existing ones, creates the 12 new Ciclo 2 lessons, and skips any lesson edited on the live site unless that exact version is accepted with `--accept-live`. Not yet run on any database |
 | Local theory draft preview | In progress | Development only: `/dev/teoria-borrador/<lesson-slug>` renders rewrite data and collections without a database, with the lesson’s curriculum label and level |
 | «Sugerir un cambio» and «Reportar» on lessons | Done | Same two actions as on problems (see below) |
-| Exámenes: browse by competition and subfolder | Done | The page shows main folders as descriptive cards, only when they contain published exams, such as «TeacherPeri Originals» and «OMM»; «OMM Estatal» is inside «OMM». Opening a folder shows its exam cards directly, without an extra year button; other subfolders appear as folder cards. New competitions such as OMMEB appear automatically when they contain published exams. |
+| Exámenes: browse by competition and subfolder | Done | The page shows main folders as descriptive cards, only when they contain published exams, such as «TeacherPeri Originals» and «OMM»; «OMM Estatal» is inside «OMM». Opening a folder shows its exam cards directly, without an extra year button; other subfolders appear as folder cards. New competitions such as OMMEB appear automatically when they contain published exams. The only filter is the text search; the etiqueta filter is gone. |
 | Exámenes: 3 practice exams | Done | Original TeacherPeri practice, not official OMM papers |
 | Exámenes: OMM regional exams (Sureste, Occidente, Centro) | Done | 33 exams, 192 problems in «Exámenes › OMM Regional › <región> › <año>»: Sureste 2015–2021 and 2023–2025, Occidente 2016–2025, Centro 2007–2012, 2014–2016 and 2018–2021. Exams found only in English are translated into Spanish. 3 problems whose figure or statement is missing in the source stay as drafts. Problems show «Regional Sureste 2024 · Problema 3» and the credit «Olimpiada Mexicana de Matemáticas, Regional Sureste». Loaded with `content:import-exams` ([CONTENT_IMPORT.md](CONTENT_IMPORT.md#importing-official-exam-problems)) |
 | Exámenes: OMCC (Centroamericana) and PAGMO | Done | Added on the live database on 2026-11-24. 27 OMCC exams (1999–2025) in «Exámenes › Centroamericana › <año>» and 5 PAGMO exams (2021–2025) in the new top-level folder «Exámenes › PAGMO › <año>»: 192 problems. OMCC 2008–2023 and PAGMO 2021–2024 carry the solutions published in Revista Tzaloa, each credited to its author when one is named (the Tzaloa issue number is not in the credit yet). Exams found only in English are translated into Spanish. Loaded with `content:import-exams` ([CONTENT_IMPORT.md](CONTENT_IMPORT.md#importing-official-exam-problems)) |
@@ -87,6 +87,7 @@ A Ruta is an ordered path through existing material. See
 | Automatic review when a problem is proposed | Planned | **Today:** automatic checks run when saving; an editor or admin approves or rejects on `/panel/revision` (or with `npm run review`) |
 | Moderation page for reports of inappropriate content | Done | `/panel/moderacion`, editors and admins. Only reports: comments, and problems and lessons reported with «Reportar». A reported problem or lesson links to the page and to «Editar», and is marked resolved or dismissed with an optional note. Reported comments are dismissed with a note, or deleted with a reason. Filters: open, resolved, dismissed. Content corrections are not here: they go to Revisión |
 | Suggest changes to official problems and lessons | Done | «Sugerir un cambio» (message only). Editors and admins see them in Revisión, open «Editar problema» or «Editar lección» from there, and mark each one «Aplicada» or «Descartar» with an optional note |
+| Review community solutions | Done | In Revisión, editors and admins can edit the solution with a KaTeX preview, restore the original, and include an optional message in the approval or rejection notification. Approval preserves the original and credits the author |
 | Follow other users | Done | «Seguir» / «Siguiendo» on a profile; follower and following lists on each profile. No notification for new followers yet |
 | Threads (a forum separate from problem comments) | Planned | **Today:** discussion happens only in the comments under each problem |
 
@@ -121,6 +122,7 @@ A Ruta is an ordered path through existing material. See
 | Contacto | Done | Title «Contáctanos». The contact form works for signed-in users; choosing «Otro» in «¿Quién eres?» or «Motivo del mensaje» shows a required text field (up to 100 characters) to describe it. «Correo» opens contacto@teacherperi.com and Instagram opens @teacherperi_. LinkedIn has no page yet, so it leads to «Página no encontrada» |
 | Colabora (how to collaborate) | Planned | **Today:** use Contacto |
 | Experiencias (blog by past olympians) | Planned | **Today:** «Próximamente» page |
+| Rankings (weekly league: podium, top 10, last week's champions) | Done | `/rankings` is public. The ranking started November 23, 2026 ends December 6; normal weeks resume December 7. Last week’s view omits the empty podium notice and the prompt to submit when you have no place. |
 | Equipo (team page) | Done | `/equipo`: two cards, Elías (TeacherPeri) and Catherine (TeacherCath), each opening their own page (`/equipo/elias`, `/equipo/catherine`, one file each in `src/pages/equipo/`), which each of them decorates. Linked from «Conócenos» in Inicio. `/equipo/elias/recruiter` is Elías's portfolio page (`EliasRecruiterPage.jsx`, Peri's workshop): only reachable by its URL, not in the navbar, the sitemap or any link on the site |
 
 ## Site and hosting

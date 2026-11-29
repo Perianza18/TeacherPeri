@@ -132,8 +132,11 @@ needed a migration.
   problem; many people may propose for the same problem.
 - **Review:** Revisión › «Soluciones propuestas» (`GET /api/solutions/pending`,
   `POST /api/solutions/:id/approve | reject`, permission `solutions:review`).
-  Rejecting needs a reason the author reads. Both are recorded in «Cambios de
-  editores» and the author gets a notification with a link to the problem.
+  Editors and admins can edit the solution with a KaTeX preview and restore the
+  submitted text with «Revertir a original». Approval publishes the reviewed text
+  under the author's name and preserves the original. Both decisions are logged
+  in «Cambios de editores» and send the author an in-site notification with a link
+  to the problem and any optional message. Rejection also requires a reason.
 - **Published:** accepted solutions appear under «Soluciones de la comunidad»
   (closed until opened), each credited «Solución de @usuario» with the author's
   avatar and frame (`GET /api/solutions/problem/:id`). The problem's own
@@ -142,7 +145,7 @@ needed a migration.
 - **Points** (`server/src/lib/levels.js`) only come from what the team accepted,
   so nobody climbs by pressing «Resuelto» or posting comments: accepted problem
   +30, accepted solution +25 (only the first per problem), applied suggestion
-  +10 (only the first per page), plus weekly podium prizes. `lib/badges.js`
+  +10 (only the first per page). `lib/badges.js`
   recounts them and stores `User.points` whenever a profile or its badges are
   read and right after an approval or an applied suggestion.
 - **Frames:** Lápiz (0), Bronce (100), Plata (500), Oro (1000), Olímpico (2000),
@@ -177,9 +180,9 @@ needed a migration.
   can hide with «No aparecer en los rankings» in «Editar perfil»
   (`hideFromRankings`). Each person links to their Mi Espacio and can be
   followed from the page.
-- **Prizes:** when a week ends, the top 3 of each ranking win +30, +20 or +10
-  points (stored once in `WeeklyAward`, so later changes never move them, and
-  counted in their points) and a notification. For the following week they
+- **Prizes:** when a week ends, the top 3 of each ranking get a notification
+  and no points: the prize is the frame. Places are stored once in
+  `WeeklyAward`, so later changes never move them. For the following week they
   may wear a champion frame (`User.championFrame`: oro, plata or bronce, by
   their best place), chosen in «Editar perfil». Weeks are closed the first
   time anything asks after they end (`closeFinishedWeeks`, marked in

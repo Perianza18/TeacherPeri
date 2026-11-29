@@ -4,8 +4,8 @@
 // Sunday in Mexico City time. The team (editors and admins) and anyone who
 // chose «No aparecer en los rankings» are left out.
 //
-// When a week ends, its top 3 in each ranking win bonus points (WEEKLY_PRIZES)
-// and, for the following week, a champion frame they may choose to wear.
+// When a week ends, its top 3 in each ranking win, for the following week, a
+// champion frame they may choose to wear (no points).
 // That happens the first time anything asks after the week ends
 // (closeFinishedWeeks), and only once per week: awards are stored
 // (WeeklyAward), so later changes never move them.
@@ -17,14 +17,12 @@ import User from '../models/User.js'
 import WeeklyAward from '../models/WeeklyAward.js'
 import WeeklyClose from '../models/WeeklyClose.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
-import { awardBadges } from './badges.js'
 import { championFrameFor } from './levels.js'
 import { roleOf } from './permissions.js'
 
 export const RANKING_TYPES = Object.freeze(['problems', 'solutions'])
 export const RANKING_PERIODS = Object.freeze(['week', 'last'])
 export const RANKING_SIZE = 10
-export const WEEKLY_PRIZES = Object.freeze({ 1: 30, 2: 20, 3: 10 })
 const WEEK_MS = 7 * 86400e3
 const LABELS = { problems: 'Problemas', solutions: 'Soluciones' }
 
@@ -38,9 +36,16 @@ export function weekStart(now = new Date()) {
 // Weeks before this one are never closed (the rankings started then).
 export const FIRST_WEEK = new Date('2026-11-23T06:00:00.000Z')
 
+// One extended ranking period; the end is exclusive (Monday midnight in Mexico City).
+const EXTENDED_WEEK = { from: FIRST_WEEK, to: new Date('2026-12-07T06:00:00.000Z') }
+const endOfWeek = (start) => start.getTime() === EXTENDED_WEEK.from.getTime() ? EXTENDED_WEEK.to : new Date(start.getTime() + WEEK_MS)
+const rankingWeekStart = (now) => now >= EXTENDED_WEEK.from && now < EXTENDED_WEEK.to ? EXTENDED_WEEK.from : weekStart(now)
+
 export function periodRange(period, now = new Date()) {
-  const start = weekStart(now)
-  return period === 'last' ? { from: new Date(start.getTime() - WEEK_MS), to: start } : { from: start, to: new Date(start.getTime() + WEEK_MS) }
+  const start = rankingWeekStart(now)
+  if (period !== 'last') return { from: start, to: endOfWeek(start) }
+  const previous = start.getTime() === EXTENDED_WEEK.to.getTime() ? EXTENDED_WEEK.from : new Date(start.getTime() - WEEK_MS)
+  return { from: previous, to: start }
 }
 
 async function countBy(model, match, field) {
@@ -90,19 +95,19 @@ export async function cachedRanking(type, period, fields, now = new Date()) {
 const dayLabel = (date) => new Date(date.getTime() - 6 * 3600e3).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 // Award one finished week: store each podium place once, and only for a place
-// stored now, notify and recount the person's points. The champion frame is
-// given only for the most recent finished week (it lasts the current week).
+// stored now, notify the person. The champion frame is given only for the
+// most recent finished week (it lasts the current week).
 async function closeWeek(week, now) {
-  const until = new Date(week.getTime() + 2 * WEEK_MS)
+  const end = endOfWeek(week)
+  const until = new Date(end.getTime() + WEEK_MS)
   const giveFrame = until > now
   const best = new Map()
   for (const type of RANKING_TYPES) {
-    const rows = (await ranking(type, { from: week, to: new Date(week.getTime() + WEEK_MS) })).filter((row) => row.rank <= 3)
+    const rows = (await ranking(type, { from: week, to: end })).filter((row) => row.rank <= 3)
     for (const row of rows) {
-      const points = WEEKLY_PRIZES[row.rank]
       const result = await WeeklyAward.updateOne(
         { week, type, user: row.user._id },
-        { $setOnInsert: { week, type, user: row.user._id, rank: row.rank, value: row.value, points } },
+        { $setOnInsert: { week, type, user: row.user._id, rank: row.rank, value: row.value } },
         { upsert: true },
       )
       if (!result.upsertedCount) continue
@@ -112,13 +117,12 @@ async function closeWeek(week, now) {
         user: row.user._id,
         type: 'weekly-award',
         link: '/rankings?semana=pasada',
-        message: `¡Quedaste en ${row.rank}.º lugar de ${LABELS[type]} de la semana! Ganaste +${points} puntos${giveFrame ? ` y el marco de campeón hasta el ${dayLabel(new Date(until.getTime() - 1))}: póntelo en «Editar perfil»` : ''}.`,
+        message: `¡Quedaste en ${row.rank}.º lugar de ${LABELS[type]} de la semana!${giveFrame ? ` Ganaste el marco de campeón hasta el ${dayLabel(new Date(until.getTime() - 1))}: póntelo en «Editar perfil».` : ''}`,
       })
     }
   }
-  for (const { rank, user } of best.values()) {
-    if (giveFrame) await User.updateOne({ _id: user._id }, { $set: { championFrame: { id: championFrameFor(rank), until } } })
-    await awardBadges(user)
+  if (giveFrame) {
+    for (const { rank, user } of best.values()) await User.updateOne({ _id: user._id }, { $set: { championFrame: { id: championFrameFor(rank), until } } })
   }
   await WeeklyClose.updateOne({ week }, { $setOnInsert: { week } }, { upsert: true })
 }
@@ -128,10 +132,10 @@ export const forgetClosedWeeks = () => { closedThrough = null }
 
 // Close every finished week that is not closed yet (normally just last week).
 export async function closeFinishedWeeks(now = new Date(), { firstWeek = FIRST_WEEK } = {}) {
-  const current = weekStart(now)
+  const current = rankingWeekStart(now)
   if (closedThrough && closedThrough.getTime() === current.getTime()) return
   const closed = new Set((await WeeklyClose.find({ week: { $gte: firstWeek, $lt: current } }).select('week').lean()).map((row) => row.week.getTime()))
-  for (let week = firstWeek; week < current; week = new Date(week.getTime() + WEEK_MS)) {
+  for (let week = firstWeek; week < current; week = endOfWeek(week)) {
     if (!closed.has(week.getTime())) await closeWeek(week, now)
   }
   closedThrough = current
