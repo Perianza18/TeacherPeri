@@ -38,7 +38,7 @@ async function vocabulary() {
 describe('exam problems import', () => {
   it('creates folders, problems, figures and the exam card once', async () => {
     await vocabulary()
-    const folder = examFolder([record(1, { figure: { id: 'cuadro', kind: 'svg', alt: 'Un cuadrado sin marcas.' } }), record(2)])
+    const folder = examFolder([record(1, { figure: { id: 'cuadro', kind: 'svg', alt: 'Un cuadrado sin marcas.' } }), record(2, { sourceNote: 'El examen original no incluye respuestas ni soluciones.' })])
 
     const dry = await importExamProblems({ folder, apply: false })
     expect(dry.folders.map((f) => f.name)).toEqual(['OMM Regional', 'Sureste', '2024'])
@@ -53,6 +53,8 @@ describe('exam problems import', () => {
     expect(stored.topics).toHaveLength(2)
     expect(stored.tags).toHaveLength(1)
     expect(stored.images[0].alt).toBe('Un cuadrado sin marcas.')
+    expect(stored.sourceNote).toBeUndefined()
+    expect((await Problem.findOne({ codigo: 'OMMR-SUR-2024-P2' }).lean()).sourceNote).toBe('El examen original no incluye respuestas ni soluciones.')
     expect((await ProblemImage.findById(stored.images[0].image).lean()).contentType).toBe('image/webp')
     const exam = await Exam.findOne({ competition: 'OMM Regional' }).lean()
     expect(exam).toMatchObject({ year: '2024', round: 'Sureste', publicationStatus: 'published' })

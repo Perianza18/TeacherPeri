@@ -209,6 +209,7 @@ export default function LibraryDetailPage({ type }) {
             <h2 id="enunciado-titulo" className="tp-kicker tp-kicker-ink font-sans">Enunciado</h2>
             <MathText text={item.enunciado} className="tp-reading-text mt-5 whitespace-pre-wrap text-[20px] leading-[1.75]" />
             <ProblemImages images={item.images} className="mt-6" />
+            {item.sourceNote && <p className="mt-6 border-t-2 border-dashed border-tp-rule pt-4 text-sm leading-6 text-tp-ink-muted"><span className="font-bold text-tp-ink-soft">Nota: </span>{item.sourceNote}</p>}
           </section>
           {(item.hint || item.solution) && <p className="tp-hand -mt-2 -rotate-1 pl-2 text-[26px] text-tp-violet">Toma papel y lápiz: inténtalo antes de abrir las pistas.</p>}
         </>}
