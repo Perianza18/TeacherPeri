@@ -11,7 +11,7 @@ buscando material.
 - **Sitio:** https://www.teacherperi.com
 - **API:** https://teacherperi-api.onrender.com (por ejemplo `/api/problems`)
 
-Cada ruta puede tener varios temas. Elige Todas o filtra por Álgebra, Combinatoria, Geometría, Teoría de números, Demostraciones (técnicas y estrategias de prueba) o General (orientación y entrenamiento). Exámenes conserva el buscador y la navegación por carpetas. Ambas secciones dejaron de usar etiquetas. [Ruta → temas](docs/RUTAS_TEMAS.md).
+Cada ruta puede tener varios temas. Elige Todas o filtra por Álgebra, Combinatoria, Geometría, Teoría de números, Demostraciones (técnicas y estrategias de prueba) o General (orientación y entrenamiento). Exámenes conserva el buscador y la navegación por carpetas. Ambas secciones dejaron de usar etiquetas. [Ruta → temas](docs/es/RUTAS_TEMAS.md).
 
 ## Qué hay en el sitio
 

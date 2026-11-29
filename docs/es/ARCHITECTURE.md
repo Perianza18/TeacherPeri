@@ -110,7 +110,7 @@ escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
 | `/api/problems/:problemId/comments` | `GET /`, `POST /`, `DELETE /:commentId`, `POST /:commentId/reports` |
 | `/api/theory`, `/api/lists`, `/api/exams` | `GET /`, `GET /:id`. `GET /api/lists?source=teacherperi` o `?source=external` devuelve solo las listas de TeacherPeri o solo los recursos externos |
 | `/api/collections` | `GET /:slug`: las cajas de problemas de una lección. `GET /?codes=A,B`: los problemas de una caja `[[problems:…]]` |
-| `/api/paths` | `GET /` (también `?traversal=a/b` para un camino a través de varias Rutas), `GET /:slug`, `GET /:slug/progress`, `PUT /:slug/completion` |
+| `/api/paths` | `GET /` (`?q=` busca, `?tema=` filtra por tema; también `?traversal=a/b` para un camino a través de varias Rutas), `GET /:slug`, `GET /:slug/progress`, `PUT /:slug/completion` |
 | `/api/categories`, `/api/topics`, `/api/tags` | `GET /`: carpetas, áreas y etiquetas. `GET /api/topics/counts?library=problems\|theory\|lists` cuenta el contenido por área y por tema |
 | `/api/reports` | Editores y admins: `GET /`, `POST /comments/:commentId/dismiss` (con `note` opcional) |
 | `/api/reports/content` | Con sesión: `POST /` («Reportar» un problema o una lección). Editores y admins: `GET /`, `POST /:id/status` |
@@ -152,14 +152,17 @@ Los modelos están en `server/src/models/`.
   lecciones son registros `Theory`.
 - **Las Rutas** son registros `Path`. Un Path contiene otros Paths (con
   `PathReference`) o `Step`s, nunca ambos, y el mismo Path puede usarse en varias
-  Rutas. `PathSection` agrega encabezados como los cinco ciclos. `RelatedPath`
+  Rutas. Cada Path tiene uno o más `temas` (Álgebra, Combinatoria, Geometría,
+  Teoría de números, Demostraciones o General; ver
+  [RUTAS_TEMAS.md](RUTAS_TEMAS.md)). `PathSection` agrega encabezados como los cinco ciclos. `RelatedPath`
   agrega enlaces «También te puede interesar». El avance se guarda por usuario y
   por Path final (`PathCompletion`).
 - **Las carpetas** son registros `Category` en forma de árbol. Las carpetas de
   examen son Categories con `kind: exam` dentro de «Exámenes»; cada una con
   problemas publicados tiene un `Exam` armado con ellos
   (`server/src/lib/examSync.js`). **Las áreas** son
-  `Topic`s y **las etiquetas** son `Tag`s.
+  `Topic`s y **las etiquetas** son `Tag`s y solo las usan los problemas (Rutas y
+  Exámenes no tienen).
 - **Comunidad:** `Comment` (respuestas hasta 3 niveles, borrado suave), `Report`
   (un comentario reportado), `ProblemSubmission` (una propuesta o una edición
   esperando revisión), `Flag` (una sugerencia, «Sugerir un cambio»),

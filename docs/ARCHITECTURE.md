@@ -109,7 +109,7 @@ needs a signed-in user, and the server checks the role on every request (see
 | `/api/problems/:problemId/comments` | `GET /`, `POST /`, `DELETE /:commentId`, `POST /:commentId/reports` |
 | `/api/theory`, `/api/lists`, `/api/exams` | `GET /`, `GET /:id`. `GET /api/lists?source=teacherperi` or `?source=external` returns only TeacherPeri lists or only external resources |
 | `/api/collections` | `GET /:slug`: the problem boxes of one lesson. `GET /?codes=A,B`: the problems of a `[[problems:…]]` box |
-| `/api/paths` | `GET /` (also `?traversal=a/b` for a path through several Rutas), `GET /:slug`, `GET /:slug/progress`, `PUT /:slug/completion` |
+| `/api/paths` | `GET /` (`?q=` searches, `?tema=` filters by tema; also `?traversal=a/b` for a path through several Rutas), `GET /:slug`, `GET /:slug/progress`, `PUT /:slug/completion` |
 | `/api/categories`, `/api/topics`, `/api/tags` | `GET /`: folders, áreas and tags. `GET /api/topics/counts?library=problems\|theory\|lists` counts items per área and per topic |
 | `/api/reports` | Editors and admins: `GET /`, `POST /comments/:commentId/dismiss` (with an optional `note`) |
 | `/api/reports/content` | Signed in: `POST /` («Reportar» a problem or lesson). Editors and admins: `GET /`, `POST /:id/status` |
@@ -149,13 +149,15 @@ Models live in `server/src/models/`.
   point to it instead of copying it. Lessons are `Theory` records.
 - **Rutas** are `Path` records. A Path holds either child Paths (through
   `PathReference`) or `Step`s, never both, and the same Path can be reused in
-  several Rutas. `PathSection` adds headings such as the five ciclos.
+  several Rutas. Each Path has one or more `temas` (Álgebra, Combinatoria,
+  Geometría, Teoría de números, Demostraciones or General; see
+  [RUTAS_TEMAS.md](RUTAS_TEMAS.md)). `PathSection` adds headings such as the five ciclos.
   `RelatedPath` adds «También te puede interesar» links. Completion is stored
   per user and leaf Path (`PathCompletion`).
 - **Folders** are `Category` records in a tree. Exam folders are Categories with
   `kind: exam` under «Exámenes»; each one that holds published problems has one
   `Exam` built from them (`server/src/lib/examSync.js`). **Áreas** are `Topic`s;
-  **tags** are `Tag`s.
+  **tags** are `Tag`s and belong to problems only (Rutas and Exámenes have none).
 - **Community:** `Comment` (replies up to 3 levels, soft delete), `Report`
   (a reported comment), `ProblemSubmission` (a proposal or an edit waiting for
   review), `Flag` (a suggestion, «Sugerir un cambio»), `ContentReport` (a problem

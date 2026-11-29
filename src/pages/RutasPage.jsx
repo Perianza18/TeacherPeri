@@ -40,22 +40,24 @@ export default function RutasPage() {
   const [query, setQuery] = useState('')
   const [params, setParams] = useSearchParams()
   const tema = PATH_TEMAS.includes(params.get('tema')) ? params.get('tema') : ''
+  // One request per search; the tema tiles filter it here, so each tile can
+  // show how many rutas it has, like the área tiles on Problemas.
   const [results, setResults] = useState({ requestKey: null, items: [], error: null })
-  const requestKey = `${query}\u0000${tema}`
+  const requestKey = query.trim()
   const loading = results.requestKey !== requestKey
-  const paths = loading ? [] : results.items
+  const found = loading ? [] : results.items
+  const paths = tema ? found.filter((path) => path.temas?.includes(tema)) : found
   const error = loading ? null : results.error
+  const tiles = TEMA_TILES.map((entry) => ({ ...entry, count: loading ? null : entry.value ? found.filter((path) => path.temas?.includes(entry.value)).length : found.length }))
 
   useEffect(() => {
     let cancelled = false
-    const params = new URLSearchParams()
-    if (query.trim()) params.set('q', query.trim())
-    if (tema) params.set('tema', tema)
-    apiFetch(`/api/paths?${params}`)
+    const search = requestKey ? `?${new URLSearchParams({ q: requestKey })}` : ''
+    apiFetch(`/api/paths${search}`)
       .then((result) => !cancelled && setResults({ requestKey, items: result.items.filter((path) => !path.lessonOnly), error: null }))
       .catch((requestError) => !cancelled && setResults({ requestKey, items: [], error: requestError.message }))
     return () => { cancelled = true }
-  }, [query, requestKey, tema])
+  }, [requestKey])
 
   return (
     <>
@@ -77,11 +79,12 @@ export default function RutasPage() {
             </label>
             <fieldset>
               <legend className="text-sm font-bold text-tp-ink">Tema</legend>
-              <div className="mt-2 grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-                {TEMA_TILES.map((entry) => (
-                  <AreaTile key={entry.name} entry={entry} active={tema === entry.value}
-                    onClick={() => setParams(entry.value ? { tema: entry.value } : {})} />
-                ))}
+              <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4 [&_.font-display]:break-words [&_.font-display]:hyphens-auto">
+                {tiles.map((entry) => {
+                  const active = tema === entry.value
+                  return <AreaTile key={entry.name} entry={entry} active={active}
+                    onClick={() => setParams(entry.value && !active ? { tema: entry.value } : {})} />
+                })}
               </div>
             </fieldset>
           </div>
