@@ -7,7 +7,7 @@ import { useId } from 'react'
 //   Bronce   «Jardín»    peach ring with flower bunches, leaves, a ladybird
 //   Plata    «Cielo»     silver-blue ring with fluffy clouds, a moon, stars
 //   Oro      «Realeza»   gold ring with a big bow, set gems and laurels
-//   Olímpico «Arcoíris»  turning rainbow ring with cat ears, clouds, hearts
+//   Olímpico «Lavanda»   turning purple ring with cat ears, clouds, hearts
 //   Campeón  wings, laurels, a jewelled crown, a «CAMPEÓN» banner, the medal
 // Outlines use a dark shade of each frame's colour, not black. Small avatars
 // (comments) get the ring only. Olímpico turns and champion frames shine;
@@ -22,7 +22,8 @@ const METALS = {
   'campeon-bronce': { light: '#ffd2a8', mid: '#d98447', dark: '#9a4f22', line: '#5e2c0f' },
   olimpico: { line: '#3a2f7a' },
 }
-const RAINBOW = ['#c4a8ff', '#8fd3ff', '#90ecc4', '#ffe066', '#ffab66', '#ffa8cc']
+// Olímpico's ring: shades of purple that turn slowly.
+const PURPLES = ['#efe6ff', '#cdb4ff', '#a67cf5', '#7c4ddb', '#a67cf5', '#cdb4ff']
 const CHAMPION_RANK = { 'campeon-oro': 1, 'campeon-plata': 2, 'campeon-bronce': 3 }
 const rad = (deg) => (deg * Math.PI) / 180
 const at = (r, deg) => [50 + r * Math.cos(rad(deg)), 50 + r * Math.sin(rad(deg))]
@@ -238,13 +239,13 @@ function Realeza({ m }) {
   )
 }
 
-function ArcoirisBack({ m }) {
+function LavandaBack({ m }) {
   return (
     <>
       {/* Cat ears behind the ring. */}
       {[[18, -14, -1], [82, -14, 1]].map(([x, y, s]) => (
         <g key={x}>
-          <path d={`M${x - 16 * s} ${y + 22}L${x + 2 * s} ${y - 6}L${x + 16 * s} ${y + 20}Z`} fill="#ffe066" stroke={m.line} strokeWidth="2" strokeLinejoin="round" />
+          <path d={`M${x - 16 * s} ${y + 22}L${x + 2 * s} ${y - 6}L${x + 16 * s} ${y + 20}Z`} fill="#b48cff" stroke={m.line} strokeWidth="2" strokeLinejoin="round" />
           <path d={`M${x - 8 * s} ${y + 18}L${x + 2 * s} ${y + 2}L${x + 9 * s} ${y + 17}Z`} fill="#ffa8cc" />
         </g>
       ))}
@@ -252,13 +253,13 @@ function ArcoirisBack({ m }) {
   )
 }
 
-function Arcoiris({ m }) {
+function Lavanda({ m }) {
   return (
     <>
       <Cloud x={-26} y={98} s={1} line={m.line} />
       <Cloud x={90} y={100} s={1} line={m.line} />
-      <Heart x={116} y={36} s={0.8} line={m.line} />
-      <Heart x={-14} y={40} s={0.6} fill="#c4a8ff" line={m.line} />
+      <Heart x={116} y={36} s={0.8} fill="#c4a8ff" line={m.line} />
+      <Heart x={-14} y={40} s={0.6} fill="#ff8fb3" line={m.line} />
       <Star x={50} y={-12} r={7} line={m.line} />
       <Sparkle x={112} y={70} r={5} fill="#ffffff" line={m.line} />
       <Sparkle x={-14} y={74} r={4} fill="#ffffff" line={m.line} />
@@ -323,13 +324,13 @@ export default function FrameArt({ frame, plain = false }) {
       {/* Behind the ring: wings, wreaths, ears. */}
       {deco && rank && <ChampionBack m={m} />}
       {deco && frame === 'oro' && <RealezaBack />}
-      {deco && frame === 'olimpico' && <ArcoirisBack m={m} />}
+      {deco && frame === 'olimpico' && <LavandaBack m={m} />}
 
       {frame === 'olimpico' ? (
         <>
           <g className="tp-spin">
-            {RAINBOW.map((color, i) => (
-              <circle key={color} cx="50" cy="50" r="56" fill="none" stroke={color} strokeWidth="10" pathLength="60" strokeDasharray="10 50" strokeDashoffset={-i * 10} />
+            {PURPLES.map((color, i) => (
+              <circle key={i} cx="50" cy="50" r="56" fill="none" stroke={color} strokeWidth="10" pathLength="60" strokeDasharray="10 50" strokeDashoffset={-i * 10} />
             ))}
           </g>
           <circle cx="50" cy="50" r="61" fill="none" stroke={m.line} strokeWidth="2.2" />
@@ -344,7 +345,7 @@ export default function FrameArt({ frame, plain = false }) {
       {deco && frame === 'bronce' && <Jardin m={m} />}
       {deco && frame === 'plata' && <Cielo m={m} />}
       {deco && frame === 'oro' && <Realeza m={m} />}
-      {deco && frame === 'olimpico' && <Arcoiris m={m} />}
+      {deco && frame === 'olimpico' && <Lavanda m={m} />}
     </svg>
   )
 }
