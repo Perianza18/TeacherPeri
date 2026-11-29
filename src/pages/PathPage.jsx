@@ -175,7 +175,7 @@ export default function PathPage() {
                 </div>
               </>}
             >
-              {path.tags?.length > 0 && <div className="flex flex-wrap gap-2">{path.tags.map((tag) => <span key={tag._id} className="tp-pill bg-tp-surface text-xs">{tag.label}</span>)}</div>}
+              {path.temas?.length > 0 && <div className="flex flex-wrap gap-2">{path.temas.map((name) => <span key={name} className="tp-pill bg-tp-surface text-xs text-tp-ink">{name}</span>)}</div>}
 
               {visibleProgress && (
                 <div className="w-full max-w-xl pt-1">

@@ -51,7 +51,7 @@ export function structureKind(structure) {
 
 export async function publishedPath(pathOrSlug) {
   const filter = typeof pathOrSlug === 'string' ? { slug: pathOrSlug } : { _id: pathOrSlug }
-  const path = await Path.findOne({ ...filter, publicationStatus: 'published' }).populate('tags', 'name slug label').lean()
+  const path = await Path.findOne({ ...filter, publicationStatus: 'published' }).lean()
   if (!path) return null
   const structure = await pathStructure([path._id])
   const kind = structureKind(structure.get(path._id.toString()))
@@ -203,14 +203,14 @@ export function isLessonOnly(kind, refs) {
   return kind === 'leaf' && theories.size === 1 && refs.every((ref) => ['Theory', 'Problem'].includes(ref.contentType))
 }
 
-export async function publishedPathDiscovery(query, tags = []) {
+export async function publishedPathDiscovery(query, tema) {
   const filter = { publicationStatus: 'published' }
-  if (tags.length) filter.tags = { $in: tags }
+  if (tema) filter.temas = tema
   if (query) {
     const search = textSearch(query)
     filter.$or = [{ title: search }, { description: search }]
   }
-  const paths = await Path.find(filter).populate('tags', 'name slug label').sort({ title: 1 }).lean()
+  const paths = await Path.find(filter).sort({ title: 1 }).lean()
   const structures = await pathStructure(paths.map((path) => path._id))
   const steps = await Step.find({ path: { $in: paths.map((path) => path._id) } }).select('path teacherperiReferences').lean()
   const references = new Map()

@@ -20,7 +20,7 @@ Baseline `e809da0` on `main`. This audit describes the application code. Atlas r
 
 ## Classification
 
-Paths in this table are relative to the directory in the first column.
+This table records the classification system at the time of the authorship audit. The subsequent Rutas and Exámenes changes are documented in [Temas por ruta](RUTAS_TEMAS.md). Paths are relative to the directory in the first column.
 
 | Directory | Readers and writers |
 | --- | --- |

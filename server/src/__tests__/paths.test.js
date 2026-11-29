@@ -13,7 +13,6 @@ import Category from '../models/Category.js'
 import Theory from '../models/Theory.js'
 import List from '../models/List.js'
 import Exam from '../models/Exam.js'
-import Tag from '../models/Tag.js'
 
 async function pathFixture(slug, overrides = {}) {
   return Path.create({
@@ -90,20 +89,19 @@ describe('Path graph model', () => {
   })
 })
 
-describe('Path Tags and presentation sections', () => {
-  it('uses controlled Tags for public Path discovery without changing Path structure', async () => {
-    const tag = await Tag.create({ name: 'Geometría OMM', label: 'Geometría OMM' })
-    const tagged = await leafFixture('ruta-etiquetada', { tags: [tag._id] })
-    await leafFixture('ruta-sin-etiqueta')
-
-    expect(tagged.tags.map(String)).toEqual([tag._id.toString()])
-    await expect(pathFixture('etiquetas-duplicadas', { tags: [tag._id, tag._id] })).rejects.toThrow('duplicate Tags')
-    await expect(pathFixture('etiqueta-inexistente', { tags: ['507f1f77bcf86cd799439011'] })).rejects.toThrow('must exist')
-
-    const response = await request(app).get(`/api/paths?tags=${tag._id}`)
-    expect(response.body.items.map((item) => item.slug)).toEqual(['ruta-etiquetada'])
-    expect(response.body.items[0].tags).toEqual([expect.objectContaining({ label: 'Geometría OMM' })])
-    expect((await request(app).get('/api/paths?tags=no-es-un-id')).status).toBe(400)
+describe('Path temas and presentation sections', () => {
+  it('finds a mixed route under each assigned tema', async () => {
+    const temas = ['Álgebra', 'Geometría']
+    await leafFixture('ruta-mixta', { temas })
+    await leafFixture('orientacion', { temas: ['General'] })
+    for (const tema of temas) {
+      const response = await request(app).get('/api/paths').query({ tema })
+      expect(response.body.items.map((item) => item.slug)).toEqual(['ruta-mixta'])
+      expect(response.body.items[0].temas).toEqual(temas)
+    }
+    expect((await request(app).get('/api/paths').query({ tema: 'Conteo' })).status).toBe(400)
+    await expect(pathFixture('duplicado', { temas: ['Álgebra', 'Álgebra'] })).rejects.toThrow()
+    await expect(pathFixture('mezcla', { temas: ['Álgebra', 'General'] })).rejects.toThrow()
   })
 
   it('inserts section headings into the canonical child-reference order without moving unsectioned children', async () => {
