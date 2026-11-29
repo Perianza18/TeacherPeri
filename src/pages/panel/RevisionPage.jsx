@@ -42,8 +42,7 @@ function Proposal({ data, label }) {
   )
 }
 
-// The full review of one submission: fix áreas, tags, folder, number or
-// title, then approve; or reject with a reason the author will read.
+// Load the editable proposal only when a reviewer opens its card.
 function ReviewForm({ id, token, vocab, onDone }) {
   const detail = useApiData(`/api/review/submissions/${id}`, token)
   const d = detail.data
@@ -61,7 +60,11 @@ function ReviewFields({ d, token, vocab, onDone }) {
   const [reason, setReason] = useState('')
   const [rejecting, setRejecting] = useState(false)
   const [state, setState] = useState({ busy: false, error: '', saved: false, checks: [] })
-  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
+  const update = (fields) => {
+    setForm((current) => ({ ...current, ...fields }))
+    setState((current) => ({ ...current, saved: false }))
+  }
+  const set = (field, value) => update({ [field]: value })
   const act = async (action) => {
     setState({ busy: true, error: '', saved: false, checks: [] })
     try {
@@ -84,10 +87,9 @@ function ReviewFields({ d, token, vocab, onDone }) {
       {(d.proposed.solution || d.originalSolution) && <ProposalTextField solution label="Solución" value={form.solution} onChange={(value) => set('solution', value)} />}
       <ReviewImages images={form.images} onRemove={(id) => set('images', form.images.filter((entry) => entry.image !== id))} />
       <button type="button" disabled={original} onClick={() => {
-        setForm((current) => ({ ...current, enunciado: d.originalStatement, solution: d.originalSolution }))
-        setState((current) => ({ ...current, saved: false }))
+        update({ enunciado: d.originalStatement, solution: d.originalSolution })
       }} className="tp-button self-start bg-tp-surface px-3 text-sm font-bold disabled:opacity-50">Revertir a original</button>
-      <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={(next) => setForm((current) => ({ ...current, ...next }))} allowReserved />
+      <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={update} />
       <div className="flex flex-col gap-3">
         <label className="inline-flex min-h-11 items-center gap-3 text-sm font-bold">
           <input type="checkbox" checked={form.isExam} onChange={(event) => set('isExam', event.target.checked)} className="h-5 w-5 accent-tp-violet" />

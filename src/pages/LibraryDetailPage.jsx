@@ -164,7 +164,7 @@ export default function LibraryDetailPage({ type }) {
   const tone = (isProblem && AREA_TONES[item?.tema]) || TYPE_TONES[type] || 'sky'
   const level = !isProblem && item && LEVELS[item.level]
   const meta = item ? [
-    isProblem && (item.examFolderPath?.join(' › ') || problemSourceLabel(item)),
+    isProblem && (item.examFolderPath?.join(' › ') || (item.tipo === 'Comunidad' ? null : problemSourceLabel(item))),
     item.tema,
     level,
     item.organization && [item.organization, item.country].filter(Boolean).join(' · '),

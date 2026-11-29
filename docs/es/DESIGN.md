@@ -22,7 +22,7 @@ Las tarjetas de problemas usan la franja de color del área para escribir el ár
 y un subtema disponible en mayúsculas, separados por un punto (por ejemplo,
 «COMBINATORIA · PRINCIPIO DE CASILLAS»). Conserva los nombres completos y permite
 que ocupen más de una línea. No muestres códigos internos, dificultad ni títulos
-genéricos en la tarjeta. Un encabezado de examen identifica fuente, año y número.
+genéricos en la tarjeta. El encabezado de un problema de examen propuesto por la comunidad muestra el título elegido o «Problema N». La carpeta aparece junto al encabezado.
 
 ## 2. Colores
 

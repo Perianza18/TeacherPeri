@@ -312,8 +312,7 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
   const update = {
     ...(submission.kind === 'create' ? { author: submission.author } : {}),
     enunciado: proposal.enunciado,
-    // A solution only replaces the live one when the proposal brings one
-    // (proposals sent before the field existed have none).
+    // Legacy proposals predating solution editing retain the published solution.
     ...(input || submission.originalSolution !== undefined || proposal.solution ? { solution: proposal.solution || undefined } : {}),
     topics: proposal.topics,
     tags: proposal.tags,
@@ -338,10 +337,11 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
   ]
   if (apply) {
     const now = new Date()
+    problem.set(update)
+    await problem.validate()
     submission.set({ status: 'approved', proposed: proposal, authorMessage: note, reviewedBy: reviewer._id, reviewedAt: now, checks: findings })
     await submission.save()
     for (const folder of folders) await Category.updateOne({ _id: folder._id, reviewStatus: 'pending' }, { reviewStatus: 'approved', reviewedBy: reviewer._id, reviewedAt: now })
-    problem.set(update)
     await problem.save()
     await syncProblemExams(before, problem)
     await notify(submission.author, 'submission-approved', problem, (submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`) + (note ? `\n${note}` : ''))

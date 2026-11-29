@@ -50,5 +50,6 @@ export function problemCredit(problem = {}) {
     const author = /(?:^|\n)\s*Autor(?:a)?:\s*([^\n]+)/i.exec(attribution)?.[1]?.trim()
     return { label: 'Créditos y fuente', source: `${competition}.`, author }
   }
+  if (/^(?:.*?\. )?Propuesto por @\S+\.$/.test(attribution)) return null
   return attribution ? { label: 'Fuente', source: attribution } : null
 }

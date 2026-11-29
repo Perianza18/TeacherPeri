@@ -33,7 +33,7 @@ function MathField({ label, help, value, onChange, max, rows = 6, preview }) {
 
 function toForm(item) {
   return {
-    titulo: item.titulo || '',
+    titulo: item.examFolder && item.titulo !== (item.problemNumber ? `Problema ${item.problemNumber}` : 'Problema') ? item.titulo : '',
     enunciado: item.enunciado || '',
     hint: item.hint || '',
     solution: item.solution || '',

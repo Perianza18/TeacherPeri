@@ -38,9 +38,8 @@ import { FRAME_IDS, isUnlocked } from '../lib/levels.js'
 import { contentNames, problemHref } from '../lib/profileContent.js'
 import { ownSubmissionViews } from '../lib/submissions.js'
 import { listSummaries } from './userLists.routes.js'
-
 import { personView, PERSON_FIELDS } from '../lib/personView.js'
-export { personView, PERSON_FIELDS } from '../lib/personView.js'
+export { personView, PERSON_FIELDS }
 
 const router = Router()
 const FOLLOW_PAGE = 50
