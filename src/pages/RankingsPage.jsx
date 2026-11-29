@@ -286,14 +286,9 @@ export default function RankingsPage() {
           <Sparkles />
           <div className="relative mx-auto flex max-w-[880px] flex-col items-center px-4 text-center">
             <p className="-rotate-3 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-4 py-1 font-display text-sm font-extrabold uppercase tracking-[0.14em] text-tp-ink shadow-[3px_3px_0_#111]">¡Liga semanal!</p>
-            <h1 id="rankings-title" className="mt-3 -rotate-2 font-display text-[60px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[96px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '6px 6px 0 #111' }}>Rankings</h1>
-            {/* Speech bubble, like the poster's «¿Qué vas a encontrar aquí?». */}
-            <div className="relative mt-6 max-w-[540px] rounded-[26px] border-[3px] border-tp-ink bg-white px-5 py-3 text-[15px] font-semibold leading-6 text-tp-ink shadow-[4px_4px_0_#111] sm:text-base">
-              Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
-              <span aria-hidden="true" className="absolute -bottom-[14px] left-10 h-6 w-6 rotate-45 border-b-[3px] border-r-[3px] border-tp-ink bg-white" />
-            </div>
+            <h1 id="rankings-title" className="mt-2 -rotate-2 font-display text-[48px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[72px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '6px 6px 0 #111' }}>Rankings</h1>
 
-            <div role="group" aria-label="Qué ranking ver" className="mt-8 inline-flex gap-2 rounded-full border-[3px] border-tp-ink bg-white p-1.5 shadow-[4px_4px_0_#111]">
+            <div role="group" aria-label="Qué ranking ver" className="mt-5 inline-flex gap-2 rounded-full border-[3px] border-tp-ink bg-white p-1.5 shadow-[4px_4px_0_#111]">
               {TYPES.map((t) => {
                 const on = t.id === type.id
                 return (
@@ -313,7 +308,7 @@ export default function RankingsPage() {
               {data && period.id === 'last' && <p className="rounded-full border-2 border-tp-ink bg-tp-yellow px-4 py-2 text-sm font-extrabold text-tp-ink shadow-[2px_2px_0_#111]">Campeones del {dayLabel(data.from)} al {dayLabel(data.to, -1)}</p>}
             </div>
 
-            <div key={key} className="mt-10 w-full max-w-[600px]" aria-live="polite">
+            <div key={key} className="mt-2 w-full max-w-[600px]" aria-live="polite">
               {state.error && <p className="mb-6 rounded-[16px] bg-white p-4 text-left">{state.error}</p>}
               {!data && !state.error && <p className="pb-16 font-bold text-white" style={{ textShadow: '2px 2px 0 #111' }}>Preparando el podio…</p>}
               {data && (
@@ -328,6 +323,11 @@ export default function RankingsPage() {
         {/* The list rises over the hero like a sheet. */}
         <div className="relative z-10 bg-[#f4f7fd] pb-24 pt-4">
           <div className="mx-auto max-w-[640px] px-4 pt-6">
+            {/* How the league works, in a speech bubble (like the poster's), under the podium. */}
+            <div className="relative mb-8 rounded-[26px] border-[3px] border-tp-ink bg-white px-5 py-3 text-center text-[15px] font-semibold leading-6 text-tp-ink shadow-[4px_4px_0_#111] sm:text-base">
+              <span aria-hidden="true" className="absolute -top-[14px] left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 border-l-[3px] border-t-[3px] border-tp-ink bg-white" />
+              Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
+            </div>
             {data && items.length === 0 && (
               <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_10px_30px_rgba(29,58,138,.1)]">
                 <p className="font-display text-2xl font-extrabold text-[#14213d]">¡El podio está vacío!</p>
