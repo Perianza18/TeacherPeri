@@ -50,9 +50,9 @@ function CountUp({ value, delay = 0 }) {
 
 // Podium: glassy blocks of different heights with a big soft number inside.
 const PLACES = {
-  1: { height: 'h-48 sm:h-64', delay: 360, order: 'order-2', accent: '#ffffff', face: '#ffd65a', shade: '#f5a524' },
-  2: { height: 'h-40 sm:h-56', delay: 180, order: 'order-1', accent: '#ffffff', face: '#8fd3ff', shade: '#3ea2f0' },
-  3: { height: 'h-36 sm:h-52', delay: 0, order: 'order-3', accent: '#ffffff', face: '#ff9fcb', shade: '#f06aa8' },
+  1: { height: 'h-40 sm:h-48', delay: 360, order: 'order-2', accent: '#ffffff', face: '#ffd65a', shade: '#f5a524' },
+  2: { height: 'h-32 sm:h-40', delay: 180, order: 'order-1', accent: '#ffffff', face: '#8fd3ff', shade: '#3ea2f0' },
+  3: { height: 'h-28 sm:h-36', delay: 0, order: 'order-3', accent: '#ffffff', face: '#ff9fcb', shade: '#f06aa8' },
 }
 const BLUE = 'linear-gradient(90deg, #3d6bff, #36b6ff)'
 // Frames that already have something on top (gem, crown, star): no extra crown.
@@ -83,12 +83,16 @@ function ComicBackdrop() {
       <svg aria-hidden="true" viewBox="0 0 120 220" className="pointer-events-none absolute -right-4 top-40 hidden h-64 sm:block">
         <path d="M50 0 100 100H66l40 120L14 84h40L24 0Z" fill="#ffd65a" stroke="#111" strokeWidth="5" strokeLinejoin="round" />
       </svg>
-      <svg aria-hidden="true" viewBox="0 0 800 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 w-full sm:h-24">
-        <path d="M0 120V70c40-30 90-30 120 0 20-40 90-50 120-10 30-40 100-40 130 0 30-35 90-35 120 0 25-40 95-45 130-5 30-35 80-30 100 5 25-25 60-25 80 0v40Z" fill="#fff" stroke="#111" strokeWidth="5" strokeLinejoin="round" />
+      {/* Clouds that melt into the page below: only their bumpy top is outlined. */}
+      <svg aria-hidden="true" viewBox="0 0 800 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px z-20 h-12 w-full sm:h-16">
+        <path d={`${CLOUD_TOP}V121H-2Z`} fill="#f4f7fd" />
+        <path d={CLOUD_TOP} fill="none" stroke="#111" strokeWidth="5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
     </>
   )
 }
+
+const CLOUD_TOP = 'M-2 72c42-34 92-34 122-2 22-40 92-50 122-10 30-40 100-40 130 0 30-35 90-35 120 0 25-40 95-45 130-5 30-35 80-30 100 5 25-25 60-28 80 0'
 
 // A starburst sticker («¡1.er lugar!»), like «100% gratis» on the poster.
 function Burst({ children, className = '' }) {
@@ -172,19 +176,19 @@ function FollowButton({ person, auth, onSignIn, onChange }) {
   )
 }
 
-function PodiumSpot({ place, person, type, period, auth, onSignIn, onFollow }) {
-  const { height, delay, order, accent, face, shade } = PLACES[place]
+function PodiumSpot({ place, person, type, auth, onSignIn, onFollow }) {
+  const { height, delay, order, face, shade } = PLACES[place]
   const framed = person?.user.frame && person.user.frame !== 'lapiz'
   return (
     <li className={`flex min-w-0 flex-1 flex-col items-center justify-end ${order}`}>
-      <div className="tp-pop relative mb-4 flex w-full flex-col items-center gap-2 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
+      <div className="tp-pop relative mb-3 flex w-full flex-col items-center gap-1.5 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
         {person ? (
           <>
             {place === 1 && <><Confetti /><span aria-hidden="true" className="tp-glow pointer-events-none absolute left-1/2 top-4 h-44 w-44 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,240,170,.75) 0%, rgba(255,255,255,.2) 45%, transparent 70%)' }} /></>}
             {place === 1 && !CROWNED.includes(person.user.frame) && <span className="relative -mb-1"><Crown /></span>}
-            {place === 1 && <Burst className="absolute -right-3 top-0 z-10 sm:-right-6">¡1.er<br />lugar!</Burst>}
-            <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className={`tp-bob relative ${person.user.frame?.startsWith('campeon') ? 'mb-10 mt-6' : framed ? 'my-4' : ''}`} style={{ animationDelay: `${place * 0.4}s` }}>
-              <Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} size={place === 1 ? 'lg' : 'picker'} />
+            {place === 1 && <Burst className="absolute -right-4 -top-2 z-10 scale-75 sm:-right-8">¡1.er<br />lugar!</Burst>}
+            <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className={`tp-bob relative ${person.user.frame?.startsWith('campeon') ? 'mb-8 mt-5' : framed ? 'my-3' : ''}`} style={{ animationDelay: `${place * 0.4}s` }}>
+              <Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} size={place === 1 ? 'picker' : 'md'} />
             </Link>
             <Link to={profilePath(person.user.username)} className="relative max-w-full truncate rounded-full border-2 border-tp-ink bg-white px-3 py-0.5 text-[13px] font-extrabold text-tp-ink shadow-[2px_2px_0_#111] hover:bg-tp-yellow sm:text-[15px]">@{person.user.username}</Link>
             <span className="relative"><FollowButton person={person} auth={auth} onSignIn={onSignIn} onChange={onFollow} /></span>
@@ -201,7 +205,6 @@ function PodiumSpot({ place, person, type, period, auth, onSignIn, onFollow }) {
           {person
             ? <p className="relative text-center leading-tight text-tp-ink"><span className="block text-2xl font-extrabold sm:text-3xl"><CountUp value={person.value} delay={delay + 500} /><span className="sr-only">{person.value}</span></span><span className="hidden text-xs font-semibold opacity-75 sm:inline">{unitOf(type, person.value)}</span><span className="sr-only sm:hidden">{unitOf(type, person.value)}</span></p>
             : <p className="relative px-1 text-center text-[12px] font-bold leading-tight text-tp-ink">¡Puede ser tuyo!</p>}
-          {person && <span className="relative mt-2 hidden rounded-full border-2 border-tp-ink px-2.5 py-0.5 text-[11px] font-extrabold text-tp-ink shadow-[2px_2px_0_#111] sm:inline sm:text-xs" style={{ background: accent }}>{period === 'last' ? 'Ganó el marco' : 'Gana el marco'}</span>}
         </div>
       </div>
     </li>
@@ -281,24 +284,26 @@ export default function RankingsPage() {
     <>
       <Navbar />
       <main className="bg-[#f4f7fd] text-tp-ink">
-        <section aria-labelledby="rankings-title" className="relative overflow-hidden border-b-[3px] border-tp-ink bg-[#3aa8ff] pb-6 pt-28 sm:pb-8 sm:pt-32">
+        <section aria-labelledby="rankings-title" className="relative overflow-hidden bg-[#3aa8ff] pb-6 pt-24 sm:pb-8 sm:pt-[104px]">
           <ComicBackdrop />
           <Sparkles />
           <div className="relative mx-auto flex max-w-[880px] flex-col items-center px-4 text-center">
-            <p className="-rotate-3 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-4 py-1 font-display text-sm font-extrabold uppercase tracking-[0.14em] text-tp-ink shadow-[3px_3px_0_#111]">¡Liga semanal!</p>
-            <h1 id="rankings-title" className="mt-2 -rotate-2 font-display text-[48px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[72px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '6px 6px 0 #111' }}>Rankings</h1>
+            <div className="flex items-center gap-3">
+              <h1 id="rankings-title" className="-rotate-2 font-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[60px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '5px 5px 0 #111' }}>Rankings</h1>
+              <p className="rotate-6 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-tp-ink shadow-[3px_3px_0_#111] sm:text-xs">¡Liga<br />semanal!</p>
+            </div>
 
-            <div role="group" aria-label="Qué ranking ver" className="mt-5 inline-flex gap-2 rounded-full border-[3px] border-tp-ink bg-white p-1.5 shadow-[4px_4px_0_#111]">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div role="group" aria-label="Qué ranking ver" className="inline-flex gap-1.5 rounded-full border-[3px] border-tp-ink bg-white p-1 shadow-[3px_3px_0_#111]">
               {TYPES.map((t) => {
                 const on = t.id === type.id
                 return (
-                  <button key={t.id} type="button" aria-pressed={on} onClick={() => choose({ type: t.slug })} className={`min-h-11 rounded-full px-5 font-display text-[16px] font-extrabold transition-colors sm:text-[18px] ${on ? 'bg-[#ff5fa2] text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>
+                  <button key={t.id} type="button" aria-pressed={on} onClick={() => choose({ type: t.slug })} className={`min-h-10 rounded-full px-4 font-display text-[15px] font-extrabold transition-colors sm:text-[16px] ${on ? 'bg-[#ff5fa2] text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>
                     {t.label}
                   </button>
                 )
               })}
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <div className="inline-flex rounded-full border-2 border-tp-ink bg-white p-1 shadow-[2px_2px_0_#111]" role="group" aria-label="Semana">
                 {PERIODS.map((p) => (
                   <button key={p.id} type="button" aria-pressed={p.id === period.id} onClick={() => choose({ period: p.slug })} className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${p.id === period.id ? 'bg-tp-ink text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>{p.label}</button>
