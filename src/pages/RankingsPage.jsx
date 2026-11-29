@@ -232,13 +232,12 @@ function Row({ person, type, auth, onSignIn, onFollow, delay, max }) {
 }
 
 const WHY_NOT = {
-  team: 'El equipo no aparece en los rankings.',
   hidden: 'Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).',
   none: 'Todavía no apareces esta semana: cuando el equipo acepte un problema o una solución tuya, entras al ranking.',
 }
 
 function MyPlace({ me, type, auth, period }) {
-  if (!auth || !me) return null
+  if (!auth || !me || me.reason === 'team') return null
   return (
     <div className="sticky bottom-4 z-20 mt-6 flex items-center gap-3 rounded-[22px] border-[3px] border-tp-ink bg-white px-4 py-3 shadow-[5px_5px_0_#111]" role="status">
       <span className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-lg font-extrabold text-white" style={{ background: BLUE }}>{me.rank ?? '–'}</span>
@@ -346,7 +345,6 @@ export default function RankingsPage() {
               </ol>
             )}
             {data && <MyPlace me={data.me} type={type} auth={auth} period={period.id} />}
-            <p className="mt-8 text-center text-sm leading-6 text-[#6b7a99]">Solo cuenta lo que el equipo acepta. La semana va de lunes a domingo (hora de la Ciudad de México). Si prefieres no salir aquí, márcalo en «Editar perfil».</p>
           </div>
         </div>
       </main>

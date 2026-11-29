@@ -6,6 +6,7 @@ import Problem from '../models/Problem.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import WeeklyAward from '../models/WeeklyAward.js'
+import WeeklyClose from '../models/WeeklyClose.js'
 import { clearRankingCache, closeFinishedWeeks, forgetClosedWeeks, weekStart } from '../lib/rankings.js'
 import { account, as, content } from './profile-helpers.js'
 
@@ -122,6 +123,23 @@ describe('Rankings semanales', () => {
     expect((await get('')).body.items.map((i) => i.user.username)).toEqual(['ana'])
     expect((await get('', beto.token)).body.me).toMatchObject({ rank: null, reason: 'hidden' })
     expect((await request(app).put('/api/profiles/me').set(as(beto.token)).send({ hideFromRankings: 'si' })).status).toBe(400)
+  })
+
+  it('cierra el periodo extendido una sola vez y premia las dos semanas juntas', async () => {
+    const ana = await account('ana')
+    await problemBy(ana.user, new Date('2026-11-24T12:00:00Z'))
+    await problemBy(ana.user, new Date('2026-12-02T12:00:00Z'))
+    await closeFinishedWeeks(new Date('2026-11-30T06:00:00Z'))
+    expect(await WeeklyClose.countDocuments()).toBe(0)
+    expect(await WeeklyAward.countDocuments()).toBe(0)
+    await closeFinishedWeeks(new Date('2026-12-07T06:00:00Z'))
+    forgetClosedWeeks()
+    await closeFinishedWeeks(new Date('2026-12-07T06:00:00Z'))
+    const awards = await WeeklyAward.find().lean()
+    expect(awards).toHaveLength(1)
+    expect(awards[0].value).toBe(2)
+    expect((await WeeklyClose.find().lean()).map((row) => row.week.toISOString())).toEqual(['2026-11-23T06:00:00.000Z'])
+    expect((await User.findById(ana.user._id).lean()).championFrame.until.toISOString()).toBe('2026-12-14T06:00:00.000Z')
   })
 
   it('la semana empieza el lunes a las 0:00 de la Ciudad de México', () => {

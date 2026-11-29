@@ -36,9 +36,16 @@ export function weekStart(now = new Date()) {
 // Weeks before this one are never closed (the rankings started then).
 export const FIRST_WEEK = new Date('2026-11-23T06:00:00.000Z')
 
+// One extended ranking period; the end is exclusive (Monday midnight in Mexico City).
+const EXTENDED_WEEK = { from: FIRST_WEEK, to: new Date('2026-12-07T06:00:00.000Z') }
+const endOfWeek = (start) => start.getTime() === EXTENDED_WEEK.from.getTime() ? EXTENDED_WEEK.to : new Date(start.getTime() + WEEK_MS)
+const rankingWeekStart = (now) => now >= EXTENDED_WEEK.from && now < EXTENDED_WEEK.to ? EXTENDED_WEEK.from : weekStart(now)
+
 export function periodRange(period, now = new Date()) {
-  const start = weekStart(now)
-  return period === 'last' ? { from: new Date(start.getTime() - WEEK_MS), to: start } : { from: start, to: new Date(start.getTime() + WEEK_MS) }
+  const start = rankingWeekStart(now)
+  if (period !== 'last') return { from: start, to: endOfWeek(start) }
+  const previous = start.getTime() === EXTENDED_WEEK.to.getTime() ? EXTENDED_WEEK.from : new Date(start.getTime() - WEEK_MS)
+  return { from: previous, to: start }
 }
 
 async function countBy(model, match, field) {
@@ -91,11 +98,12 @@ const dayLabel = (date) => new Date(date.getTime() - 6 * 3600e3).toLocaleDateStr
 // stored now, notify the person. The champion frame is given only for the
 // most recent finished week (it lasts the current week).
 async function closeWeek(week, now) {
-  const until = new Date(week.getTime() + 2 * WEEK_MS)
+  const end = endOfWeek(week)
+  const until = new Date(end.getTime() + WEEK_MS)
   const giveFrame = until > now
   const best = new Map()
   for (const type of RANKING_TYPES) {
-    const rows = (await ranking(type, { from: week, to: new Date(week.getTime() + WEEK_MS) })).filter((row) => row.rank <= 3)
+    const rows = (await ranking(type, { from: week, to: end })).filter((row) => row.rank <= 3)
     for (const row of rows) {
       const result = await WeeklyAward.updateOne(
         { week, type, user: row.user._id },
@@ -124,10 +132,10 @@ export const forgetClosedWeeks = () => { closedThrough = null }
 
 // Close every finished week that is not closed yet (normally just last week).
 export async function closeFinishedWeeks(now = new Date(), { firstWeek = FIRST_WEEK } = {}) {
-  const current = weekStart(now)
+  const current = rankingWeekStart(now)
   if (closedThrough && closedThrough.getTime() === current.getTime()) return
   const closed = new Set((await WeeklyClose.find({ week: { $gte: firstWeek, $lt: current } }).select('week').lean()).map((row) => row.week.getTime()))
-  for (let week = firstWeek; week < current; week = new Date(week.getTime() + WEEK_MS)) {
+  for (let week = firstWeek; week < current; week = endOfWeek(week)) {
     if (!closed.has(week.getTime())) await closeWeek(week, now)
   }
   closedThrough = current
