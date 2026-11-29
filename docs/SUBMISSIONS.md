@@ -145,8 +145,8 @@ needed a migration.
   them and stores `User.points` whenever a profile or its badges are read and
   right after an approval or an applied suggestion.
 - **Frames:** Lápiz (0), Bronce (30), Plata (100), Oro (250), Olímpico (500),
-  drawn around the avatar everywhere it appears (`src/lib/frames.js`,
-  `.tp-frame-*` in `src/index.css`). In «Editar perfil» a person picks any
+  drawn around the avatar everywhere it appears (`src/lib/frames.js`, artwork
+  in `src/components/profile/FrameArt.jsx`). In «Editar perfil» a person picks any
   frame they have unlocked (`PUT /api/profiles/me { frame }`, 403 for a locked
   one); without a choice, or if they no longer reach it, the best one shows.
   Insignias shows the points, the progress to the next frame and how to earn
@@ -163,6 +163,26 @@ needed a migration.
   rest stay locked. Editors and admins may use every drawing without paying. `POST /api/profiles/me/avatars/:id` buys one if the balance
   (points earned minus points spent) covers it; the owner's profile returns
   `unlockedAvatars` and `level.balance`. Spending never lowers the frame.
+
+## Weekly rankings
+
+- **Page:** `/rankings` («Rankings» in the top bar). Two rankings: «Problemas»
+  (published problems someone proposed, by approval date) and «Soluciones»
+  (accepted solutions, by review date). «Esta semana» is live, with a
+  countdown; «Semana pasada» shows the champions. Weeks run Monday to Sunday
+  in Mexico City time. `GET /api/rankings?type=problems|solutions&period=week|last`
+  (`server/src/lib/rankings.js`, recomputed at most once a minute).
+- **Who appears:** students only. Editors and admins are left out, and anyone
+  can hide with «No aparecer en los rankings» in «Editar perfil»
+  (`hideFromRankings`). Each person links to their Mi Espacio and can be
+  followed from the page.
+- **Prizes:** when a week ends, the top 3 of each ranking win +30, +20 or +10
+  points (stored once in `WeeklyAward`, so later changes never move them, and
+  counted in their points) and a notification. For the following week they
+  may wear a champion frame (`User.championFrame`: oro, plata or bronce, by
+  their best place), chosen in «Editar perfil». Weeks are closed the first
+  time anything asks after they end (`closeFinishedWeeks`, marked in
+  `WeeklyClose`); no scheduled job is needed.
 
 ## Review (editors and admins)
 

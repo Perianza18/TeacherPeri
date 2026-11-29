@@ -101,7 +101,7 @@ export default function PerfilPage() {
             onChange={setProfile}
             onShowPeople={(which) => setParams({ ver: which })}
             onBought={(result) => setProfile({ unlockedAvatars: result.unlockedAvatars, level: { ...profile.level, balance: result.balance } })}
-            onProfileSaved={(saved) => { setProfile({ avatar: saved.avatar, avatarColor: saved.avatarColor, frame: saved.frame, bio: saved.bio }); updateUser({ avatar: saved.avatar, avatarColor: saved.avatarColor, frame: saved.frame, bio: saved.bio }) }}
+            onProfileSaved={(saved) => { setProfile({ avatar: saved.avatar, avatarColor: saved.avatarColor, frame: saved.frame, bio: saved.bio, hideFromRankings: saved.hideFromRankings }); updateUser({ avatar: saved.avatar, avatarColor: saved.avatarColor, frame: saved.frame, bio: saved.bio }) }}
           />
           <UserSearch key={`${username}|${searchSeed.n}`} initial={searchSeed.user === username ? searchSeed.value : ''} onSearch={onSearch} />
           <NumbersCard stats={profile.stats} onShowSolved={profile.isOwner ? () => setParams({ ver: 'resueltos' }) : null} />

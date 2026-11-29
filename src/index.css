@@ -788,11 +788,40 @@ h2.tp-lesson-heading {
   box-shadow: 3px 3px 0 var(--tp-ink);
 }
 
-/* Avatar frames (src/lib/frames.js): the ring between the outer ink line and the avatar. */
-.tp-frame-bronce { background: linear-gradient(135deg, #f2b27a, #c8743f 55%, #f0a56a); }
-.tp-frame-plata { background: repeating-conic-gradient(#eef0f4 0 12deg, #b9c0cc 12deg 24deg); }
-.tp-frame-oro { background: linear-gradient(135deg, #ffe58a, #f5a524 50%, #ffd65a); }
-.tp-frame-olimpico { background: conic-gradient(#b99cf0, #86d7ff, #8ee8bf, #ffd65a, #ff9f43, #f7a8c4, #b99cf0); }
+/* Avatar frames (src/components/profile/FrameArt.jsx): Olímpico's colours
+   turn slowly and champion frames shine. */
+@keyframes tp-spin { to { transform: rotate(360deg); } }
+.tp-spin { transform-box: fill-box; transform-origin: center; animation: tp-spin 14s linear infinite; }
+.tp-shine { transform-box: fill-box; transform-origin: center; animation: tp-spin 3.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-spin, .tp-shine { animation: none; }
+}
+
+/* Rankings podium (src/pages/RankingsPage.jsx): columns rise third → first,
+   the people pop in on top, confetti drifts around the winner, the list slides in. */
+@keyframes tp-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes tp-pop { 0% { opacity: 0; transform: scale(.4) translateY(20px); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes tp-confetti { 0%, 100% { translate: 0 0; opacity: .95; } 50% { translate: 0 10px; opacity: .6; } }
+@keyframes tp-slide { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+.tp-rise { animation: tp-rise 650ms cubic-bezier(.2, .9, .3, 1.15) both; }
+.tp-pop { animation: tp-pop 520ms cubic-bezier(.2, .9, .3, 1.3) both; }
+.tp-confetti { animation: tp-confetti 2.4s ease-in-out infinite; }
+.tp-slide { animation: tp-slide 420ms ease-out both; }
+@keyframes tp-sway { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+@keyframes tp-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes tp-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.tp-sway { animation: tp-sway 7s ease-in-out infinite; }
+.tp-bob { animation: tp-bob 2.6s ease-in-out infinite; }
+.tp-blink { animation: tp-blink 1.2s ease-in-out infinite; }
+@keyframes tp-twinkle { 0%, 100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+@keyframes tp-glow { 0%, 100% { opacity: .55; transform: translateX(-50%) scale(.92); } 50% { opacity: 1; transform: translateX(-50%) scale(1.08); } }
+@keyframes tp-fill { from { width: 0; } }
+.tp-twinkle { animation: tp-twinkle 2.4s ease-in-out infinite; }
+.tp-glow { animation: tp-glow 2.8s ease-in-out infinite; }
+.tp-fill { animation: tp-fill 900ms cubic-bezier(.2, .9, .3, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .tp-rise, .tp-pop, .tp-confetti, .tp-slide, .tp-sway, .tp-bob, .tp-blink, .tp-twinkle, .tp-glow, .tp-fill { animation: none; }
+}
 
 /* A comment opened from a link (#comentario-…) glows for a moment. */
 @keyframes tp-flash {

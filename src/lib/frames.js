@@ -18,4 +18,11 @@ export const FRAMES = Object.freeze([
   { id: 'olimpico', name: 'Olímpico', min: 500 },
 ])
 
-export const frameById = (id) => FRAMES.find((frame) => frame.id === id) ?? FRAMES[0]
+// Won on the weekly podium (Rankings), worn for the following week if they choose.
+export const CHAMPION_FRAMES = Object.freeze([
+  { id: 'campeon-oro', name: 'Campeón · 1.er lugar', rank: 1 },
+  { id: 'campeon-plata', name: 'Campeón · 2.º lugar', rank: 2 },
+  { id: 'campeon-bronce', name: 'Campeón · 3.er lugar', rank: 3 },
+])
+
+export const frameById = (id) => FRAMES.find((frame) => frame.id === id) ?? CHAMPION_FRAMES.find((frame) => frame.id === id) ?? FRAMES[0]

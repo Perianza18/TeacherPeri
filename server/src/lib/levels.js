@@ -14,7 +14,22 @@ export const FRAMES = Object.freeze([
   { id: 'oro', name: 'Oro', min: 250 },
   { id: 'olimpico', name: 'Olímpico', min: 500 },
 ])
-export const FRAME_IDS = Object.freeze(FRAMES.map((frame) => frame.id))
+// Champion frames: the weekly podium (lib/rankings.js) earns one for the
+// following week; the person may choose to wear it in «Editar perfil».
+export const CHAMPION_FRAMES = Object.freeze([
+  { id: 'campeon-oro', name: 'Campeón · 1.er lugar', rank: 1 },
+  { id: 'campeon-plata', name: 'Campeón · 2.º lugar', rank: 2 },
+  { id: 'campeon-bronce', name: 'Campeón · 3.er lugar', rank: 3 },
+])
+export const CHAMPION_FRAME_IDS = Object.freeze(CHAMPION_FRAMES.map((frame) => frame.id))
+export const championFrameFor = (rank) => CHAMPION_FRAMES.find((frame) => frame.rank === rank)?.id ?? null
+export const FRAME_IDS = Object.freeze([...FRAMES.map((frame) => frame.id), ...CHAMPION_FRAME_IDS])
+
+// The champion frame someone holds right now, or null once it expired.
+export function activeChampionFrame(user, now = new Date()) {
+  const held = user?.championFrame
+  return held?.id && held.until && new Date(held.until) > now ? held.id : null
+}
 
 // counts: { contributions, solutions, suggestions, … } → total points.
 export const pointsFrom = (counts = {}) => Object.entries(POINTS).reduce((sum, [key, value]) => sum + value * (counts[key] ?? 0), 0)
@@ -32,10 +47,16 @@ export const isUnlocked = (frameId, points) => {
   return Boolean(frame) && safePoints(points) >= frame.min
 }
 
+// Whether someone may wear this frame now: a level frame they reach, or the
+// champion frame they hold this week.
+export const canWearFrame = (user, frameId, now = new Date()) => (CHAMPION_FRAME_IDS.includes(frameId)
+  ? activeChampionFrame(user, now) === frameId
+  : isUnlocked(frameId, user?.points))
+
 // The frame a person shows: the one they chose in «Editar perfil» if they
-// still reach it, otherwise their best one.
-export function frameOf(user) {
-  return isUnlocked(user?.frame, user?.points) ? user.frame : topFrame(user?.points).id
+// may still wear it, otherwise their best level frame.
+export function frameOf(user, now = new Date()) {
+  return user?.frame && canWearFrame(user, user.frame, now) ? user.frame : topFrame(user?.points).id
 }
 
 // For Mi Espacio: points, what is left to spend on avatars (`balance`,

@@ -19,7 +19,7 @@
 import mongoose from 'mongoose'
 import { DEFAULT_ROLE, LEGACY_ROLES, ROLES } from '../lib/permissions.js'
 import { AVATAR_COLORS, AVATAR_IDS, BIO_MAX, PREMIUM_AVATAR_IDS } from '../lib/profile.js'
-import { FRAME_IDS } from '../lib/levels.js'
+import { CHAMPION_FRAME_IDS, FRAME_IDS } from '../lib/levels.js'
 
 const userSchema = new mongoose.Schema(
   {
@@ -81,6 +81,14 @@ const userSchema = new mongoose.Schema(
     // Dibujo que ya tenía antes de que costaran puntos: se queda gratis aunque
     // cambie de avatar (se guarda aquí al cambiarlo; no cuenta como gastado).
     freeAvatars: { type: [{ type: String, enum: PREMIUM_AVATAR_IDS }], default: [] },
+    // Marco de campeón ganado en el podio semanal (lib/rankings.js): se puede
+    // usar hasta `until` (el fin de la semana siguiente).
+    championFrame: {
+      type: new mongoose.Schema({ id: { type: String, enum: CHAMPION_FRAME_IDS, required: true }, until: { type: Date, required: true } }, { _id: false }),
+      default: null,
+    },
+    // «No aparecer en los rankings» (Editar perfil).
+    hideFromRankings: { type: Boolean, default: false },
   },
   { timestamps: true }, // agrega automáticamente createdAt y updatedAt
 )
