@@ -44,7 +44,7 @@ describe('Rankings semanales', () => {
 
     const res = await get('')
     expect(res.status).toBe(200)
-    expect(res.body).toMatchObject({ type: 'problems', period: 'week', total: 3, me: null, prizes: { 1: 30, 2: 20, 3: 10 } })
+    expect(res.body).toMatchObject({ type: 'problems', period: 'week', total: 3, me: null })
     expect(new Date(res.body.from).getTime()).toBe(thisWeek().getTime())
     expect(res.body.items.map((i) => [i.rank, i.user.username, i.value])).toEqual([[1, 'ana', 2], [2, 'beto', 1], [2, 'caro', 1]])
     expect((await get('?type=solutions')).body.items.map((i) => i.user.username)).toEqual(['beto'])
@@ -52,7 +52,7 @@ describe('Rankings semanales', () => {
     expect((await get('?period=last')).body.items.map((i) => i.user.username)).toEqual(['caro'])
   })
 
-  it('al cerrar la semana: el top 3 de cada ranking gana puntos, aviso y marco de campeón para la siguiente, una sola vez', async () => {
+  it('al cerrar la semana: el top 3 de cada ranking gana aviso y marco de campeón para la siguiente (sin puntos), una sola vez', async () => {
     const { problem } = await content()
     const ana = await account('ana')
     const beto = await account('beto')
@@ -71,12 +71,13 @@ describe('Rankings semanales', () => {
     await closeFinishedWeeks(new Date(), { firstWeek: lastWeek() }) // a second run changes nothing
 
     const awards = await WeeklyAward.find().sort({ type: 1, rank: 1 }).populate('user', 'username').lean()
-    expect(awards.map((a) => [a.type, a.rank, a.user.username, a.points])).toEqual([
-      ['problems', 1, 'ana', 30], ['problems', 2, 'beto', 20], ['problems', 3, 'caro', 10], ['solutions', 1, 'caro', 30],
+    expect(awards.map((a) => [a.type, a.rank, a.user.username])).toEqual([
+      ['problems', 1, 'ana'], ['problems', 2, 'beto'], ['problems', 3, 'caro'], ['solutions', 1, 'caro'],
     ])
     const users = Object.fromEntries((await User.find().lean()).map((u) => [u.username, u]))
-    expect(users.ana.points).toBe(30)
-    expect(users.caro.points).toBe(10 + 30 + 25) // two prizes and an accepted solution (points for problems come from approved proposals)
+    // The prize is the frame only: no points.
+    expect((await request(app).get('/api/profiles/ana')).body.level.points).toBe(0)
+    expect((await request(app).get('/api/profiles/caro')).body.level.points).toBe(25) // only the accepted solution
     expect(users.caro.championFrame.id).toBe('campeon-oro') // her best place
     expect(users.beto.championFrame.id).toBe('campeon-plata')
     expect(users.ana.championFrame.until.getTime()).toBe(thisWeek().getTime() + 7 * DAY)
@@ -84,7 +85,7 @@ describe('Rankings semanales', () => {
     expect(await Notification.countDocuments({ type: 'weekly-award' })).toBe(4)
 
     const last = await get('?period=last')
-    expect(last.body.items.map((i) => [i.user.username, i.prize])).toEqual([['ana', 30], ['beto', 20], ['caro', 10]])
+    expect(last.body.items.map((i) => i.user.username)).toEqual(['ana', 'beto', 'caro'])
 
     // The champion may choose to wear it; anyone else may not.
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'campeon-oro' })).status).toBe(200)
@@ -95,7 +96,7 @@ describe('Rankings semanales', () => {
 
     // Once it expires, their level frame shows again.
     await User.updateOne({ _id: ana.user._id }, { 'championFrame.until': new Date(Date.now() - 1000) })
-    expect((await request(app).get('/api/profiles/ana')).body.frame).toBe('bronce')
+    expect((await request(app).get('/api/profiles/ana')).body.frame).toBe('lapiz')
   })
 
   it('el equipo y quien se oculta no salen; «me» dice tu lugar o por qué no estás', async () => {

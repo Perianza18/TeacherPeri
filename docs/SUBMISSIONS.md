@@ -176,9 +176,9 @@ needed a migration.
   can hide with «No aparecer en los rankings» in «Editar perfil»
   (`hideFromRankings`). Each person links to their Mi Espacio and can be
   followed from the page.
-- **Prizes:** when a week ends, the top 3 of each ranking win +30, +20 or +10
-  points (stored once in `WeeklyAward`, so later changes never move them, and
-  counted in their points) and a notification. For the following week they
+- **Prizes:** when a week ends, the top 3 of each ranking get a notification
+  and no points: the prize is the frame. Places are stored once in
+  `WeeklyAward`, so later changes never move them. For the following week they
   may wear a champion frame (`User.championFrame`: oro, plata or bronce, by
   their best place), chosen in «Editar perfil». Weeks are closed the first
   time anything asks after they end (`closeFinishedWeeks`, marked in

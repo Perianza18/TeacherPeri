@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
 // WeeklyAward — a podium place in a closed weekly ranking (lib/rankings.js):
-// the top 3 of «Problemas» and of «Soluciones» each week. It gives bonus
-// points (counted in lib/badges.js) and, for the following week, the
-// champion frame (User.championFrame). Written once when the week closes;
+// the top 3 of «Problemas» and of «Soluciones» each week. It gives, for the
+// following week, the champion frame (User.championFrame); no points.
+// Written once when the week closes;
 // later changes to the week's content never move it.
 // ---------------------------------------------------------------------------
 
@@ -17,7 +17,6 @@ const weeklyAwardSchema = new mongoose.Schema(
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     rank: { type: Number, min: 1, max: 3, required: true },
     value: { type: Number, required: true },
-    points: { type: Number, min: 0, required: true },
   },
   { timestamps: true },
 )

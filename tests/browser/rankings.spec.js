@@ -18,7 +18,7 @@ async function mockApi(page, { signedIn }) {
       const type = url.searchParams.get('type')
       const items = type === 'solutions' ? [] : ITEMS
       const week = { from: new Date(Date.now() - 2 * 86400e3).toISOString(), to: new Date(Date.now() + 5 * 86400e3).toISOString() }
-      return route.fulfill({ json: { type, period: url.searchParams.get('period'), ...week, prizes: { 1: 30, 2: 20, 3: 10 }, total: items.length, items, me: signedIn ? { rank: 5, value: 10, of: 5 } : null } })
+      return route.fulfill({ json: { type, period: url.searchParams.get('period'), ...week, total: items.length, items, me: signedIn ? { rank: 5, value: 10, of: 5 } : null } })
     }
     if (url.pathname.endsWith('/follow')) {
       calls.follows.push(`${route.request().method()} ${url.pathname}`)
