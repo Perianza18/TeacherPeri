@@ -150,6 +150,7 @@ export async function showSubmission(ref) {
     proposedIds: {
       topics: (submission.proposed.topics || []).map(String),
       tags: (submission.proposed.tags || []).map(String),
+      title: submission.proposed.title || '',
       isExam: Boolean(submission.proposed.isExam),
       examFolder: submission.proposed.examFolder ? String(submission.proposed.examFolder) : null,
       problemNumber: submission.proposed.problemNumber ?? null,
@@ -191,6 +192,8 @@ export function applyFixes(proposal, fixes, ctx) {
   if (fixes.notExam) Object.assign(next, { isExam: false, examFolder: null, problemNumber: null })
   if (fixes.folder) Object.assign(next, { isExam: true, examFolder: resolveFolder(fixes.folder, ctx) })
   if (fixes.number !== undefined) next.problemNumber = fixes.number
+  if (fixes.title !== undefined) next.title = fixes.title
+  if (!next.isExam) delete next.title
   if (fixes.statement !== undefined) next.enunciado = fixes.statement
   return next
 }
@@ -260,7 +263,6 @@ export async function approveSubmission({ ref, reviewer, fixes = {}, apply = fal
     // the solution stay.
     images: [...statementImages(proposal.images), ...(problem.images || []).filter((entry) => entry.placement === 'solution').map((entry) => ({ image: entry.image, alt: entry.alt, placement: 'solution' }))],
     ...derived,
-    ...(fixes.title ? { titulo: fixes.title } : {}),
     ...(fixes.difficulty ? { difficulty: fixes.difficulty } : {}),
     sourceAttribution: fixes.attribution || (keepCredit ? problem.sourceAttribution : autoCredit),
     publicationStatus: 'published',

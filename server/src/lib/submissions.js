@@ -49,9 +49,11 @@ export function parseProposal(body = {}) {
       problemNumber = number
     }
   }
+  const title = isExam && typeof body.title === 'string' ? body.title.trim() : ''
+  if (title.length > 200) return { error: 'El título no puede pasar de 200 caracteres.' }
   const images = parseImageList(body.images)
   if (images.error) return images
-  return { proposal: { enunciado, solution, topics, tags, isExam, examFolder, problemNumber, images: images.images } }
+  return { proposal: { enunciado, solution, topics, tags, isExam, examFolder, problemNumber, ...(isExam ? { title } : {}), images: images.images } }
 }
 
 // Topics and tags by id. By default only approved topics; `userId` adds the
@@ -88,8 +90,8 @@ export function derivedProblemFields(proposal, { folders, topics, current = null
     return folder ? folder.kind !== 'exam' : true
   }).map(String)
   return {
-    titulo: proposal.isExam && path.length
-      ? `${path.join(' · ')}${proposal.problemNumber ? ` · Problema ${proposal.problemNumber}` : ''}`
+    titulo: proposal.isExam
+      ? proposal.title || (proposal.problemNumber ? `Problema ${proposal.problemNumber}` : 'Problema')
       : 'Problema propuesto',
     año: year,
     tema: firstTopic?.name || 'Por clasificar',
@@ -107,6 +109,12 @@ export async function nextCommunityCode() {
   return `U-${String(next).padStart(5, '0')}`
 }
 
+function editableExamTitle(problem, path) {
+  const number = problem.problemNumber ? `Problema ${problem.problemNumber}` : 'Problema'
+  const oldTitle = [...path, ...(problem.problemNumber ? [number] : [])].join(' · ')
+  return [number, oldTitle].includes(problem.titulo) ? '' : problem.titulo || ''
+}
+
 // The proposal a Problem currently represents (what the edit form starts from
 // when nothing is pending).
 export function proposalFromProblem(problem, folders) {
@@ -117,6 +125,7 @@ export function proposalFromProblem(problem, folders) {
     solution: problem.solution || '',
     topics: (problem.topics || []).map(String),
     tags: (problem.tags || []).map(String),
+    ...(examFolder ? { title: editableExamTitle(problem, examPathLabel(examFolder, byId)) } : {}),
     isExam: Boolean(examFolder),
     examFolder,
     problemNumber: examFolder ? problem.problemNumber ?? null : null,
@@ -185,7 +194,7 @@ export async function ownSubmissionViews(userId, problemIds = null) {
 
 export function sameProposal(a, b) {
   const sorted = (list) => [...(list || [])].map(String).sort().join(',')
-  return a.enunciado === b.enunciado && (a.solution || '') === (b.solution || '') && sorted(a.topics) === sorted(b.topics) && sorted(a.tags) === sorted(b.tags) &&
+  return (a.title || '') === (b.title || '') && a.enunciado === b.enunciado && (a.solution || '') === (b.solution || '') && sorted(a.topics) === sorted(b.topics) && sorted(a.tags) === sorted(b.tags) &&
     Boolean(a.isExam) === Boolean(b.isExam) && String(a.examFolder ?? '') === String(b.examFolder ?? '') && (a.problemNumber ?? null) === (b.problemNumber ?? null) &&
     JSON.stringify(statementImages(a.images)) === JSON.stringify(statementImages(b.images))
 }

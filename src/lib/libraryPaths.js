@@ -18,6 +18,7 @@ export function examTitle({ competition, year, round } = {}) {
 // Use the original exam number, which may differ from the list position when
 // some problems have not yet been published.
 export function examProblemTitle(problem) {
+  if (problem?.tipo === 'Examen' && problem.titulo && !problem.titulo.includes(' · ')) return problem.titulo
   return Number.isInteger(problem?.problemNumber) && problem.problemNumber > 0
     ? `Problema ${problem.problemNumber}`
     : problem?.titulo || problem?.codigo

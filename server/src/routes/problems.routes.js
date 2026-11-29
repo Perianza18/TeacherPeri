@@ -1,4 +1,6 @@
 import { proposerPopulation } from '../lib/personView.js'
+import Category from '../models/Category.js'
+import { folderPath } from '../lib/examFolders.js'
 import { Router } from 'express'
 import Problem from '../models/Problem.js'
 import { EXERCISE_CODES } from '../data/exerciseLists.js'
@@ -50,7 +52,13 @@ router.get('/:id', async (req, res) => {
   if (!validObjectId(req.params.id)) return res.status(400).json({ error: 'Identificador de problema inválido.' })
   const problem = await populatedContent(Problem.findOne({ _id: req.params.id, ...publishedOrLegacyProblemQuery() })).populate(proposerPopulation).lean()
   if (!problem) return res.status(404).json({ error: 'Ese problema no existe o no está publicado.' })
-  res.json({ ...problem, isExercise: EXERCISE_CODES.includes(problem.codigo) })
+  const examFolder = problem.categories.find((category) => category.kind === 'exam')
+  let examFolderPath = []
+  if (examFolder) {
+    const folders = await Category.find({ kind: 'exam' }).select('name parent').lean()
+    examFolderPath = folderPath(examFolder._id, folders)
+  }
+  res.json({ ...problem, examFolderPath, isExercise: EXERCISE_CODES.includes(problem.codigo) })
 })
 
 export default router

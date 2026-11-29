@@ -254,7 +254,7 @@ describe('Carpetas de examen', () => {
     expect(res.body.examFolderPath).toEqual(['Exámenes', 'OMM Estatal', 'Jalisco', '2023'])
     expect(res.body.examFolderPending).toBe(true)
     const stored = await Problem.findById(res.body._id).lean()
-    expect(stored).toMatchObject({ titulo: 'OMM Estatal · Jalisco · 2023 · Problema 3', año: '2023', tipo: 'Examen', competition: 'OMM Estatal', problemNumber: 3 })
+    expect(stored).toMatchObject({ titulo: 'Problema 3', año: '2023', tipo: 'Examen', competition: 'OMM Estatal', problemNumber: 3 })
 
     // Someone else can't file into Ana's pending folder.
     expect((await submit(beto.token, { enunciado: OTHER, isExam: true, examFolder: year._id })).status).toBe(422)
@@ -284,7 +284,7 @@ describe('Carpetas de examen', () => {
     await approveSubmission({ ref: res.body.codigo, reviewer: admin.user, fixes: { folder: 'OMM › 2024' }, apply: true })
     const stored = await Problem.findById(res.body._id).lean()
     expect(stored.categories.map(String)).toEqual([String(y2024._id)])
-    expect(stored.titulo).toBe('OMM · 2024')
+    expect(stored.titulo).toBe('Problema')
 
     await rejectFolder({ ref: typo._id, reviewer: admin.user, reason: 'Duplicado de 2024', apply: true })
     expect((await Category.findById(typo._id).lean()).reviewStatus).toBe('rejected')

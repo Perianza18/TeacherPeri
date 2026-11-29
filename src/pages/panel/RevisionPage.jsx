@@ -1,3 +1,4 @@
+import ExamTitleField from '../../components/submissions/ExamTitleField'
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import PanelShell, { CloseActions, LoadState, PanelNotice, Segmented } from '../../components/panel/PanelShell'
@@ -53,7 +54,7 @@ function ReviewForm({ id, token, vocab, onDone }) {
 function ReviewFields({ d, token, vocab, onDone }) {
   const formId = useId()
   const original = d.proposedIds
-  const [form, setForm] = useState({ ...original, problemNumber: original.problemNumber ?? '', title: '' })
+  const [form, setForm] = useState({ ...original, problemNumber: original.problemNumber ?? '' })
   const [reason, setReason] = useState('')
   const [state, setState] = useState({ busy: false, error: null, checks: [] })
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
@@ -75,7 +76,7 @@ function ReviewFields({ d, token, vocab, onDone }) {
     if (form.isExam && form.examFolder && form.examFolder !== original.examFolder) fixes.folder = form.examFolder
     const number = form.isExam && form.problemNumber !== '' ? Number(form.problemNumber) : null
     if (form.isExam && number !== (original.problemNumber ?? null) && number !== null) fixes.number = number
-    if (form.title.trim()) fixes.title = form.title.trim()
+    if (form.isExam) fixes.title = form.title || ''
     return act(`/api/review/submissions/${d.id}/approve`, { fixes })
   }
 
@@ -88,11 +89,6 @@ function ReviewFields({ d, token, vocab, onDone }) {
         </div>
       )}
       <Findings findings={d.findings} />
-      <label className="flex flex-col gap-2 text-sm font-bold">
-        Título (opcional)
-        <input value={form.title} onChange={(event) => set('title', event.target.value)} maxLength={200} placeholder={d.titulo || 'Se calcula solo'} className="tp-input font-normal" />
-        <span className="font-normal text-tp-ink-muted">Déjalo vacío para usar «{d.titulo}» (los problemas de examen toman el nombre de su carpeta).</span>
-      </label>
       <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={(next) => setForm((current) => ({ ...current, ...next }))} allowReserved />
       <div className="flex flex-col gap-3">
         <label className="inline-flex min-h-11 items-center gap-3 text-sm font-bold">
@@ -106,6 +102,7 @@ function ReviewFields({ d, token, vocab, onDone }) {
               Número de problema (opcional)
               <input type="number" min={1} max={999} inputMode="numeric" value={form.problemNumber} onChange={(event) => set('problemNumber', event.target.value)} className="tp-input mt-1 font-normal" />
             </label>
+            <ExamTitleField value={form.title} number={form.problemNumber} onChange={(value) => set('title', value)} />
           </>
         )}
       </div>

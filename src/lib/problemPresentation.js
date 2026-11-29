@@ -2,6 +2,12 @@
 // Older contest records use codes instead of the structured problemNumber.
 export function sourceProblemTitle(problem = {}) {
   const title = String(problem.titulo || '').trim()
+  if (problem.tipo === 'Comunidad') return ''
+  if (problem.tipo === 'Examen') {
+    const generated = / · Problema \d+$/i.test(title) && title.startsWith(`${problem.competition} · `)
+    if (title && !generated && title !== problem.examFolderPath?.slice(1).join(' · ')) return title
+    return problem.problemNumber ? `Problema ${problem.problemNumber}` : 'Problema'
+  }
   if (/^.{2,80}\b(?:19|20)\d{2}\s*[·–—-]?\s*problema\s+[A-Z]?\d+$/i.test(title)) return title
   const source = String(problem.competition || problem.tipo || '').trim()
   const year = String(problem.año || problem.year || '').trim()

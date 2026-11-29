@@ -28,6 +28,7 @@ const proposalSchema = new mongoose.Schema(
     solution: { type: String, default: '', maxlength: SOLUTION_MAX },
     topics: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Topic' }],
     tags: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag' }],
+    title: { type: String, trim: true, maxlength: 200 },
     isExam: { type: Boolean, default: false },
     examFolder: { type: mongoose.Schema.Types.ObjectId, ref: 'Category', default: null },
     problemNumber: { type: Number, min: 1, max: 999, default: null },

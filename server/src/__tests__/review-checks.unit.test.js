@@ -69,7 +69,7 @@ describe('vocabulary and folders', () => {
 
   it('derives title, year and collection from the folder', () => {
     const fields = derivedProblemFields({ enunciado: 'x', topics: ['t1'], tags: [], isExam: true, examFolder: 'y', problemNumber: 2 }, { folders, topics })
-    expect(fields).toMatchObject({ titulo: 'OMM · 2024 · Problema 2', año: '2024', tema: 'Álgebra', tipo: 'Examen', competition: 'OMM', categories: ['y'] })
+    expect(fields).toMatchObject({ titulo: 'Problema 2', año: '2024', tema: 'Álgebra', tipo: 'Examen', competition: 'OMM', categories: ['y'] })
     const plain = derivedProblemFields({ enunciado: 'x', topics: [], tags: [], isExam: false, examFolder: null, problemNumber: null }, { folders, topics, current: { categories: ['g', 'o'] }, now: new Date('2026-11-15') })
     expect(plain).toMatchObject({ titulo: 'Problema propuesto', año: '2026', tema: 'Por clasificar', tipo: 'Comunidad', categories: ['g'] })
     expect(examPathLabel('y', folders)).toEqual(['OMM', '2024'])

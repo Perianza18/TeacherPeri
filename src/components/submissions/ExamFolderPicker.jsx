@@ -87,7 +87,7 @@ export default function ExamFolderPicker({ folders, value, onChange, onFolderCre
             </li>
           ))}
         </ul>
-      ) : <p className="mt-2 text-sm text-tp-ink-muted">«{current.name}» no tiene subcarpetas.</p>}
+      ) : null}
 
       {allowCreate && <>
       <div className="mt-4 flex flex-col gap-2 border-t-2 border-dashed border-tp-rule pt-4 sm:flex-row sm:items-end">

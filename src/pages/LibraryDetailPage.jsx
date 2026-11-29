@@ -164,7 +164,7 @@ export default function LibraryDetailPage({ type }) {
   const tone = (isProblem && AREA_TONES[item?.tema]) || TYPE_TONES[type] || 'sky'
   const level = !isProblem && item && LEVELS[item.level]
   const meta = item ? [
-    isProblem && problemSourceLabel(item),
+    isProblem && (item.examFolderPath?.join(' › ') || problemSourceLabel(item)),
     item.tema,
     level,
     item.organization && [item.organization, item.country].filter(Boolean).join(' · '),
@@ -238,7 +238,7 @@ export default function LibraryDetailPage({ type }) {
           </div>}
           <ol className="flex flex-col gap-5">{item.problems?.map(({ position, problem }) => <li key={position} className="tp-card-soft bg-tp-surface p-5 sm:p-6">
             {(type !== 'examenes' || !problem?.problemNumber) && <p className="tp-sticker -rotate-2 bg-tp-yellow text-[11px]">Problema {position}</p>}
-            {problem ? <><AutorChip author={problem.proposer} /><Link className="mt-4 block font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] hover:text-tp-violet" to={`/entrenamiento/problemas/${problem._id}`}>{type === 'examenes' ? examProblemTitle(problem) : problem.titulo || problem.codigo} →</Link><MathText text={problem.enunciado} className="tp-reading-text mt-3 leading-7 text-tp-ink-soft" /></> : <p className="mt-3 text-tp-ink-muted">Problema no disponible públicamente.</p>}
+            {problem ? <><AutorChip author={problem.proposer} /><Link className="mt-4 block font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] hover:text-tp-violet" to={`/entrenamiento/problemas/${problem._id}`}>{type === 'examenes' ? examProblemTitle(problem) : sourceProblemTitle(problem) || 'Abrir problema'} →</Link><MathText text={problem.enunciado} className="tp-reading-text mt-3 leading-7 text-tp-ink-soft" /></> : <p className="mt-3 text-tp-ink-muted">Problema no disponible públicamente.</p>}
           </li>)}</ol>
         </>}
 

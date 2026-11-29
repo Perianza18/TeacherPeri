@@ -1,3 +1,4 @@
+import ExamTitleField from './ExamTitleField'
 import { useEffect, useId, useRef, useState } from 'react'
 import { apiFetch } from '../../lib/api'
 import MathText from '../math/MathText'
@@ -63,6 +64,7 @@ export default function ProblemSubmissionForm({ token, initial, problemId = null
       topics: form.topics,
       tags: form.tags,
       isExam: form.isExam,
+      title: form.isExam ? form.title : undefined,
       examFolder: form.isExam ? form.examFolder : null,
       problemNumber: form.isExam && form.problemNumber !== '' ? Number(form.problemNumber) : null,
       images: form.images.map(({ image, alt }) => ({ image, alt })),
@@ -174,6 +176,7 @@ export default function ProblemSubmissionForm({ token, initial, problemId = null
               Número de problema (opcional)
               <input type="number" min={1} max={999} inputMode="numeric" value={form.problemNumber} onChange={(event) => set('problemNumber', event.target.value)} className="tp-input mt-1 font-normal" />
             </label>
+            <ExamTitleField value={form.title} number={form.problemNumber} onChange={(value) => set('title', value)} />
           </>
         )}
       </div>

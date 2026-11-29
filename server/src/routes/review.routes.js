@@ -95,7 +95,7 @@ export function fixesFromBody(body = {}) {
     if (!Number.isInteger(number) || number < 1 || number > 999) throw new ReviewError('El número de problema debe ser un entero entre 1 y 999.')
     fixes.number = number
   }
-  if (typeof source.title === 'string' && source.title.trim()) fixes.title = source.title.trim().slice(0, 200)
+  if (typeof source.title === 'string') fixes.title = source.title.trim().slice(0, 200)
   return fixes
 }
 

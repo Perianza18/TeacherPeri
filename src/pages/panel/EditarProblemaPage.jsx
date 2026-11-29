@@ -1,3 +1,4 @@
+import ExamTitleField from '../../components/submissions/ExamTitleField'
 import { useEffect, useId, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import PanelShell, { LoadState } from '../../components/panel/PanelShell'
@@ -85,7 +86,7 @@ function ProblemForm({ initial, vocab, token }) {
         method: 'PUT',
         token,
         body: {
-          titulo: form.titulo,
+          titulo: form.isExam ? form.titulo || (form.problemNumber ? `Problema ${form.problemNumber}` : 'Problema') : base.titulo,
           enunciado: form.enunciado,
           hint: form.hint,
           solution: form.solution,
@@ -115,10 +116,6 @@ function ProblemForm({ initial, vocab, token }) {
       </div>
 
       <section className="tp-card-soft flex flex-col gap-6 bg-tp-surface p-5 sm:p-7">
-        <label className="flex flex-col gap-2 text-sm font-bold">
-          Título
-          <input value={form.titulo} onChange={(event) => set('titulo', event.target.value)} maxLength={LIMITS.titulo} required className="tp-input font-normal" />
-        </label>
         <MathField label="Enunciado" value={form.enunciado} onChange={(value) => set('enunciado', value)} max={LIMITS.enunciado} rows={8} />
         <MathField
           label="Pistas"
@@ -147,6 +144,7 @@ function ProblemForm({ initial, vocab, token }) {
                 Número de problema (opcional)
                 <input type="number" min={1} max={999} inputMode="numeric" value={form.problemNumber} onChange={(event) => set('problemNumber', event.target.value)} className="tp-input mt-1 font-normal" />
               </label>
+            <ExamTitleField value={form.titulo} number={form.problemNumber} onChange={(value) => set('titulo', value)} />
             </>
           )}
         </div>

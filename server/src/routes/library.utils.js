@@ -44,7 +44,7 @@ export function difficultyOrBadRequest(res, value, field = 'difficulty') {
 }
 
 export function populatedContent(query) {
-  return query.populate('topics', 'name slug').populate('tags', 'name slug label').populate('categories', 'name parent')
+  return query.populate('topics', 'name slug').populate('tags', 'name slug label').populate('categories', 'name parent kind')
 }
 
 export async function paginatedResponse({ req, res, model, filter, sort = { updatedAt: -1 }, populate = populatedContent }) {
