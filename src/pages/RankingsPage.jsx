@@ -231,20 +231,15 @@ function Row({ person, type, auth, onSignIn, onFollow, delay, max }) {
   )
 }
 
-const WHY_NOT = {
-  hidden: 'Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).',
-}
-
 function MyPlace({ me, type, auth, period }) {
-  if (!auth || !me || me.reason === 'team' || (!me.rank && me.reason === 'none' && period === 'week')) return null
+  if (!auth || !me || (!me.rank && me.reason !== 'hidden')) return null
   return (
     <div className="sticky bottom-4 z-20 mt-6 flex items-center gap-3 rounded-[22px] border-[3px] border-tp-ink bg-white px-4 py-3 shadow-[5px_5px_0_#111]" role="status">
       <span className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-lg font-extrabold text-white" style={{ background: BLUE }}>{me.rank ?? '–'}</span>
       <span className="flex w-14 shrink-0 justify-center"><Avatar id={auth.user.avatar} color={auth.user.avatarColor} frame={auth.user.frame} /></span>
       {me.rank
         ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}{period === 'week' && me.rank > 3 ? ' · ¡súbete al podio antes del domingo!' : ''}</span></p>
-        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">{period === 'last' && me.reason === 'none' ? 'La semana pasada no apareciste en este ranking.' : WHY_NOT[me.reason]}</p>}
-      {!me.rank && me.reason === 'none' && <Link to={PROPOSE_PATH} className="hidden shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white sm:inline-flex" style={{ background: BLUE }}>Proponer</Link>}
+        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).</p>}
     </div>
   )
 }
@@ -331,10 +326,10 @@ export default function RankingsPage() {
               <span aria-hidden="true" className="absolute -top-[14px] left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 border-l-[3px] border-t-[3px] border-tp-ink bg-white" />
               Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
             </div>
-            {data && items.length === 0 && (
+            {period.id === 'week' && data && items.length === 0 && (
               <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_10px_30px_rgba(29,58,138,.1)]">
                 <p className="font-display text-2xl font-extrabold text-[#14213d]">¡El podio está vacío!</p>
-                <p className="mt-2 leading-7 text-[#6b7a99]">{period.id === 'last' ? 'La semana pasada nadie sumó en este ranking.' : 'Nadie ha sumado esta semana todavía: el primero se lleva el podio.'}</p>
+                <p className="mt-2 leading-7 text-[#6b7a99]">Nadie ha sumado esta semana todavía: el primero se lleva el podio.</p>
                 <Link to={PROPOSE_PATH} className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 font-bold text-white shadow-[0_8px_18px_rgba(61,107,255,.35)]" style={{ background: BLUE }}>Proponer un problema</Link>
               </div>
             )}
