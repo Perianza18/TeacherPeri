@@ -216,13 +216,13 @@ function pendingAncestors(folderId, ctx) {
   return chain
 }
 
-async function notify(userId, type, problem, message) {
-  await Notification.create({ user: userId, type, problem: problem._id, message })
+export async function notifyAuthor(user, type, problem, message, { note = '', link } = {}) {
+  await Notification.create({ user, type, problem, link, message: message + (note ? `\n${note}` : '') })
 }
 
 // An accepted problem or an applied suggestion is worth points (lib/levels.js):
 // recount them now so the author's frame changes right away.
-async function refreshPoints(userId) {
+export async function refreshPoints(userId) {
   const user = userId ? await User.findById(userId).select('role').lean() : null
   if (user) await awardBadges(user)
 }
@@ -247,7 +247,7 @@ function reviewProposal(input, submission, fixes, ctx) {
   return { ...parsed.proposal, images: existing.filter((entry) => keep.has(entry.image)) }
 }
 
-function messageForAuthor(message) {
+export function messageForAuthor(message) {
   if (typeof message !== 'string' || message.trim().length > 500) throw new ReviewError('El mensaje debe tener hasta 500 caracteres.')
   return message.trim()
 }
@@ -268,7 +268,7 @@ export async function saveReview({ ref, reviewer, input, message, updatedAt }) {
 // Atlas can commit publication, review history and notification together.
 // Standalone development databases use the submission's optimistic version.
 mongoose.set('transactionAsyncLocalStorage', true)
-function decision(options, action) {
+export function decision(options, action) {
   const topology = mongoose.connection.client?.topology?.description.type
   if (options.apply && ['ReplicaSetWithPrimary', 'Sharded'].includes(topology)) {
     return mongoose.connection.transaction(() => action(options))
@@ -344,7 +344,7 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
     for (const folder of folders) await Category.updateOne({ _id: folder._id, reviewStatus: 'pending' }, { reviewStatus: 'approved', reviewedBy: reviewer._id, reviewedAt: now })
     await problem.save()
     await syncProblemExams(before, problem)
-    await notify(submission.author, 'submission-approved', problem, (submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`) + (note ? `\n${note}` : ''))
+    await notifyAuthor(submission.author, 'submission-approved', problem._id, submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`, { note })
     await refreshPoints(submission.author)
     const folderNote = folders.length ? ` También aprobó la carpeta «${folderPath(proposal.examFolder, ctx.foldersById).join(' › ')}».` : ''
     await recordReview({
@@ -371,7 +371,7 @@ async function reject({ ref, reviewer, reason, message, updatedAt, apply = false
   if (apply) {
     submission.set({ status: 'rejected', reason: text, authorMessage: note, reviewedBy: reviewer._id, reviewedAt: new Date() })
     await submission.save()
-    await notify(submission.author, 'submission-rejected', problem, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}` + (note ? `\n${note}` : ''))
+    await notifyAuthor(submission.author, 'submission-rejected', problem._id, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}`, { note })
     await recordReview({
       targetType: 'problem', target: submission.problem, targetLabel: `${problem?.codigo ?? 'Problema'} «${problem?.titulo ?? ''}»`, reviewer, action: 'rejected',
       summary: `${submission.kind === 'edit' ? 'los cambios propuestos a' : 'el problema nuevo'} ${problem?.codigo ?? ''}.`, note: text,

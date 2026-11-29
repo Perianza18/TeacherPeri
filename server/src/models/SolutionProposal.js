@@ -21,7 +21,9 @@ const solutionProposalSchema = new mongoose.Schema(
   {
     problem: { type: mongoose.Schema.Types.ObjectId, ref: 'Problem', required: true },
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    body: { type: String, required: true, trim: true, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX },
+    body: { type: String, required: true, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX, immutable: true },
+    reviewedBody: { type: String, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX },
+    authorMessage: { type: String, maxlength: 500, default: '' },
     status: { type: String, enum: SOLUTION_STATUSES, default: 'pending' },
     reason: { type: String, trim: true, maxlength: SOLUTION_REASON_MAX, default: null },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },

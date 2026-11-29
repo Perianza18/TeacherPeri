@@ -132,8 +132,11 @@ needed a migration.
   problem; many people may propose for the same problem.
 - **Review:** Revisión › «Soluciones propuestas» (`GET /api/solutions/pending`,
   `POST /api/solutions/:id/approve | reject`, permission `solutions:review`).
-  Rejecting needs a reason the author reads. Both are recorded in «Cambios de
-  editores» and the author gets a notification with a link to the problem.
+  Editors and admins can edit the solution with a KaTeX preview and restore the
+  submitted text with «Revertir a original». Approval publishes the reviewed text
+  under the author's name and preserves the original. Both decisions are logged
+  in «Cambios de editores» and send the author an in-site notification with a link
+  to the problem and any optional message. Rejection also requires a reason.
 - **Published:** accepted solutions appear under «Soluciones de la comunidad»
   (closed until opened), each credited «Solución de @usuario» with the author's
   avatar and frame (`GET /api/solutions/problem/:id`). The problem's own
