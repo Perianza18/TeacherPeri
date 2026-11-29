@@ -142,7 +142,7 @@ que no hizo falta migración.
   recalcula y guarda `User.points` (y `pointsDay`) al leer un perfil o sus
   insignias, justo después de una aprobación o una sugerencia aplicada, y una
   vez al día desde `GET /api/auth/me`.
-- **Marcos:** Lápiz (0), Bronce (50), Plata (200), Oro (600), Olímpico (1500),
+- **Marcos:** Lápiz (0), Bronce (100), Plata (500), Oro (1000), Olímpico (2000),
   alrededor del avatar en todo el sitio (`src/lib/frames.js`, dibujo en
   `src/components/profile/FrameArt.jsx`). En «Editar perfil» cada quien elige un marco que ya
   desbloqueó (`PUT /api/profiles/me { frame }`, 403 si está bloqueado); sin

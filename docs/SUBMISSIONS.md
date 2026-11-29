@@ -149,7 +149,7 @@ needed a migration.
   them and stores `User.points` (and `pointsDay`) whenever a profile or its
   badges are read, right after an approval or an applied suggestion, and once
   a day from `GET /api/auth/me`.
-- **Frames:** Lápiz (0), Bronce (50), Plata (200), Oro (600), Olímpico (1500),
+- **Frames:** Lápiz (0), Bronce (100), Plata (500), Oro (1000), Olímpico (2000),
   drawn around the avatar everywhere it appears (`src/lib/frames.js`, artwork
   in `src/components/profile/FrameArt.jsx`). In «Editar perfil» a person picks any
   frame they have unlocked (`PUT /api/profiles/me { frame }`, 403 for a locked

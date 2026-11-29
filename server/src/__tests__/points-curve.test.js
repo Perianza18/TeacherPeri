@@ -33,7 +33,7 @@ describe('Curva de puntos', () => {
 
     const profile = await request(app).get('/api/profiles/ana')
     // Yesterday 10, today 175 of which 90 are credited.
-    expect(profile.body.level).toMatchObject({ points: 100, pending: 85, dailyCap: 90, frame: 'bronce', next: { id: 'plata', remaining: 100 } })
+    expect(profile.body.level).toMatchObject({ points: 100, pending: 85, dailyCap: 90, frame: 'bronce', next: { id: 'plata', remaining: 400 } })
     expect(profile.body.stats.solutions).toBe(1)
     expect(await User.findById(ana.user._id).lean()).toMatchObject({ points: 100, pointsDay: pointsDayOf() })
   })
@@ -51,6 +51,6 @@ describe('Curva de puntos', () => {
 
     // Already worked out today: no recount on every page load.
     await User.updateOne({ _id: ana.user._id }, { points: 660 })
-    expect((await request(app).get('/api/auth/me').set(as(ana.token))).body.user.frame).toBe('oro')
+    expect((await request(app).get('/api/auth/me').set(as(ana.token))).body.user.frame).toBe('plata')
   })
 })

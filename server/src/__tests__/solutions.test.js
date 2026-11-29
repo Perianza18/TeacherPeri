@@ -57,7 +57,7 @@ describe('Proponer una solución', () => {
     expect(await UserBadge.exists({ user: ana.user._id, badge: 'solutions-1' })).toBeTruthy()
     expect((await User.findById(ana.user._id).lean()).points).toBe(25)
     const profile = await request(app).get('/api/profiles/ana')
-    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 25 } })
+    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 75 } })
     expect(profile.body.stats.solutions).toBe(1)
   })
 
@@ -99,7 +99,7 @@ describe('Puntos y marcos', () => {
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'oro' })).status).toBe(403)
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'arcoiris' })).status).toBe(400)
     // Worked out today, so GET /api/auth/me does not recount it.
-    await User.updateOne({ _id: ana.user._id }, { points: 250, pointsDay: pointsDayOf() })
+    await User.updateOne({ _id: ana.user._id }, { points: 600, pointsDay: pointsDayOf() })
     const me = await request(app).get('/api/auth/me').set(as(ana.token))
     expect(me.body.user.frame).toBe('plata')
     const saved = await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'bronce' })
@@ -171,7 +171,7 @@ describe('Avatares que se compran con puntos', () => {
 
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ avatar: 'gato-pensando' })).status).toBe(200)
     const profile = await request(app).get('/api/profiles/ana').set(as(ana.token))
-    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'bronce' } })
+    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'lapiz' } })
     // Visitors do not see what someone bought.
     expect((await request(app).get('/api/profiles/ana')).body.unlockedAvatars).toBeUndefined()
   })

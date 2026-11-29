@@ -14,10 +14,10 @@ export const POINT_RULES = Object.freeze([
 
 export const FRAMES = Object.freeze([
   { id: 'lapiz', name: 'Lápiz', min: 0 },
-  { id: 'bronce', name: 'Bronce', min: 50 },
-  { id: 'plata', name: 'Plata', min: 200 },
-  { id: 'oro', name: 'Oro', min: 600 },
-  { id: 'olimpico', name: 'Olímpico', min: 1500 },
+  { id: 'bronce', name: 'Bronce', min: 100 },
+  { id: 'plata', name: 'Plata', min: 500 },
+  { id: 'oro', name: 'Oro', min: 1000 },
+  { id: 'olimpico', name: 'Olímpico', min: 2000 },
 ])
 
 // Won on the weekly podium (Rankings), worn for the following week if they choose.

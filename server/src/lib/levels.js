@@ -15,10 +15,10 @@ export const DAILY_CAP = 90
 // From the plain ink ring to the olympic one. `min` is the points needed.
 export const FRAMES = Object.freeze([
   { id: 'lapiz', name: 'Lápiz', min: 0 },
-  { id: 'bronce', name: 'Bronce', min: 50 },
-  { id: 'plata', name: 'Plata', min: 200 },
-  { id: 'oro', name: 'Oro', min: 600 },
-  { id: 'olimpico', name: 'Olímpico', min: 1500 },
+  { id: 'bronce', name: 'Bronce', min: 100 },
+  { id: 'plata', name: 'Plata', min: 500 },
+  { id: 'oro', name: 'Oro', min: 1000 },
+  { id: 'olimpico', name: 'Olímpico', min: 2000 },
 ])
 // Champion frames: the weekly podium (lib/rankings.js) earns one for the
 // following week; the person may choose to wear it in «Editar perfil».

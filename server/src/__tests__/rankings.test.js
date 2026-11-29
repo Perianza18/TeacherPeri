@@ -95,7 +95,7 @@ describe('Rankings semanales', () => {
 
     // Once it expires, their level frame shows again.
     await User.updateOne({ _id: ana.user._id }, { 'championFrame.until': new Date(Date.now() - 1000) })
-    expect((await request(app).get('/api/profiles/ana')).body.frame).toBe('lapiz') // 30 points: Bronce needs 50
+    expect((await request(app).get('/api/profiles/ana')).body.frame).toBe('lapiz') // 30 points: Bronce needs 100
   })
 
   it('el equipo y quien se oculta no salen; «me» dice tu lugar o por qué no estás', async () => {
