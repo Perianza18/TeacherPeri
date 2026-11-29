@@ -1,3 +1,4 @@
+import AutorChip from '../components/profile/AutorChip'
 import { useEffect, useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { apiFetch } from '../lib/api'
@@ -197,6 +198,7 @@ export default function LibraryDetailPage({ type }) {
       before={<>{backLink}{routeNav}</>}
       className="lg:pb-14"
     >
+      {isProblem && <AutorChip author={item.proposer} />}
       {meta.length > 0 && <p className="flex flex-wrap gap-2">{meta.map((entry) => <span key={entry} className="rounded-full border-2 border-tp-ink bg-tp-surface px-3 py-1 text-xs font-extrabold uppercase tracking-[0.08em]">{entry}</span>)}</p>}
     </PageHero>
 
@@ -236,7 +238,7 @@ export default function LibraryDetailPage({ type }) {
           </div>}
           <ol className="flex flex-col gap-5">{item.problems?.map(({ position, problem }) => <li key={position} className="tp-card-soft bg-tp-surface p-5 sm:p-6">
             {(type !== 'examenes' || !problem?.problemNumber) && <p className="tp-sticker -rotate-2 bg-tp-yellow text-[11px]">Problema {position}</p>}
-            {problem ? <><Link className="mt-4 block font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] hover:text-tp-violet" to={`/entrenamiento/problemas/${problem._id}`}>{type === 'examenes' ? examProblemTitle(problem) : problem.titulo || problem.codigo} →</Link><MathText text={problem.enunciado} className="tp-reading-text mt-3 leading-7 text-tp-ink-soft" /></> : <p className="mt-3 text-tp-ink-muted">Problema no disponible públicamente.</p>}
+            {problem ? <><AutorChip author={problem.proposer} /><Link className="mt-4 block font-display text-[22px] font-extrabold leading-tight tracking-[-0.02em] hover:text-tp-violet" to={`/entrenamiento/problemas/${problem._id}`}>{type === 'examenes' ? examProblemTitle(problem) : problem.titulo || problem.codigo} →</Link><MathText text={problem.enunciado} className="tp-reading-text mt-3 leading-7 text-tp-ink-soft" /></> : <p className="mt-3 text-tp-ink-muted">Problema no disponible públicamente.</p>}
           </li>)}</ol>
         </>}
 

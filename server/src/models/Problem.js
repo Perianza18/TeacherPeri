@@ -109,6 +109,8 @@ const problemSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
+problemSchema.virtual('proposer', { ref: 'User', localField: 'author', foreignField: '_id', justOne: true })
+
 problemSchema.path('categories').validate((categories) => {
   const ids = categories.map(String)
   return ids.length === new Set(ids).size

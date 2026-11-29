@@ -1,3 +1,4 @@
+import { proposerPopulation } from '../lib/personView.js'
 import { Router } from 'express'
 import Problem from '../models/Problem.js'
 import { EXERCISE_CODES } from '../data/exerciseLists.js'
@@ -35,8 +36,8 @@ router.get('/', async (req, res) => {
   if (!filter) return
   // The legacy client expects an array. New callers opt into pagination by
   // supplying any discovery query parameter.
-  if (Object.keys(req.query).length === 0) return res.json(await Problem.find(filter).sort({ createdAt: -1 }))
-  await paginatedResponse({ req, res, model: Problem, filter })
+  if (Object.keys(req.query).length === 0) return res.json(await Problem.find(filter).lean().populate(proposerPopulation).sort({ createdAt: -1 }))
+  await paginatedResponse({ req, res, model: Problem, filter, populate: (query) => populatedContent(query).populate(proposerPopulation) })
 })
 
 router.get('/facets', async (_req, res) => {
@@ -47,7 +48,7 @@ router.get('/facets', async (_req, res) => {
 
 router.get('/:id', async (req, res) => {
   if (!validObjectId(req.params.id)) return res.status(400).json({ error: 'Identificador de problema inválido.' })
-  const problem = await populatedContent(Problem.findOne({ _id: req.params.id, ...publishedOrLegacyProblemQuery() })).lean()
+  const problem = await populatedContent(Problem.findOne({ _id: req.params.id, ...publishedOrLegacyProblemQuery() })).populate(proposerPopulation).lean()
   if (!problem) return res.status(404).json({ error: 'Ese problema no existe o no está publicado.' })
   res.json({ ...problem, isExercise: EXERCISE_CODES.includes(problem.codigo) })
 })

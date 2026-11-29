@@ -1,3 +1,4 @@
+import { proposerPopulation } from '../lib/personView.js'
 import mongoose from 'mongoose'
 import Category from '../models/Category.js'
 import Tag from '../models/Tag.js'
@@ -68,7 +69,7 @@ export async function descendantCategoryIds(ids) {
 }
 
 export function populatedProblems(query) {
-  return query.populate({ path: 'problems.problem', match: publishedOrLegacyProblemQuery(), select: 'codigo titulo enunciado problemNumber difficulty dificultad sourceAttribution' })
+  return query.populate({ path: 'problems.problem', match: publishedOrLegacyProblemQuery(), select: 'codigo titulo enunciado problemNumber difficulty dificultad sourceAttribution author tipo', populate: proposerPopulation })
 }
 
 // Keyword search that forgives accents and capitals: «geometria», «GEOMETRÍA»

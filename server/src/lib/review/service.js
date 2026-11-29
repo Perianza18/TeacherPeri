@@ -249,6 +249,7 @@ export async function approveSubmission({ ref, reviewer, fixes = {}, apply = fal
   const autoCredit = `${path ? `${path}. ` : ''}Propuesto por @${author?.username ?? 'comunidad'}.`
   const keepCredit = problem.sourceAttribution && !AUTO_CREDIT.test(problem.sourceAttribution)
   const update = {
+    ...(submission.kind === 'create' ? { author: submission.author } : {}),
     enunciado: proposal.enunciado,
     // A solution only replaces the live one when the proposal brings one
     // (proposals sent before the field existed have none).
