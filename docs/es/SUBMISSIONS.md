@@ -138,8 +138,8 @@ que no hizo falta migración.
   y guarda `User.points` al leer un perfil o sus insignias, y justo después de
   una aprobación o una sugerencia aplicada.
 - **Marcos:** Lápiz (0), Bronce (30), Plata (100), Oro (250), Olímpico (500),
-  alrededor del avatar en todo el sitio (`src/lib/frames.js`, `.tp-frame-*` en
-  `src/index.css`). En «Editar perfil» cada quien elige un marco que ya
+  alrededor del avatar en todo el sitio (`src/lib/frames.js`, dibujo en
+  `src/components/profile/FrameArt.jsx`). En «Editar perfil» cada quien elige un marco que ya
   desbloqueó (`PUT /api/profiles/me { frame }`, 403 si está bloqueado); sin
   elegir, o si ya no lo alcanza, se ve el mejor. Insignias muestra los puntos,
   el avance al siguiente marco y cómo ganar puntos. Hay insignias nuevas de
@@ -157,6 +157,28 @@ que no hizo falta migración.
   `POST /api/profiles/me/avatars/:id` compra uno si el saldo (puntos ganados
   menos gastados) alcanza; el perfil propio trae `unlockedAvatars` y
   `level.balance`. Gastar nunca baja el marco.
+
+## Rankings semanales
+
+- **Página:** `/rankings` («Rankings» en la barra de arriba). Dos rankings:
+  «Problemas» (problemas propuestos y publicados, por fecha de aprobación) y
+  «Soluciones» (soluciones aceptadas, por fecha de revisión). «Esta semana» va
+  en vivo, con cuenta regresiva; «Semana pasada» muestra a los campeones. La
+  semana va de lunes a domingo, hora de la Ciudad de México.
+  `GET /api/rankings?type=problems|solutions&period=week|last`
+  (`server/src/lib/rankings.js`, se recalcula a lo más una vez por minuto).
+- **Quién aparece:** solo alumnos. Editores y admins quedan fuera, y cualquiera
+  puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
+  (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
+  desde la página.
+- **Premios:** al cerrar la semana, el top 3 de cada ranking gana +30, +20 o
+  +10 puntos (guardados una sola vez en `WeeklyAward`, así cambios posteriores
+  no los mueven, y sumados a sus puntos) y un aviso. Durante la semana
+  siguiente puede usar un marco de campeón (`User.championFrame`: oro, plata o
+  bronce, según su mejor lugar), que elige en «Editar perfil». Las semanas se
+  cierran la primera vez que algo pregunta después de que terminan
+  (`closeFinishedWeeks`, marcadas en `WeeklyClose`); no hace falta una tarea
+  programada.
 
 ## Revisión (editores y admins)
 

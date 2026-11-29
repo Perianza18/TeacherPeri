@@ -4,7 +4,7 @@ import { frameOf } from './levels.js'
 
 export const personView = (user) => ({ username: user.username, avatar: avatarOf(user), avatarColor: avatarColorOf(user), frame: frameOf(user), role: roleOf(user) })
 // The User fields personView needs.
-export const PERSON_FIELDS = 'username role avatar avatarColor points frame unlockedAvatars freeAvatars'
+export const PERSON_FIELDS = 'username role avatar avatarColor points frame championFrame unlockedAvatars freeAvatars'
 
 export const proposerPopulation = {
   path: 'proposer',

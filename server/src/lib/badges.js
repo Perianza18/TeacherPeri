@@ -10,6 +10,7 @@ import ProblemSubmission from '../models/ProblemSubmission.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import UserBadge from '../models/UserBadge.js'
+import WeeklyAward from '../models/WeeklyAward.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { roleOf } from './permissions.js'
 import { badgeView, dueBadges } from './badgeRules.js'
@@ -60,7 +61,9 @@ export async function awardBadges(user) {
   const counts = Object.fromEntries(Object.entries(dates).map(([key, list]) => [key, list.length]))
   // Points only come from what the team accepted (lib/levels.js); keep the
   // stored total current so comments and lists can show the frame cheaply.
-  const points = pointsFrom(counts)
+  // Plus the prizes from weekly podiums (lib/rankings.js).
+  const [prize] = await WeeklyAward.aggregate([{ $match: { user: user._id } }, { $group: { _id: null, points: { $sum: '$points' } } }])
+  const points = pointsFrom(counts) + (prize?.points ?? 0)
   await User.updateOne({ _id: user._id, points: { $ne: points } }, { $set: { points } })
   const unlocked = user.unlockedAvatars ?? (await User.findById(user._id).select('unlockedAvatars').lean())?.unlockedAvatars ?? []
   return { counts, earned, view: badgeView(earned, counts), level: levelView(points, pointBalance(points, unlocked)) }

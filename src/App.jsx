@@ -27,6 +27,7 @@ const ProponerProblemaPage = lazy(() => import('./pages/ProponerProblemaPage'))
 const MisEnviosPage = lazy(() => import('./pages/MisEnviosPage'))
 const EditarEnvioPage = lazy(() => import('./pages/MisEnviosPage').then((module) => ({ default: module.EditarEnvioPage })))
 const PerfilPage = lazy(() => import('./pages/PerfilPage'))
+const RankingsPage = lazy(() => import('./pages/RankingsPage'))
 const UserListPage = lazy(() => import('./pages/UserListPage'))
 const RedirectToCollection = lazy(() => import('./pages/UserListPage').then((module) => ({ default: module.RedirectToCollection })))
 // Team pages (editors and admins). The server checks every permission.
@@ -62,6 +63,7 @@ function App() {
           {TheoryTestLessonPage && <Route path="/dev/teoria-prueba" element={<TheoryTestLessonPage />} />}
           {TheoryDraftPage && <Route path="/dev/teoria-borrador/:slug" element={<TheoryDraftPage />} />}
           <Route path="/rutas" element={<RutasPage />} />
+          <Route path="/rankings" element={<RankingsPage />} />
           <Route path="/rutas/*" element={<PathPage />} />
           <Route path="/entrenamiento" element={<EntrenamientoPage />}>
             <Route index element={<Navigate to="problemas" replace />} />

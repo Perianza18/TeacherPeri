@@ -2,7 +2,7 @@
 //
 // GET    /api/profiles?q=                     public search: username prefix (2+ chars), 20 max, public fields only
 // GET    /api/profiles/:username              public; `email` only for the owner
-// PUT    /api/profiles/me                     signed in: { avatar, avatarColor, bio, frame } (an avatar they own, a frame they reached)
+// PUT    /api/profiles/me                     signed in: { avatar, avatarColor, bio, frame, hideFromRankings } (an avatar they own, a frame they reached)
 // POST   /api/profiles/me/avatars/:id         signed in: buy a premium avatar with points
 // GET    /api/profiles/:username/followers    public, 50 per page (?page=)
 // GET    /api/profiles/:username/following    public, 50 per page
@@ -34,7 +34,8 @@ import { requireAuth } from '../middleware/auth.js'
 import { optionalAuth } from '../middleware/optionalAuth.js'
 import { AVATAR_COLORS, AVATAR_PRICES, CHOOSABLE_AVATAR_IDS, isOwner, keptAvatar, ownedAvatars, ownsAvatar, parseBio, pointBalance } from '../lib/profile.js'
 import { awardBadges, publicCommentFilter } from '../lib/badges.js'
-import { FRAME_IDS, isUnlocked } from '../lib/levels.js'
+import { FRAME_IDS, activeChampionFrame, canWearFrame } from '../lib/levels.js'
+import { clearRankingCache, closeFinishedWeeks } from '../lib/rankings.js'
 import { contentNames, problemHref } from '../lib/profileContent.js'
 import { ownSubmissionViews } from '../lib/submissions.js'
 import { listSummaries } from './userLists.routes.js'
@@ -77,7 +78,7 @@ router.get('/', searchLimiter(), async (req, res) => {
 
 async function findProfile(req, res) {
   const username = typeof req.params.username === 'string' ? req.params.username : ''
-  const user = username ? await User.findOne({ username }).select('username email role bio avatar avatarColor points frame unlockedAvatars freeAvatars createdAt').lean() : null
+  const user = username ? await User.findOne({ username }).select('username email role bio avatar avatarColor points frame championFrame unlockedAvatars freeAvatars hideFromRankings createdAt').lean() : null
   if (!user) res.status(404).json({ error: 'Ese perfil no existe.' })
   return user
 }
@@ -106,18 +107,23 @@ router.put('/me', requireAuth, async (req, res) => {
     const { frame } = req.body
     if (frame !== null && !FRAME_IDS.includes(frame)) return res.status(400).json({ error: 'Elige uno de los marcos.' })
     if (frame !== null) {
-      const me = await User.findById(req.userId).select('points').lean()
-      if (!isUnlocked(frame, me?.points)) return res.status(403).json({ error: 'Todavía no desbloqueas ese marco.' })
+      const me = await User.findById(req.userId).select('points championFrame').lean()
+      if (!canWearFrame(me, frame)) return res.status(403).json({ error: 'Todavía no desbloqueas ese marco.' })
     }
     update.frame = frame
+  }
+  if ('hideFromRankings' in req.body) {
+    if (typeof req.body.hideFromRankings !== 'boolean') return res.status(400).json({ error: 'La opción de los rankings no es válida.' })
+    update.hideFromRankings = req.body.hideFromRankings
+    clearRankingCache()
   }
   if ('bio' in req.body) {
     const bio = parseBio(req.body.bio)
     if (bio.error) return res.status(400).json({ error: bio.error })
     update.bio = bio.value
   }
-  const user = await User.findByIdAndUpdate(req.userId, update, { new: true, runValidators: true }).select(`${PERSON_FIELDS} bio`).lean()
-  res.json({ ...personView(user), bio: user.bio ?? '' })
+  const user = await User.findByIdAndUpdate(req.userId, update, { new: true, runValidators: true }).select(`${PERSON_FIELDS} bio hideFromRankings`).lean()
+  res.json({ ...personView(user), bio: user.bio ?? '', hideFromRankings: Boolean(user.hideFromRankings) })
 })
 
 // Buy a premium avatar: its price comes off the balance (points earned minus
@@ -143,6 +149,7 @@ router.post('/me/avatars/:id', requireAuth, async (req, res) => {
 router.get('/:username', optionalAuth, async (req, res) => {
   const user = await findProfile(req, res)
   if (!user) return
+  await closeFinishedWeeks()
   const owner = isOwner(req.userId, user)
   const [counts, badges, commentFilter, proposed, isFollowing] = await Promise.all([
     followCounts(user._id),
@@ -159,7 +166,7 @@ router.get('/:username', optionalAuth, async (req, res) => {
     ...counts,
     stats: { solved: badges.counts.solved, comments, proposed, solutions: badges.counts.solutions, badges: badges.earned.length },
     level: badges.level,
-    ...(owner ? { unlockedAvatars: ownedAvatars(user) } : {}),
+    ...(owner ? { unlockedAvatars: ownedAvatars(user), hideFromRankings: Boolean(user.hideFromRankings), championFrame: activeChampionFrame(user) ? user.championFrame : null } : {}),
     isOwner: owner,
     isFollowing: Boolean(isFollowing),
     ...(owner ? { email: user.email } : {}),

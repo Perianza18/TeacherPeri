@@ -3,7 +3,7 @@ import { useCallback, useId, useState } from 'react'
 import useDialog from '../../hooks/useDialog'
 import { AVATAR_COLORS, DEFAULT_AVATAR, PREMIUM_AVATARS, avatarById } from '../../lib/avatars'
 import { apiFetch } from '../../lib/api'
-import { FRAMES } from '../../lib/frames'
+import { FRAMES, frameById } from '../../lib/frames'
 import Avatar from './Avatar'
 
 const BIO_MAX = 160
@@ -18,6 +18,9 @@ function Option({ name, checked, onChange, children, shape = 'rounded-full', dis
     </label>
   )
 }
+
+// The last day a champion frame may be worn (it ends at midnight that night).
+const untilLabel = (until) => new Date(new Date(until).getTime() - 1).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
 
 // A drawing still for sale: its price and «Desbloquear» (or how many points
 // are missing). Buying spends points but never lowers the frame.
@@ -48,7 +51,9 @@ export default function EditProfileDialog({ profile, token, onSaved, onClose, on
   const [avatar, setAvatar] = useState(profile.avatar)
   const [avatarColor, setAvatarColor] = useState(profile.avatarColor ?? null)
   const [frame, setFrame] = useState(profile.frame ?? 'lapiz')
+  const [hideFromRankings, setHideFromRankings] = useState(Boolean(profile.hideFromRankings))
   const points = profile.level?.points ?? 0
+  const champion = profile.championFrame && new Date(profile.championFrame.until) > new Date() ? profile.championFrame : null
   const [shop, setShop] = useState({ owned: profile.unlockedAvatars ?? [], balance: profile.level?.balance ?? points, busy: false, error: null })
 
   const buy = async (option) => {
@@ -69,7 +74,7 @@ export default function EditProfileDialog({ profile, token, onSaved, onClose, on
     event.preventDefault()
     setState({ saving: true, error: null })
     try {
-      const saved = await apiFetch('/api/profiles/me', { method: 'PUT', token, body: { avatar, avatarColor, frame, bio } })
+      const saved = await apiFetch('/api/profiles/me', { method: 'PUT', token, body: { avatar, avatarColor, frame, bio, hideFromRankings } })
       onSaved(saved)
     } catch (error) {
       setState({ saving: false, error: error.message })
@@ -140,12 +145,25 @@ export default function EditProfileDialog({ profile, token, onSaved, onClose, on
           <fieldset>
             <legend className="text-sm font-bold">Marco</legend>
             <p className="mt-1 text-sm text-tp-ink-muted">Se desbloquean con puntos: cuando el equipo acepta un problema, una solución o una corrección tuya. Tienes {points} {points === 1 ? 'punto' : 'puntos'}.</p>
-            <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-3">
+            {champion && (
+              <div className="mt-3 rounded-[14px] border-2 border-tp-ink bg-tp-yellow-soft p-3">
+                <p className="text-sm font-bold">¡Ganaste el marco de campeón! <span className="font-normal text-tp-ink-soft">Puedes usarlo hasta el {untilLabel(champion.until)}.</span></p>
+                <div className="mt-2 flex">
+                  <Option name={`${id}-frame`} shape="rounded-xl px-3 pt-5 pb-1" checked={frame === champion.id} onChange={() => setFrame(champion.id)}>
+                    <span className="grid justify-items-center gap-6">
+                      <Avatar id={avatar} color={avatarColor} frame={champion.id} size="picker" />
+                      <span className="text-xs font-semibold">{frameById(champion.id).name}</span>
+                    </span>
+                  </Option>
+                </div>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-4">
               {FRAMES.map((option) => {
                 const locked = points < option.min
                 return (
-                  <Option key={option.id} name={`${id}-frame`} shape="rounded-xl px-1.5 pt-3" checked={frame === option.id} onChange={() => setFrame(option.id)} disabled={locked}>
-                    <span className={`grid justify-items-center gap-1.5 ${locked ? 'opacity-45 grayscale' : ''}`}>
+                  <Option key={option.id} name={`${id}-frame`} shape="rounded-xl px-2.5 pt-6" checked={frame === option.id} onChange={() => setFrame(option.id)} disabled={locked}>
+                    <span className={`grid justify-items-center gap-4 ${locked ? 'opacity-45 grayscale' : ''}`}>
                       <Avatar id={avatar} color={avatarColor} frame={option.id} size="picker" />
                       <span className="text-xs font-semibold">{option.name}</span>
                     </span>
@@ -160,6 +178,10 @@ export default function EditProfileDialog({ profile, token, onSaved, onClose, on
             <textarea id={`${id}-bio`} value={bio} onChange={(event) => setBio(event.target.value)} rows={3} maxLength={BIO_MAX} placeholder="Por ejemplo: me preparo para la OMM y me gusta la geometría." className="tp-input" aria-describedby={`${id}-count`} />
             <p id={`${id}-count`} className="text-right text-xs text-tp-ink-muted">{bio.length}/{BIO_MAX}</p>
           </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
+            <input type="checkbox" checked={hideFromRankings} onChange={(event) => setHideFromRankings(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-tp-violet" />
+            <span className="text-sm leading-6"><span className="font-bold">No aparecer en los rankings</span><br /><span className="text-tp-ink-muted">Tus puntos, marcos e insignias siguen igual; solo no sales en la página de Rankings.</span></span>
+          </label>
           {state.error && <p role="alert" className="text-sm font-semibold text-red-700">{state.error}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={state.saving} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink disabled:opacity-60">{state.saving ? 'Guardando…' : 'Guardar'}</button>
