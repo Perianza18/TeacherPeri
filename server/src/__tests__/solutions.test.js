@@ -13,8 +13,8 @@ const BODY = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden
 const propose = (token, body) => request(app).post('/api/solutions').set(as(token)).send(body)
 
 async function setup() {
-  const { problem, draft } = await content()
-  return { problem, draft, ana: await account('ana'), beto: await account('beto'), editor: await account('edith', 'editor') }
+  const { problem, other, draft } = await content()
+  return { problem, other, draft, ana: await account('ana'), beto: await account('beto'), editor: await account('edith', 'editor') }
 }
 
 describe('Proponer una solución', () => {
@@ -56,7 +56,7 @@ describe('Proponer una solución', () => {
     expect(await UserBadge.exists({ user: ana.user._id, badge: 'solutions-1' })).toBeTruthy()
     expect((await User.findById(ana.user._id).lean()).points).toBe(25)
     const profile = await request(app).get('/api/profiles/ana')
-    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 5 } })
+    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 75 } })
     expect(profile.body.stats.solutions).toBe(1)
   })
 
@@ -132,7 +132,7 @@ describe('Puntos y marcos', () => {
     const { ana } = await setup()
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'oro' })).status).toBe(403)
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'arcoiris' })).status).toBe(400)
-    await User.updateOne({ _id: ana.user._id }, { points: 120 })
+    await User.updateOne({ _id: ana.user._id }, { points: 600 })
     const me = await request(app).get('/api/auth/me').set(as(ana.token))
     expect(me.body.user.frame).toBe('plata')
     const saved = await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'bronce' })
@@ -186,14 +186,14 @@ describe('Avatares que se compran con puntos', () => {
   })
 
   it('se compra con el saldo; gastar no baja el marco y no se puede usar sin comprar', async () => {
-    const { problem, ana, editor } = await setup()
+    const { problem, other, ana, editor } = await setup()
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ avatar: 'gato-de-traje' })).status).toBe(403)
     expect((await buy(ana.token, 'gato-de-traje')).status).toBe(403)
     expect((await buy(ana.token, 'no-existe')).status).toBe(404)
 
-    // Two accepted solutions: 50 points.
-    for (const body of [BODY, `${BODY} Bis.`]) {
-      const sent = await propose(ana.token, { problemId: String(problem._id), body })
+    // Two accepted solutions, to two problems: 50 points.
+    for (const target of [problem, other]) {
+      const sent = await propose(ana.token, { problemId: String(target._id), body: BODY })
       await request(app).post(`/api/solutions/${sent.body.id}/approve`).set(as(editor.token))
     }
     const bought = await buy(ana.token, 'gato-pensando')
@@ -204,7 +204,7 @@ describe('Avatares que se compran con puntos', () => {
 
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ avatar: 'gato-pensando' })).status).toBe(200)
     const profile = await request(app).get('/api/profiles/ana').set(as(ana.token))
-    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'bronce' } })
+    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'lapiz' } })
     // Visitors do not see what someone bought.
     expect((await request(app).get('/api/profiles/ana')).body.unlockedAvatars).toBeUndefined()
   })

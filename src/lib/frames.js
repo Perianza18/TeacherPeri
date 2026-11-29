@@ -6,16 +6,16 @@ export const POINTS = Object.freeze({ contributions: 30, solutions: 25, suggesti
 
 export const POINT_RULES = Object.freeze([
   { key: 'contributions', label: 'Problema propuesto y aceptado' },
-  { key: 'solutions', label: 'Solución aceptada' },
-  { key: 'suggestions', label: 'Corrección aplicada' },
+  { key: 'solutions', label: 'Solución aceptada (una por problema)' },
+  { key: 'suggestions', label: 'Corrección aplicada (una por página)' },
 ])
 
 export const FRAMES = Object.freeze([
   { id: 'lapiz', name: 'Lápiz', min: 0 },
-  { id: 'bronce', name: 'Bronce', min: 30 },
-  { id: 'plata', name: 'Plata', min: 100 },
-  { id: 'oro', name: 'Oro', min: 250 },
-  { id: 'olimpico', name: 'Olímpico', min: 500 },
+  { id: 'bronce', name: 'Bronce', min: 100 },
+  { id: 'plata', name: 'Plata', min: 500 },
+  { id: 'oro', name: 'Oro', min: 1000 },
+  { id: 'olimpico', name: 'Olímpico', min: 2000 },
 ])
 
 // Won on the weekly podium (Rankings), worn for the following week if they choose.

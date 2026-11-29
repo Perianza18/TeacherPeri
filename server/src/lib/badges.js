@@ -29,22 +29,35 @@ export async function publicCommentFilter(userId) {
   return { author: userId, status: 'visible', problem: { $in: [...visible] } }
 }
 
-// One date per counted item, oldest first.
+// Keeps the first of each group (rows are oldest first).
+const firstPer = (rows, keyOf) => {
+  const seen = new Set()
+  return rows.filter((row) => {
+    const key = keyOf(row)
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
+}
+
+// One date per counted item, oldest first. Only the first accepted solution
+// per problem and the first applied correction per page count, so the same
+// thing cannot be repeated for points.
 export async function activityDates(userId) {
   const [solves, comments, accepted, solutions, applied] = await Promise.all([
     ProblemSolve.find({ user: userId }).sort({ createdAt: 1 }).select('problem createdAt').lean(),
     publicCommentFilter(userId).then((filter) => Comment.find(filter).sort({ createdAt: 1 }).select('createdAt').lean()),
     ProblemSubmission.find({ author: userId, kind: 'create', status: 'approved' }).sort({ reviewedAt: 1 }).select('reviewedAt updatedAt').lean(),
-    SolutionProposal.find({ author: userId, status: 'approved' }).sort({ reviewedAt: 1 }).select('reviewedAt updatedAt').lean(),
-    Flag.find({ reporter: userId, status: 'resolved' }).sort({ handledAt: 1 }).select('handledAt updatedAt').lean(),
+    SolutionProposal.find({ author: userId, status: 'approved' }).sort({ reviewedAt: 1 }).select('problem reviewedAt updatedAt').lean(),
+    Flag.find({ reporter: userId, status: 'resolved' }).sort({ handledAt: 1 }).select('targetType target handledAt updatedAt').lean(),
   ])
   const live = await publishedIds(solves.map((s) => s.problem))
   return {
     solved: solves.filter((s) => live.has(String(s.problem))).map((s) => s.createdAt),
     comments: comments.map((c) => c.createdAt),
     contributions: accepted.map((s) => s.reviewedAt ?? s.updatedAt),
-    solutions: solutions.map((s) => s.reviewedAt ?? s.updatedAt),
-    suggestions: applied.map((f) => f.handledAt ?? f.updatedAt),
+    solutions: firstPer(solutions, (s) => String(s.problem)).map((s) => s.reviewedAt ?? s.updatedAt),
+    suggestions: firstPer(applied, (f) => `${f.targetType}:${f.target}`).map((f) => f.handledAt ?? f.updatedAt),
   }
 }
 

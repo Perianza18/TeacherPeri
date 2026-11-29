@@ -9,10 +9,10 @@ export const POINTS = Object.freeze({ contributions: 30, solutions: 25, suggesti
 // From the plain ink ring to the olympic one. `min` is the points needed.
 export const FRAMES = Object.freeze([
   { id: 'lapiz', name: 'Lápiz', min: 0 },
-  { id: 'bronce', name: 'Bronce', min: 30 },
-  { id: 'plata', name: 'Plata', min: 100 },
-  { id: 'oro', name: 'Oro', min: 250 },
-  { id: 'olimpico', name: 'Olímpico', min: 500 },
+  { id: 'bronce', name: 'Bronce', min: 100 },
+  { id: 'plata', name: 'Plata', min: 500 },
+  { id: 'oro', name: 'Oro', min: 1000 },
+  { id: 'olimpico', name: 'Olímpico', min: 2000 },
 ])
 // Champion frames: the weekly podium (lib/rankings.js) earns one for the
 // following week; the person may choose to wear it in «Editar perfil».
