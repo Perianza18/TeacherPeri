@@ -4,7 +4,7 @@ import MathText from '../math/MathText'
 import { usePanelData } from '../../hooks/usePanelData'
 import { ACTIVITY_LABELS, AREA_PILLS, BADGE_COLORS, longDate, plural, profilePath, roleName } from '../../lib/profile'
 import Avatar from './Avatar'
-import { DAILY_CAP, FRAMES, POINTS, POINT_RULES, frameById } from '../../lib/frames'
+import { FRAMES, POINTS, POINT_RULES, frameById } from '../../lib/frames'
 import { EmptyCard, FeedRow, LINK, PanelStatus, SoloTu, StatusPill, TextLink } from './shared'
 
 const base = (username) => `/api/profiles/${encodeURIComponent(username)}`
@@ -61,8 +61,7 @@ export function CommentsPanel({ profile }) {
 }
 
 // Points, the frames ladder and how far the next one is. Points only come
-// from what the team accepted, up to DAILY_CAP a day; the rest wait «en
-// camino» (lib/frames.js).
+// from what the team accepted (lib/frames.js).
 function LevelCard({ profile, level }) {
   const current = frameById(level.frame)
   const next = level.next
@@ -76,7 +75,6 @@ function LevelCard({ profile, level }) {
         <div className="min-w-0 flex-1">
           <h3 id="nivel-titulo" className="font-display text-[19px] font-extrabold">Marco {current.name}</h3>
           <p className="text-sm text-tp-ink-muted">{level.points} {level.points === 1 ? 'punto' : 'puntos'}{next ? ` · ${who} ${next.remaining} para ${next.name}` : ' · ¡Nivel máximo!'}</p>
-          {level.pending > 0 && <p className="text-sm font-semibold text-tp-violet">+{level.pending} en camino: se suman hasta {level.dailyCap ?? DAILY_CAP} al día.</p>}
           {profile.isOwner && <p className="text-sm text-tp-ink-muted">Puedes gastar {level.balance ?? level.points} en avatares desde «Editar perfil».</p>}
         </div>
       </div>
@@ -94,7 +92,7 @@ function LevelCard({ profile, level }) {
         <ul className="mt-1">
           {POINT_RULES.map((rule) => <li key={rule.key}>{rule.label}: <span className="font-bold text-tp-ink">+{POINTS[rule.key]}</span></li>)}
         </ul>
-        <p className="mt-1 text-tp-ink-muted">Solo cuenta lo que el equipo revisa y acepta, hasta {DAILY_CAP} puntos al día: lo demás queda en camino y se suma los días siguientes.</p>
+        <p className="mt-1 text-tp-ink-muted">Solo cuenta lo que el equipo revisa y acepta.</p>
       </div>
     </section>
   )

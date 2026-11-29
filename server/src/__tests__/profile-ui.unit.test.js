@@ -77,45 +77,19 @@ describe('Marcos del avatar', () => {
     const server = await import('../lib/levels.js')
     expect(site.FRAMES.map(({ id, name, min }) => ({ id, name, min }))).toEqual(server.FRAMES.map(({ id, name, min }) => ({ id, name, min })))
     expect(site.POINTS).toEqual(server.POINTS)
-    expect(site.DAILY_CAP).toBe(server.DAILY_CAP)
   })
 
   it('solo cuenta lo aceptado; el marco elegido vale si se alcanza', async () => {
     const { pointsFrom, levelView, frameOf } = await import('../lib/levels.js')
     expect(pointsFrom({ solved: 500, comments: 300 })).toBe(0)
     expect(pointsFrom({ contributions: 2, solutions: 1, suggestions: 3 })).toBe(115)
-    expect(levelView(115)).toMatchObject({ frame: 'bronce', unlocked: ['lapiz', 'bronce'], next: { id: 'plata', remaining: 385 }, pending: 0, dailyCap: 90 })
+    expect(levelView(115)).toMatchObject({ frame: 'bronce', unlocked: ['lapiz', 'bronce'], next: { id: 'plata', remaining: 385 } })
     expect(levelView(660)).toMatchObject({ frame: 'plata', next: { id: 'oro', remaining: 340 } })
     expect(levelView(1999).next).toMatchObject({ id: 'olimpico', remaining: 1 })
     expect(levelView(2000).next).toBeNull()
-    expect(levelView(120, null, 540).pending).toBe(540)
     expect(frameOf({ points: 40, frame: 'oro' })).toBe('lapiz')
     expect(frameOf({ points: 300, frame: 'bronce' })).toBe('bronce')
     expect(frameOf({})).toBe('lapiz')
   })
 })
 
-describe('Tope diario de puntos', () => {
-  // 12:00 in Mexico City (UTC−6) on the given day of November 2026.
-  const noon = (day) => new Date(Date.UTC(2026, 10, day, 18))
-
-  it('acredita hasta 90 al día y lo demás queda en camino', async () => {
-    const { creditPoints, pointEvents } = await import('../lib/levels.js')
-    // The case that started this: 1 problem approved one day, 21 the next.
-    const events = pointEvents({ contributions: [noon(27), ...Array(21).fill(noon(28))] })
-    expect(creditPoints(events, noon(28))).toEqual({ credited: 120, pending: 540 })
-    expect(creditPoints(events, noon(29))).toEqual({ credited: 210, pending: 450 })
-    expect(creditPoints(events, new Date(Date.UTC(2026, 11, 4, 18)))).toEqual({ credited: 660, pending: 0 })
-  })
-
-  it('cuenta los días en hora de Ciudad de México, salta días vacíos y una fecha futura cuenta hoy', async () => {
-    const { creditPoints } = await import('../lib/levels.js')
-    // 23:30 on the 27th in Mexico City is already the 28th in UTC.
-    const late = new Date(Date.UTC(2026, 10, 28, 5, 30))
-    expect(creditPoints([{ points: 90, at: late }, { points: 90, at: noon(27) }], noon(27))).toEqual({ credited: 90, pending: 90 })
-    expect(creditPoints([{ points: 30, at: noon(1) }, { points: 30, at: noon(20) }], noon(25))).toEqual({ credited: 60, pending: 0 })
-    expect(creditPoints([{ points: 30, at: noon(30) }], noon(25))).toEqual({ credited: 30, pending: 0 })
-    expect(creditPoints([{ points: -5, at: noon(1) }, { points: NaN, at: noon(1) }], noon(25))).toEqual({ credited: 0, pending: 0 })
-    expect(creditPoints([], noon(25))).toEqual({ credited: 0, pending: 0 })
-  })
-})

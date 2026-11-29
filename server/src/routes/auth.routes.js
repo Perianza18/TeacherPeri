@@ -27,8 +27,7 @@ import User from '../models/User.js'
 import { requireAuth } from '../middleware/auth.js'
 import { roleOf } from '../lib/permissions.js'
 import { avatarColorOf, avatarOf } from '../lib/profile.js'
-import { frameOf, pointsDayOf } from '../lib/levels.js'
-import { awardBadges } from '../lib/badges.js'
+import { frameOf } from '../lib/levels.js'
 
 const router = Router()
 
@@ -114,12 +113,9 @@ router.post('/login', async (req, res) => {
 // Devuelve la cuenta de la sesión actual. El sitio la consulta al cargar para
 // tener el rol al día (por ejemplo, justo después de que alguien te nombre
 // editor) sin tener que cerrar sesión y volver a entrar.
-// También pone al día sus puntos una vez al día: lo que quedó «en camino» por
-// el tope diario (lib/levels.js) se acredita aunque no haya hecho nada nuevo.
 router.get('/me', requireAuth, async (req, res) => {
-  const user = await User.findById(req.userId).select('username email role avatar avatarColor points pointsDay frame championFrame unlockedAvatars freeAvatars bio').lean()
+  const user = await User.findById(req.userId).select('username email role avatar avatarColor points frame championFrame unlockedAvatars freeAvatars bio').lean()
   if (!user) return res.status(401).json({ error: 'Tu sesión no es válida o ya expiró.' })
-  if (user.pointsDay !== pointsDayOf()) user.points = (await awardBadges(user)).level.points
   res.json({ user: accountView(user) })
 })
 

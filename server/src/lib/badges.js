@@ -14,7 +14,7 @@ import WeeklyAward from '../models/WeeklyAward.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { roleOf } from './permissions.js'
 import { badgeView, dueBadges } from './badgeRules.js'
-import { creditPoints, levelView, pointEvents, pointsDayOf } from './levels.js'
+import { levelView, pointsFrom } from './levels.js'
 import { pointBalance } from './profile.js'
 
 async function publishedIds(ids) {
@@ -62,7 +62,7 @@ export async function activityDates(userId) {
   }
 }
 
-export async function awardBadges(user, now = new Date()) {
+export async function awardBadges(user) {
   const dates = await activityDates(user._id)
   const due = dueBadges(dates, roleOf(user))
   if (due.length) {
@@ -72,16 +72,12 @@ export async function awardBadges(user, now = new Date()) {
   }
   const earned = await UserBadge.find({ user: user._id }).lean()
   const counts = Object.fromEntries(Object.entries(dates).map(([key, list]) => [key, list.length]))
-  // Points only come from what the team accepted, credited up to the daily
-  // cap (lib/levels.js); keep the stored total current so comments and lists
-  // can show the frame cheaply. Plus the prizes from weekly podiums
-  // (lib/rankings.js), which are not capped. `pointsDay` says when the total
-  // was last worked out (GET /api/auth/me refreshes it once a day).
+  // Points only come from what the team accepted (lib/levels.js); keep the
+  // stored total current so comments and lists can show the frame cheaply.
+  // Plus the prizes from weekly podiums (lib/rankings.js).
   const [prize] = await WeeklyAward.aggregate([{ $match: { user: user._id } }, { $group: { _id: null, points: { $sum: '$points' } } }])
-  const { credited, pending } = creditPoints(pointEvents(dates), now)
-  const points = credited + (prize?.points ?? 0)
-  const pointsDay = pointsDayOf(now)
-  await User.updateOne({ _id: user._id, $or: [{ points: { $ne: points } }, { pointsDay: { $ne: pointsDay } }] }, { $set: { points, pointsDay } })
+  const points = pointsFrom(counts) + (prize?.points ?? 0)
+  await User.updateOne({ _id: user._id, points: { $ne: points } }, { $set: { points } })
   const unlocked = user.unlockedAvatars ?? (await User.findById(user._id).select('unlockedAvatars').lean())?.unlockedAvatars ?? []
-  return { counts, earned, view: badgeView(earned, counts), level: levelView(points, pointBalance(points, unlocked), pending) }
+  return { counts, earned, view: badgeView(earned, counts), level: levelView(points, pointBalance(points, unlocked)) }
 }

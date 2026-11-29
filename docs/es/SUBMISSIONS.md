@@ -135,13 +135,9 @@ que no hizo falta migración.
 - **Puntos** (`server/src/lib/levels.js`): solo cuenta lo que el equipo aceptó,
   así nadie sube marcando «Resuelto» o comentando: problema aceptado +30,
   solución aceptada +25 (solo la primera por problema), sugerencia aplicada +10
-  (solo la primera por página). Se acreditan hasta 90 puntos al día (hora de
-  Ciudad de México); lo demás queda «en camino» y se suma los días siguientes,
-  90 por día, así un lote de aprobaciones ya no sube a nadie hasta arriba de
-  golpe. Los premios semanales se suman aparte, sin tope. `lib/badges.js` los
-  recalcula y guarda `User.points` (y `pointsDay`) al leer un perfil o sus
-  insignias, justo después de una aprobación o una sugerencia aplicada, y una
-  vez al día desde `GET /api/auth/me`.
+  (solo la primera por página), más los premios semanales. `lib/badges.js` los
+  recalcula y guarda `User.points` al leer un perfil o sus insignias, y justo
+  después de una aprobación o una sugerencia aplicada.
 - **Marcos:** Lápiz (0), Bronce (100), Plata (500), Oro (1000), Olímpico (2000),
   alrededor del avatar en todo el sitio (`src/lib/frames.js`, dibujo en
   `src/components/profile/FrameArt.jsx`). En «Editar perfil» cada quien elige un marco que ya

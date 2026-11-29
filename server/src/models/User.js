@@ -73,9 +73,6 @@ const userSchema = new mongoose.Schema(
     // Puntos por lo que el equipo aceptó (problemas, soluciones, sugerencias;
     // ver lib/levels.js). Se recalculan en lib/badges.js; nunca los manda el navegador.
     points: { type: Number, min: 0, default: 0 },
-    // Día (YYYY-MM-DD, Ciudad de México) en que se calcularon `points`. Como se
-    // acreditan hasta 90 al día, GET /api/auth/me los recalcula si es de otro día.
-    pointsDay: { type: String, default: null },
     // Marco del avatar elegido en «Editar perfil»; null = el mejor que tenga.
     frame: { type: String, enum: [...FRAME_IDS, null], default: null },
     // Avatares comprados con puntos (AVATAR_PRICES en lib/profile.js). Lo

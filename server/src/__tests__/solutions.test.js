@@ -7,7 +7,6 @@ import Notification from '../models/Notification.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import UserBadge from '../models/UserBadge.js'
-import { pointsDayOf } from '../lib/levels.js'
 import { account, as, content } from './profile-helpers.js'
 
 const BODY = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden. $3+1=4$.'
@@ -98,8 +97,7 @@ describe('Puntos y marcos', () => {
     const { ana } = await setup()
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'oro' })).status).toBe(403)
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'arcoiris' })).status).toBe(400)
-    // Worked out today, so GET /api/auth/me does not recount it.
-    await User.updateOne({ _id: ana.user._id }, { points: 600, pointsDay: pointsDayOf() })
+    await User.updateOne({ _id: ana.user._id }, { points: 600 })
     const me = await request(app).get('/api/auth/me').set(as(ana.token))
     expect(me.body.user.frame).toBe('plata')
     const saved = await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'bronce' })

@@ -3,8 +3,6 @@
 // they match). Only what the team accepted earns points.
 
 export const POINTS = Object.freeze({ contributions: 30, solutions: 25, suggestions: 10 })
-// At most this many points are credited per day; the rest wait «en camino».
-export const DAILY_CAP = 90
 
 export const POINT_RULES = Object.freeze([
   { key: 'contributions', label: 'Problema propuesto y aceptado' },
