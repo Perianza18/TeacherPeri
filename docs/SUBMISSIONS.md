@@ -176,6 +176,12 @@ needed a migration.
   countdown; «Semana pasada» shows the champions. Weeks run Monday to Sunday
   in Mexico City time. `GET /api/rankings?type=problems|solutions&period=week|last`
   (`server/src/lib/rankings.js`, recomputed at most once a minute).
+- **Ties:** places are never shared. With the same count, the higher place
+  goes to whoever sent first: whose last counted problem or solution was
+  submitted earliest (they reached that count first). «Sent» is when it was
+  submitted (`createdAt`), not when the team approved it. If that is equal
+  too, the earliest first item wins, then the username. The same order sets
+  the podium and the stored prizes.
 - **Who appears:** students only. Editors and admins are left out, and anyone
   can hide with «No aparecer en los rankings» in «Editar perfil»
   (`hideFromRankings`). Each person links to their Mi Espacio and can be

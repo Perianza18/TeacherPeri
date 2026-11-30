@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { closeFinishedWeeks, forgetClosedWeeks, periodRange, rankingValues } from '../lib/rankings.js'
+import { closeFinishedWeeks, compareRows, forgetClosedWeeks, periodRange, rankingValues } from '../lib/rankings.js'
 import Problem from '../models/Problem.js'
 import WeeklyClose from '../models/WeeklyClose.js'
 
@@ -33,5 +33,27 @@ describe('extended ranking week', () => {
       find.mockRestore()
       forgetClosedWeeks()
     }
+  })
+})
+
+describe('ranking ties', () => {
+  const at = (iso) => new Date(iso)
+  const row = (username, value, lastSent, firstSent = lastSent) => ({ user: { _id: username, username }, value, lastSent: at(lastSent), firstSent: at(firstSent) })
+
+  it('puts whoever sent first ahead on a tie, then the earliest first item, then the username', () => {
+    const rows = [
+      row('ana', 2, '2026-11-25T10:00:00Z', '2026-11-24T10:00:00Z'),
+      row('zoe', 2, '2026-11-25T09:00:00Z', '2026-11-25T08:00:00Z'),
+      row('beto', 3, '2026-11-28T00:00:00Z'),
+      row('caro', 2, '2026-11-25T10:00:00Z', '2026-11-23T10:00:00Z'),
+      row('dani', 1, '2026-11-26T00:00:00Z'),
+      row('eva', 1, '2026-11-26T00:00:00Z'),
+    ]
+    const names = (list) => list.map((r) => r.user.username)
+    const expected = ['beto', 'zoe', 'caro', 'ana', 'dani', 'eva']
+    expect(names([...rows].sort(compareRows))).toEqual(expected)
+    // The same order whatever order the rows come in.
+    expect(names([...rows].reverse().sort(compareRows))).toEqual(expected)
+    expect(names([rows[3], rows[5], rows[0], rows[4], rows[1], rows[2]].sort(compareRows))).toEqual(expected)
   })
 })
