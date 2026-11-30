@@ -74,6 +74,7 @@ async function approve({ ref, reviewer, input, message, apply = false }) {
   if (hasErrors(findings)) throw new ReviewError('Fix the errors before approving.', findings)
   const author = await User.findById(proposal.author).select('username').lean()
   const changes = [`publish the solution of @${author?.username ?? 'cuenta eliminada'} on ${problemLabel(problem)} and notify them`]
+  if (body !== proposal.body) changes.push('use the reviewed text instead of the submitted one (the original stays stored)')
   if (apply) {
     await saveDecision(proposal, reviewer, {
       status: 'approved', authorMessage: note, ...(body !== proposal.body ? { reviewedBody: body } : {}),

@@ -46,6 +46,30 @@ describe('review arguments', () => {
     expect(() => fixesFrom({ number: '0' })).toThrow(/--number/)
   })
 
+  it('reads the solution commands; --body-file and --message only where they apply', () => {
+    expect(parseReviewArgs(['solutions'])).toMatchObject({ command: 'solutions', apply: false })
+    expect(() => parseReviewArgs(['solutions', '--apply'])).toThrow(/only reads/)
+    expect(() => parseReviewArgs(['approve-solution'])).toThrow(/needs an id/)
+    const args = parseReviewArgs(['approve-solution', '65a1b2c3d4e5f6a7b8c9d0e1', '--as', 'E_perianza', '--body-file', 'fixed.txt'])
+    expect(args).toMatchObject({ command: 'approve-solution', apply: false, options: { as: 'E_perianza', 'body-file': 'fixed.txt' } })
+    expect(parseReviewArgs(['reject-solution', 'x', '--reason', 'Falta un caso', '--message', 'Gracias', '--apply']).apply).toBe(true)
+    expect(() => parseReviewArgs(['approve', 'U-00001', '--body-file', 'x.txt'])).toThrow(/only works with approve-solution/)
+    expect(() => parseReviewArgs(['approve', 'U-00001', '--message', 'hola'])).toThrow(/--message only works/)
+  })
+
+  it('prints pending solutions with their problem and checks', () => {
+    const text = formatResult('solutions', [{
+      id: 'abc', author: 'ana', createdAt: '2026-11-29T10:00:00Z', body: 'Como $x^2 \\ge 0$, listo jaja.', findings: [],
+      problem: { id: 'p1', codigo: 'U-00007', titulo: 'Problema 2', enunciado: 'Demuestra que $x^2 \\ge 0$.', hasSolution: true },
+    }])
+    expect(text).toContain('Pending solutions: 1')
+    expect(text).toContain('[abc] solution by ana')
+    expect(text).toContain('U-00007 «Problema 2»')
+    expect(text).toContain('listo jaja')
+    expect(text).toContain('checks: all clear')
+    expect(formatResult('solutions', [])).toBe('Pending solutions: 0')
+  })
+
   it('prints a dry run clearly', () => {
     const text = formatResult('approve', { mode: 'dry-run', changes: ['publish U-00001 «Problema propuesto»'], findings: [] })
     expect(text).toContain('DRY RUN')
