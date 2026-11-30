@@ -9,6 +9,13 @@
 // That happens the first time anything asks after the week ends
 // (closeFinishedWeeks), and only once per week: awards are stored
 // (WeeklyAward), so later changes never move them.
+//
+// Ties: with the same count, the higher place goes to whoever SENT what counts
+// first, i.e. whose last counted item was submitted earliest (they reached
+// that count first). Sent = when the problem or solution was created (a new
+// problem exists as a draft from the moment it is sent), not when the team
+// approved it. Then the earliest first item, then username: every place is
+// distinct and the order is always the same.
 
 import Notification from '../models/Notification.js'
 import Problem from '../models/Problem.js'
@@ -49,11 +56,14 @@ export function periodRange(period, now = new Date()) {
 }
 
 async function countBy(model, match, field) {
-  const rows = await model.aggregate([{ $match: match }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }])
-  return new Map(rows.filter((row) => row._id).map((row) => [String(row._id), row.n]))
+  const rows = await model.aggregate([{ $match: match }, {
+    $group: { _id: `$${field}`, n: { $sum: 1 }, lastSent: { $max: '$createdAt' }, firstSent: { $min: '$createdAt' } },
+  }])
+  return new Map(rows.filter((row) => row._id).map((row) => [String(row._id), { value: row.n, lastSent: row.lastSent, firstSent: row.firstSent }]))
 }
 
-// userId → how many in [from, to).
+// userId → { value: how many in [from, to), lastSent, firstSent } (when the
+// counted items were sent; see «Ties» above).
 export function rankingValues(type, { from, to }) {
   const within = (field) => ({ [field]: { $gte: from, $lt: to } })
   if (type === 'solutions') return countBy(SolutionProposal, { status: 'approved', ...within('reviewedAt') }, 'author')
@@ -62,19 +72,26 @@ export function rankingValues(type, { from, to }) {
 
 const eligible = (user) => user && !user.hideFromRankings && !['editor', 'admin'].includes(roleOf(user))
 
-// The ordered ranking: [{ rank, value, user }], biggest first; equal values
-// share a rank (1, 2, 2, 4) and are ordered by username.
+const time = (date) => (date ? new Date(date).getTime() : Infinity)
+
+// Biggest count first; a tie goes to whoever sent first (see «Ties» above).
+export const compareRows = (a, b) => b.value - a.value
+  || time(a.lastSent) - time(b.lastSent)
+  || time(a.firstSent) - time(b.firstSent)
+  || a.user.username.localeCompare(b.user.username)
+  || String(a.user._id).localeCompare(String(b.user._id))
+
+// The ordered ranking: [{ rank, value, user }], biggest first; ties are broken
+// by compareRows, so places are 1, 2, 3, … and never shared.
 export async function ranking(type, range, { fields = 'username role' } = {}) {
   const values = await rankingValues(type, range)
   const ids = [...values.keys()]
   const users = ids.length ? await User.find({ _id: { $in: ids } }).select(`${fields} hideFromRankings`).lean() : []
-  const rows = users.filter(eligible).map((user) => ({ user, value: values.get(String(user._id)) })).filter((row) => row.value > 0)
-  rows.sort((a, b) => b.value - a.value || a.user.username.localeCompare(b.user.username))
-  let rank = 0
-  return rows.map((row, index) => {
-    if (index === 0 || row.value !== rows[index - 1].value) rank = index + 1
-    return { ...row, rank }
-  })
+  const rows = users.filter(eligible)
+    .map((user) => ({ user, ...values.get(String(user._id)) }))
+    .filter((row) => row.value > 0)
+    .sort(compareRows)
+  return rows.map(({ user, value }, index) => ({ user, value, rank: index + 1 }))
 }
 
 // Rankings are recomputed at most once a minute; hiding yourself clears them.

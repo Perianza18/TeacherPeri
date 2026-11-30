@@ -171,6 +171,12 @@ que no hizo falta migración.
   semana va de lunes a domingo, hora de la Ciudad de México.
   `GET /api/rankings?type=problems|solutions&period=week|last`
   (`server/src/lib/rankings.js`, se recalcula a lo más una vez por minuto).
+- **Empates:** nunca se comparte lugar. Con la misma cantidad, el lugar más
+  alto es para quien envió primero: aquel cuyo último problema o solución que
+  cuenta se envió antes (llegó primero a esa cantidad). «Envió» es el momento
+  en que lo mandó (`createdAt`), no cuando el equipo lo aprobó. Si eso también
+  empata, gana quien envió antes su primer envío y luego el nombre de usuario.
+  El mismo orden decide el podio y los premios que se guardan.
 - **Quién aparece:** solo alumnos. Editores y admins quedan fuera, y cualquiera
   puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
   (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
