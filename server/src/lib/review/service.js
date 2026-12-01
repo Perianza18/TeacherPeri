@@ -29,6 +29,7 @@ import { parseProposal, derivedProblemFields, proposalFromProblem, statementImag
 import { personView, PERSON_FIELDS } from '../personView.js'
 import { imageUrl } from '../images.js'
 import { examFolderMap, examFoldersOfProblem, folderAndDescendants, syncFolderExams, syncProblemExams } from '../examSync.js'
+import { applyProblemUpdates, folderLabel, problemUpdatesFor, siblingNamed as folderNamed, updateLines, withFolders } from '../folderMoves.js'
 import { hasErrors, runSubmissionChecks } from './checks.js'
 import { existingTopicNamed, parseTopicName, rootOf } from '../topics.js'
 
@@ -424,17 +425,32 @@ export async function rejectFolder({ ref, reviewer, reason, apply = false }) {
   return { mode: apply ? 'applied' : 'dry-run', changes }
 }
 
-export async function renameFolder({ ref, name, reviewer, apply = false }) {
+// Works on pending and approved folders (Revisión and Panel › Edición). The
+// automatic credit of the problems inside it and below it («USAMO › USAMO
+// 2021. Propuesto por @ana.») takes the new name too (lib/folderMoves.js).
+export const renameFolder = (options) => decision(options, rename)
+
+async function rename({ ref, name, reviewer, apply = false }) {
   assertReviewer(reviewer, 'folders:review')
   const parsed = parseFolderName(name)
   if (parsed.error) throw new ReviewError(parsed.error)
   const { folder, ctx } = await findFolder(ref)
+  if (parsed.name === folder.name) throw new ReviewError('Escribe un nombre distinto al actual.')
+  if (folderNamed(parsed.name, folder.parent, ctx.foldersById, [folder._id])) throw new ReviewError('Ya existe una carpeta con ese nombre en este lugar.')
   const before = folderPath(folder._id, ctx.foldersById).join(' › ')
-  const changes = [`rename «${before}» to «${parsed.name}»`, 'titles of problems already published in this folder keep their old text until they are edited', 'the Exámenes cards of this folder and the ones inside it take the new name']
+  const inside = folderAndDescendants(folder._id, ctx.foldersById)
+  const after = withFolders(ctx.foldersById, { [folder._id]: { name: parsed.name } })
+  const updates = await problemUpdatesFor(inside, ctx.foldersById, after)
+  const changes = [
+    `Renombrar «${before}» a «${parsed.name}».`,
+    ...updateLines(updates),
+    `Las tarjetas de Exámenes de ${folderLabel(folder._id, after)}${inside.length > 1 ? ' y sus subcarpetas' : ''} toman el nombre nuevo.`,
+  ]
   if (apply) {
     const doc = await Category.findById(folder._id)
     doc.name = parsed.name
     await doc.save()
+    await applyProblemUpdates(updates)
     const map = await examFolderMap()
     await syncFolderExams(folderAndDescendants(folder._id, map), { foldersById: map })
     await recordReview({ targetType: 'folder', target: folder._id, targetLabel: `«${before}»`, reviewer, action: 'renamed', summary: `la carpeta de examen «${before}» a «${parsed.name}».` })
