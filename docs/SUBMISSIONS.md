@@ -146,7 +146,7 @@ needed a migration.
   solution opens the same editor with live preview, «Revertir a original»,
   «Guardar» and «Cancelar» (`PUT /api/solutions/:id`, permission
   `solutions:edit-any`, checked on the server). The change is public at once,
-  the author stays credited, and the solution shows «Editado por @editor». The
+  the author stays credited, and the solution shows «Editado el <fecha>». The
   author gets an in-site notification (`solution-edited`); other admins get the
   usual «Cambios de editores» entry and notification.
 - **Editing a published solution, by its author:** «Editar mi solución», on the
@@ -156,13 +156,23 @@ needed a migration.
   against the published text. One pending edit per solution: editing again
   replaces it. Approving uses the same action as a new solution (`approve`, same
   id) and overwrites the published text in place: id, comments, points and credit
-  stay, and the solution shows «Editado». Rejecting needs a reason and leaves the
+  stay, and the solution shows «Editado el <fecha>» (same mark for both kinds of edit; the editor's name stays in «Cambios de editores»). Rejecting needs a reason and leaves the
   published text as it was. The author sees «En revisión» on the solution and
   «Edición en revisión» / «Edición rechazada» in Mis envíos. If an editor edits
   the solution while an author's edit waits, the edit stays and is flagged
   «Conflicto» in Revisión. Storage is additive (`pendingEdit`, `editedBy`,
   `editedAt`, `editRejection` on `SolutionProposal`); older solutions need no
   migration.
+- **Deleting a published solution:** «Eliminar» under the solution
+  (`DELETE /api/solutions/:id`). The author can delete their own after a
+  confirmation. Editors and admins can delete anyone's (permission
+  `solutions:delete-any`, checked on the server) and must write a reason: the
+  author gets it in an in-site notification (`solution-deleted`) and sees it in
+  Mis envíos («Eliminada»); the decision is logged in «Cambios de editores» and
+  admins are told when an editor takes it. A deleted solution leaves the page,
+  any pending edit goes with it, and it stops counting for points and rankings.
+  It is kept in the database with `status: 'deleted'`, `deletedBy`, `deletedAt`
+  and `deleteReason`.
 - **Points** (`server/src/lib/levels.js`) only come from what the team accepted,
   so nobody climbs by pressing «Resuelto» or posting comments: accepted problem
   +30, accepted solution +25 (only the first per problem), applied suggestion
