@@ -120,7 +120,7 @@ Una Ruta es un recorrido ordenado por material que ya existe. En
 | Función | Estado | Notas |
 | --- | --- | --- |
 | Recursos: recursos externos por categoría | Hecho | `/recursos`. Ningún menú enlaza a ella todavía. Está planeado un filtro por etiquetas |
-| Contacto | Hecho | Título «Contáctanos». El formulario funciona con sesión iniciada; al elegir «Otro» en «¿Quién eres?» o en «Motivo del mensaje» aparece un campo de texto obligatorio (hasta 100 caracteres) para describirlo. «Correo» abre contacto@teacherperi.com e Instagram abre @teacherperi_. LinkedIn aún no tiene página, así que lleva a «Página no encontrada» |
+| Contacto | Hecho | Título «Contáctanos». El formulario funciona con sesión iniciada. Cada mensaje se guarda en la base de datos y además llega por correo a contacto@teacherperi.com (cuando `RESEND_API_KEY` esté en Render, ver [DEPLOYMENT.md](DEPLOYMENT.md#correos-de-contacto)); al elegir «Otro» en «¿Quién eres?» o en «Motivo del mensaje» aparece un campo de texto obligatorio (hasta 100 caracteres) para describirlo. «Correo» abre contacto@teacherperi.com e Instagram abre @teacherperi_. LinkedIn aún no tiene página, así que lleva a «Página no encontrada» |
 | Colabora (cómo colaborar) | Planeado | **Hoy:** usa Contacto |
 | Experiencias (blog de exolímpicos) | Planeado | **Hoy:** página «Próximamente» |
 | Rankings (liga semanal: podio y campeones de la semana pasada) | Hecho | `/rankings` es público. Problemas y Soluciones muestran solo los tres lugares del podio en ambas semanas. El ranking que comenzó el 23 de noviembre de 2026 termina el 6 de diciembre; las semanas normales vuelven el 7 de diciembre. La vista de la semana pasada omite el aviso del podio vacío y la invitación a proponer cuando no tienes un lugar. |

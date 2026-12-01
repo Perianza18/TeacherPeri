@@ -120,7 +120,7 @@ A Ruta is an ordered path through existing material. See
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Recursos: external resources by category | Done | `/recursos`. No menu links to it yet. A tag filter is planned |
-| Contacto | Done | Title «Contáctanos». The contact form works for signed-in users; choosing «Otro» in «¿Quién eres?» or «Motivo del mensaje» shows a required text field (up to 100 characters) to describe it. «Correo» opens contacto@teacherperi.com and Instagram opens @teacherperi_. LinkedIn has no page yet, so it leads to «Página no encontrada» |
+| Contacto | Done | Title «Contáctanos». The contact form works for signed-in users. Each message is saved in the database and also emailed to contacto@teacherperi.com (once `RESEND_API_KEY` is set on Render, see [DEPLOYMENT.md](DEPLOYMENT.md#contact-emails)); choosing «Otro» in «¿Quién eres?» or «Motivo del mensaje» shows a required text field (up to 100 characters) to describe it. «Correo» opens contacto@teacherperi.com and Instagram opens @teacherperi_. LinkedIn has no page yet, so it leads to «Página no encontrada» |
 | Colabora (how to collaborate) | Planned | **Today:** use Contacto |
 | Experiencias (blog by past olympians) | Planned | **Today:** «Próximamente» page |
 | Rankings (weekly league: podium and last week's champions) | Done | `/rankings` is public. Problems and Solutions show only the three podium places for both weeks. The ranking started November 23, 2026 ends December 6; normal weeks resume December 7. Last week’s view omits the empty podium notice and the prompt to submit when you have no place. |
