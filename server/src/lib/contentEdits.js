@@ -15,7 +15,8 @@ import ContentRevision from '../models/ContentRevision.js'
 import Notification from '../models/Notification.js'
 import User from '../models/User.js'
 import { roleOf } from './permissions.js'
-import { folderPath } from './examFolders.js'
+import { folderPath, pathYear } from './examFolders.js'
+import { movedCredit } from './folderMoves.js'
 import { mathFindings, statementFindings, STATEMENT_MAX } from './review/checks.js'
 import { vocabulary } from './submissions.js'
 import { assertUsableImages, parseImageList } from './images.js'
@@ -187,6 +188,22 @@ export async function applyProblemEdit(problem, edit, { baseUpdatedAt } = {}) {
   const currentImages = (problem.images || []).map((entry) => ({ image: String(entry.image), alt: entry.alt, placement: entry.placement || 'statement' }))
   if (JSON.stringify(currentImages) !== JSON.stringify(edit.images)) changes.push({ field: 'images', label: 'Imágenes', before: imageLabel(currentImages), after: imageLabel(edit.images) })
   if ((problem.problemNumber ?? null) !== (edit.problemNumber ?? null)) changes.push({ field: 'problemNumber', label: 'Número de problema', before: problem.problemNumber ?? null, after: edit.problemNumber ?? null })
+  // A community problem moved to another exam folder: its automatic credit
+  // («USAMO. Propuesto por @ana.») and its year follow the new path.
+  const moved = {}
+  if (problem.author && currentFolder && edit.examFolder && currentFolder !== edit.examFolder) {
+    const newPath = folderPath(edit.examFolder, foldersById).slice(1)
+    const credit = movedCredit(problem.sourceAttribution, folderPath(currentFolder, foldersById).slice(1), newPath)
+    if (credit !== problem.sourceAttribution) {
+      changes.push({ field: 'sourceAttribution', label: 'Crédito', before: problem.sourceAttribution ?? null, after: credit })
+      moved.sourceAttribution = credit
+    }
+    const year = pathYear(newPath)
+    if (year && year !== problem.año) {
+      changes.push({ field: 'año', label: 'Año', before: problem.año ?? null, after: year })
+      moved.año = year
+    }
+  }
 
   if (changes.length) {
     const otherCategories = (problem.categories || []).map(String).filter((id) => foldersById.get(id)?.kind !== 'exam')
@@ -195,6 +212,7 @@ export async function applyProblemEdit(problem, edit, { baseUpdatedAt } = {}) {
         tipo: edit.examFolder ? 'Examen' : 'Comunidad',
         competition: edit.examFolder ? folderPath(edit.examFolder, foldersById)[1] || null : null,
       } : {}),
+      ...moved,
       titulo: edit.titulo,
       enunciado: edit.enunciado,
       hint: edit.hint || undefined,

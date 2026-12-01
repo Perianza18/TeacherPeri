@@ -86,7 +86,7 @@ Todas las rutas están en `src/App.jsx`. Todo el texto visible está en español
 | `/listas`, `/listas/:id` | Direcciones viejas: redirigen a `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | Las propuestas del usuario y la página para editar una |
 | `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: un perfil (pestañas en `?tab=`; seguidores, siguiendo y los resueltos del dueño en `?ver=`; búsqueda de usuarios en `?buscar=`) y una colección (ver [PROFILES.md](PROFILES.md)). Los enlaces viejos `/perfil/:username/listas/:id` redirigen |
-| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Páginas del equipo para editores y admins (ver [ROLES.md](ROLES.md#dónde-están-las-páginas-del-equipo)) |
+| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Páginas del equipo para editores y admins (ver [ROLES.md](ROLES.md#dónde-están-las-páginas-del-equipo)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Páginas del equipo solo para admins |
 | `/recursos` | Recursos externos |
 | `/contacto` | Formulario de contacto |
@@ -122,12 +122,13 @@ escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
 | `/api/notifications` | Con sesión: `GET /`, `POST /read` |
 | `/api/editor` | Editores y admins: `GET`/`PUT /problems/:id`, `GET`/`PUT /theory/:id`. Admins: `GET /revisions`, `GET /revisions/:id` |
 | `/api/review` | Editores y admins: `GET /`, `GET /folders`, `GET /submissions/:id`, `POST /submissions/:id/approve`, `POST /submissions/:id/reject`, `POST /folders/:id/approve`, `POST /folders/:id/reject`, `POST /folders/:id/rename` |
+| `/api/edicion` | Editores y admins (Panel › Edición): `GET /folders`, `POST /folders` (crear), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (cada uno es un modo de prueba que devuelve `changes` salvo con `apply: true`), `GET /problems?q=&folder=` (con cuántas soluciones publicadas tiene cada problema), `GET /solutions?q=&problem=` |
 | `/api/images` | Con sesión: `POST /` (el archivo de la imagen como cuerpo). Pública: `GET /:id` (en caché un año) |
 | `/api/users` | Admins: `GET /` (`?q=` para buscar), `PUT /:id/role` (solo `user` o `editor`) |
 | `/api/contact` | Con sesión: `POST /` |
 
 Editores y admins aprueban y rechazan propuestas en `/panel/revision` (`/api/review`) o
-con `npm run review`; los dos usan `server/src/lib/review/service.js` (ver
+con `npm run review`; los dos usan `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) agrega `server/src/lib/review/folders.js`, y `server/src/lib/folderMoves.js` mueve los créditos de los problemas cuando cambia la ruta de una carpeta (ver
 [SUBMISSIONS.md](SUBMISSIONS.md)).
 
 **Límites:** cada dirección IP puede hacer, cada 15 minutos, 3000 lecturas

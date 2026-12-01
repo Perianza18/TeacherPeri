@@ -7,7 +7,9 @@
 //
 // kind 'review': a decision taken in Revisión, on the site or with
 // `npm run review`: approving or rejecting a proposal or an exam folder,
-// renaming a folder, or closing a suggestion (server/src/lib/activity.js).
+// renaming a folder, or closing a suggestion (server/src/lib/activity.js);
+// also the exam folder changes made in Panel › Edición (create, rename,
+// move, merge, delete; server/src/lib/review/folders.js).
 // It stores the action, a readable summary and the note or reason.
 // ---------------------------------------------------------------------------
 
@@ -15,7 +17,7 @@ import mongoose from 'mongoose'
 
 export const REVISION_TARGETS = ['problem', 'theory', 'folder', 'topic']
 export const REVISION_KINDS = ['edit', 'review']
-export const REVIEW_ACTIONS = ['approved', 'rejected', 'renamed', 'applied', 'dismissed', 'merged', 'deleted']
+export const REVIEW_ACTIONS = ['approved', 'rejected', 'renamed', 'applied', 'dismissed', 'merged', 'deleted', 'created', 'moved']
 
 const changeSchema = new mongoose.Schema(
   {

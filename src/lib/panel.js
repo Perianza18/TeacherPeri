@@ -10,6 +10,7 @@ export const PANEL = {
   revision: '/panel/revision',
   usuarios: '/panel/usuarios',
   cambios: '/panel/cambios',
+  edicion: '/panel/edicion',
 }
 export const editProblemPath = (id) => `/panel/problemas/${id}/editar`
 export const editLessonPath = (id) => `/panel/teoria/${id}/editar`

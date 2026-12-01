@@ -18,7 +18,7 @@ function Tile({ to, title, text, count, tone }) {
 // /panel — where editors and admins start.
 export default function PanelPage() {
   return (
-    <PanelShell title="Panel del equipo" lead="Reportes, revisiones y cambios del contenido. Para editar un problema o una lección, ábrelo y usa «Editar»." back={null}>
+    <PanelShell title="Panel del equipo" lead="Reportes, revisiones y cambios del contenido." back={null}>
       {(auth) => <Tiles auth={auth} />}
     </PanelShell>
   )
@@ -36,6 +36,7 @@ function Tiles({ auth }) {
     <div className="grid gap-5 sm:grid-cols-2">
       <Tile to={PANEL.moderacion} title="Moderación" text="Reportes de contenido inapropiado en comentarios, problemas y lecciones." count={(reports.data?.length || 0) + (contentReports.data?.length || 0)} tone="bg-tp-yellow-soft" />
       {reviewer && <Tile to={PANEL.revision} title="Revisión" text="Todo lo que propone la comunidad: problemas nuevos, cambios, carpetas de examen y sugerencias en problemas y lecciones." count={pendingReview} tone="bg-tp-mint-soft" />}
+      {reviewer && <Tile to={PANEL.edicion} title="Edición" text="Carpetas de examen, problemas y soluciones ya publicados o en revisión." tone="bg-tp-surface" />}
       {admin && <Tile to={PANEL.usuarios} title="Usuarios" text="Nombrar editores o quitarles el rol." tone="bg-tp-sky-soft" />}
       {admin && <Tile to={PANEL.cambios} title="Cambios de editores" text="Quién cambió o revisó qué y cuándo, con el antes y el después." tone="bg-tp-violet-soft" />}
     </div>

@@ -62,8 +62,9 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
 }
 
 // «Eliminar» on a published solution. Its author only confirms; an editor or
-// admin deleting someone else's writes a reason the author will read.
-function DeleteSolution({ own, onDelete, onCancel }) {
+// admin deleting someone else's writes a reason the author will read
+// (Panel › Edición › Soluciones uses it too).
+export function DeleteSolution({ own, onDelete, onCancel }) {
   const id = useId()
   const [reason, setReason] = useState('')
   const [state, setState] = useState({ busy: false, error: '' })
@@ -93,9 +94,10 @@ function DeleteSolution({ own, onDelete, onCancel }) {
   )
 }
 
-// One accepted solution. Editors and admins change it at once («Editar»);
-// its author proposes a change that goes to Revisión («Editar mi solución»).
-// Both can delete it («Eliminar»).
+// One accepted solution. Its author proposes a change that goes to Revisión
+// («Editar mi solución») or deletes it («Eliminar»); an editor or admin who
+// wrote it changes it at once. Other people's solutions are fixed from
+// Panel › Edición › Soluciones, so this page looks the same for everyone.
 function SolutionItem({ item, token, isEditor, onChanged }) {
   const author = item.author
   const [editing, setEditing] = useState(false)
@@ -120,7 +122,7 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
       <MathText text={item.body} className="tp-reading-text mt-3 whitespace-pre-wrap leading-8" />
       {item.edited && <p className="mt-2 text-sm text-tp-ink-muted">Editado el {longDate(item.edited.at)}</p>}
       {item.pendingEdit && <p className="mt-2 text-sm text-tp-ink-muted"><span className="tp-pill mr-2 bg-tp-yellow-soft text-xs text-tp-ink">En revisión</span>Tu edición está en revisión; mientras tanto se muestra esta versión.</p>}
-      {(isEditor || item.mine) && !editing && !deleting && (
+      {item.mine && !editing && !deleting && (
         <div className="mt-1 flex flex-wrap gap-x-3">
           <button type="button" className={ACTION} onClick={() => { setNotice(''); setEditing(true) }}>{ownEdit ? 'Editar mi solución' : 'Editar'}</button>
           <button type="button" className={ACTION} onClick={() => { setNotice(''); setDeleting(true) }}>Eliminar</button>
@@ -134,7 +136,7 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
           original={item.body}
           help={ownEdit
             ? `Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`
-            : 'Como editor, tu cambio se publica al momento. La solución sigue con el nombre de su autor y le avisaremos.'}
+            : 'Tu cambio se publica al momento.'}
           onSave={save}
           onCancel={() => setEditing(false)}
         />

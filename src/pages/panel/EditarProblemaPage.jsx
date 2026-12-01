@@ -1,6 +1,6 @@
 import ExamTitleField from '../../components/submissions/ExamTitleField'
 import { useEffect, useId, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import PanelShell, { LoadState } from '../../components/panel/PanelShell'
 import MathText from '../../components/math/MathText'
 import VocabularyPicker from '../../components/submissions/VocabularyPicker'
@@ -8,7 +8,7 @@ import ExamFolderPicker from '../../components/submissions/ExamFolderPicker'
 import ImagesField from '../../components/images/ImagesField'
 import { apiFetch } from '../../lib/api'
 import { splitHints } from '../../lib/hints'
-import { useApiData } from '../../lib/panel'
+import { PANEL, useApiData } from '../../lib/panel'
 
 const LIMITS = { titulo: 200, enunciado: 5000, hint: 5000, solution: 20000 }
 
@@ -49,8 +49,10 @@ function toForm(item) {
 // /panel/problemas/:id/editar — an editor changes any problem; it applies at once.
 export default function EditarProblemaPage() {
   const { id } = useParams()
+  const { state } = useLocation()
+  const from = typeof state?.from === 'string' && state.from.startsWith(PANEL.edicion) ? state.from : `${PANEL.edicion}?tab=problemas`
   return (
-    <PanelShell title="Editar problema" lead="Los cambios se publican al guardar. Queda registro de quién cambió qué, y los admins reciben un aviso.">
+    <PanelShell title="Editar problema" lead="Los cambios se publican al guardar. Queda registro de quién cambió qué, y los admins reciben un aviso." back={{ to: from, label: 'Edición' }}>
       {(auth) => <Editor key={id} id={id} token={auth.token} />}
     </PanelShell>
   )
@@ -68,10 +70,11 @@ function Editor({ id, token }) {
   }, [token])
 
   if (!item.data) return <LoadState loading={item.loading} error={item.error || vocab.error} />
-  return <ProblemForm initial={item.data} vocab={vocab} token={token} />
+  const addFolder = (folder) => setVocab((current) => ({ ...current, folders: [...current.folders, folder] }))
+  return <ProblemForm initial={item.data} vocab={vocab} token={token} onFolderCreated={addFolder} />
 }
 
-function ProblemForm({ initial, vocab, token }) {
+function ProblemForm({ initial, vocab, token, onFolderCreated }) {
   const [base, setBase] = useState(initial)
   const [form, setForm] = useState(() => toForm(initial))
   const [state, setState] = useState({ busy: false, error: null, checks: [], saved: null })
@@ -139,7 +142,7 @@ function ProblemForm({ initial, vocab, token }) {
           {form.isExam && (
             <>
               {base.examFolder && !vocab.folders.some((folder) => String(folder._id) === String(base.examFolder)) && <p className="text-sm text-tp-ink-muted">Carpeta actual: {base.examFolderPath.join(' › ')}</p>}
-              <ExamFolderPicker token={token} folders={vocab.folders} value={form.examFolder} onChange={(folderId) => set('examFolder', folderId)} onFolderCreated={() => {}} allowCreate={false} />
+              <ExamFolderPicker token={token} folders={vocab.folders} value={form.examFolder} onChange={(folderId) => set('examFolder', folderId)} onFolderCreated={onFolderCreated} staff />
               <label className="max-w-xs text-sm font-semibold">
                 Número de problema (opcional)
                 <input type="number" min={1} max={999} inputMode="numeric" value={form.problemNumber} onChange={(event) => set('problemNumber', event.target.value)} className="tp-input mt-1 font-normal" />

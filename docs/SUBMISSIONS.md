@@ -72,6 +72,21 @@ Exam folders are `Category` documents with `kind: exam` under one root,
 unique ignoring case and accents. Because they are Categories, choosing a folder
 in the Problemas filter includes everything below it.
 
+Editors and admins reorganize the tree in **Panel › Edición › Carpetas**
+(`/panel/edicion`, `server/src/lib/review/folders.js`): create a subfolder
+(approved at once), rename, move under another folder, merge with another
+folder, or delete. Every action is first a dry run that lists what will change.
+When a folder's path changes, the automatic credit of every problem inside it
+and below it follows («USAMO › USAMO 2021. Propuesto por @ana.»), and community
+problems take their competition and year from the new path; hand-written and
+official credits are not touched. A merge moves the problems (deleted ones too),
+the exam, pending proposals and subfolders into the other folder; the emptied
+folder is hidden (`reviewStatus: rejected` with a reason), never deleted. A
+folder with content is only deleted by choosing where its content goes (a
+merge). A folder cannot move into itself or one of its subfolders. Each action
+runs the exam sync for the folders it touched and is listed in «Cambios de
+editores».
+
 ## Exam folders on the Exámenes page
 
 The Exámenes page groups published exams by their exam-folder path, hiding empty
