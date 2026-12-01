@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MathText from '../math/MathText'
+import SolutionEditor from '../solutions/SolutionEditor'
+import { apiFetch } from '../../lib/api'
 import { usePanelData } from '../../hooks/usePanelData'
 import { ACTIVITY_LABELS, AREA_PILLS, BADGE_COLORS, longDate, plural, profilePath, roleName } from '../../lib/profile'
 import Avatar from './Avatar'
@@ -143,6 +145,50 @@ function SubmissionRow({ title, href, status, editHref, reason }) {
   )
 }
 
+// A proposed solution in Mis envíos. Once published, its author can propose a
+// change («Editar mi solución»): it goes to Revisión and the published text
+// stays until it is approved.
+function SolutionRow({ item: loaded, token }) {
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState('')
+  // After saving, show the new edit without reloading the whole panel.
+  const [savedEdit, setSavedEdit] = useState(null)
+  const item = savedEdit ? { ...loaded, pendingEdit: savedEdit, editRejection: null } : loaded
+  const published = item.status === 'approved'
+  const reason = item.status === 'rejected' ? item.reason : null
+  const save = async (body) => {
+    const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
+    setSavedEdit({ body, createdAt: result.createdAt })
+    setEditing(false)
+    setNotice('Guardamos tu edición; quedó en revisión.')
+  }
+  return (
+    <li className="border-t-2 border-dashed border-tp-rule py-4 first:border-t-0 first:pt-0 last:pb-0">
+      <p className="break-words leading-7">
+        <TextLink href={item.problem?.href}>{item.problem?.label ?? 'Problema'}</TextLink><StatusPill status={SOLUTION_STATUS[item.status]} />
+        {item.pendingEdit && <span className="tp-pill ml-2 align-middle bg-tp-yellow-soft text-xs">Edición en revisión</span>}
+        {!item.pendingEdit && item.editRejection && <span className="tp-pill ml-2 align-middle bg-tp-coral-soft text-xs">Edición rechazada</span>}
+      </p>
+      <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
+        {published && !editing && <button type="button" onClick={() => { setNotice(''); setEditing(true) }} className={`${LINK} min-h-11`}>Editar mi solución</button>}
+        {(reason || (!item.pendingEdit && item.editRejection)) && <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={`${LINK} min-h-11`}>Ver motivo</button>}
+      </div>
+      {open && <p className="tp-card-quiet mt-2 bg-tp-coral-soft p-3 text-sm leading-6">{reason ?? item.editRejection?.reason}</p>}
+      {notice && <p role="status" className="mt-1 text-sm font-semibold">{notice}</p>}
+      {editing && (
+        <SolutionEditor
+          initial={item.pendingEdit?.body ?? item.publishedBody}
+          original={item.publishedBody}
+          help={`Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`}
+          onSave={save}
+          onCancel={() => setEditing(false)}
+        />
+      )}
+    </li>
+  )
+}
+
 export function SubmissionsPanel({ token }) {
   const problems = usePanelData('/api/submissions/mine', token)
   const flags = usePanelData('/api/flags/mine', token)
@@ -172,7 +218,7 @@ export function SubmissionsPanel({ token }) {
             <h3 id="envios-soluciones" className="mb-3 font-display text-[19px] font-extrabold">Soluciones propuestas</h3>
             {solutions.data.length
               ? <ul>{solutions.data.map((item) => (
-                <SubmissionRow key={item.id} title={item.problem?.label ?? 'Problema'} href={item.problem?.href} status={SOLUTION_STATUS[item.status]} reason={item.status === 'rejected' ? item.reason : null} />
+                <SolutionRow key={item.id} item={item} token={token} />
               ))}</ul>
               : <p className="text-tp-ink-soft">Cuando uses «Proponer una solución» en un problema, aparecerá aquí.</p>}
           </section>

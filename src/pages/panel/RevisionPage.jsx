@@ -10,6 +10,7 @@ import VocabularyPicker from '../../components/submissions/VocabularyPicker'
 import ExamFolderPicker from '../../components/submissions/ExamFolderPicker'
 import { apiFetch } from '../../lib/api'
 import { editLessonPath, editProblemPath, fechaHora, useApiData } from '../../lib/panel'
+import { wordDiff } from '../../lib/wordDiff'
 
 const LEVEL_TONES = { error: 'bg-tp-orange-soft', warning: 'bg-tp-yellow-soft', info: 'bg-tp-sky-soft' }
 function Findings({ findings }) {
@@ -314,9 +315,27 @@ function SuggestionCard({ flag, token, onDone }) {
   )
 }
 
-// A proposed solution («Proponer una solución»): the problem to compare with,
-// the solution and its automatic checks. Accepting publishes it with credit
-// and gives its author points; rejecting needs a reason they will read.
+// What an «Edición» changes, word by word, against the published text (raw
+// LaTeX, so a fixed typo or a moved $ is easy to spot).
+function SolutionDiff({ before, after }) {
+  const parts = wordDiff(before, after)
+  if (!parts) return <p className="text-sm text-tp-ink-muted">El texto es demasiado largo para comparar aquí; abre el problema para ver la versión publicada.</p>
+  return (
+    <p className="whitespace-pre-wrap break-words rounded-[10px] bg-tp-paper p-3 font-mono text-sm leading-6">
+      {parts.map((part, index) => part.type === 'same'
+        ? <span key={index}>{part.text}</span>
+        : part.type === 'added'
+          ? <ins key={index} className="bg-tp-mint-soft no-underline"><span className="sr-only">[agregado: </span>{part.text}<span className="sr-only">]</span></ins>
+          : <del key={index} className="bg-tp-coral-soft"><span className="sr-only">[quitado: </span>{part.text}<span className="sr-only">]</span></del>)}
+    </p>
+  )
+}
+
+// A proposed solution («Proponer una solución») or an author's edit of their
+// published solution («Edición»): the problem to compare with, the solution
+// and its automatic checks. Accepting a new one publishes it with credit and
+// gives its author points; accepting an edit replaces the published text in
+// place. Rejecting needs a reason they will read.
 function SolutionReviewFields({ item, token, onDone }) {
   const [body, setBody] = useState(item.body)
   const [state, setState] = useState({ busy: false, error: '', findings: [] })
@@ -327,8 +346,9 @@ function SolutionReviewFields({ item, token, onDone }) {
   const act = async (action, { reason, message }) => {
     setState({ busy: true, error: '', findings: [] })
     try {
+      const version = item.kind === 'edit' ? item.version : undefined
       await apiFetch(`/api/solutions/${item.id}/${action}`, { method: 'POST', token,
-        body: action === 'approve' ? { body, message } : { reason, message } })
+        body: action === 'approve' ? { body, message, version } : { reason, message, version } })
       onDone()
     } catch (error) {
       setState({ busy: false, error: error.message, findings: error.data?.findings || [] })
@@ -348,11 +368,14 @@ function SolutionReviewFields({ item, token, onDone }) {
 
 function SolutionCard({ item, token, onDone }) {
   const [open, setOpen] = useState(false)
+  const isEdit = item.kind === 'edit'
   const href = item.problem ? `/entrenamiento/problemas/${item.problem.id}` : null
   return (
     <article className="tp-card-soft flex flex-col gap-3 bg-tp-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="tp-pill bg-tp-violet-soft text-xs">Solución</span>
+        {isEdit && <span className="tp-pill bg-tp-sky-soft text-xs">Edición</span>}
+        {item.conflict && <span className="tp-pill bg-tp-orange-soft text-xs">Conflicto</span>}
         <span className="text-sm text-tp-ink-muted">@{item.author ?? 'cuenta eliminada'} · {fechaHora(item.createdAt)}</span>
       </div>
       <h3 className="font-display text-[19px] font-extrabold leading-snug">
@@ -362,6 +385,18 @@ function SolutionCard({ item, token, onDone }) {
         <details className="rounded-[10px] border-2 border-dashed border-tp-rule px-4 py-2">
           <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Enunciado{item.problem.hasSolution ? ' (ya tiene solución oficial)' : ''}</summary>
           <MathText text={item.problem.enunciado} className="tp-reading-text whitespace-pre-wrap break-words pb-2 leading-7" />
+        </details>
+      )}
+      {isEdit && <p className="text-sm leading-6 text-tp-ink-soft">Quien la escribió cambió su solución ya publicada. Si la apruebas, reemplaza la versión publicada (se conservan comentarios y crédito); si la rechazas, no cambia nada público.</p>}
+      {item.conflict && <p className="rounded-[10px] bg-tp-orange-soft p-3 text-sm leading-6"><strong>Conflicto:</strong> un editor cambió la versión publicada después de que se envió esta edición. Compara con la versión publicada actual antes de aprobar: al aprobar, esta edición la reemplaza.</p>}
+      {isEdit && (
+        <details className="rounded-[10px] border-2 border-dashed border-tp-rule px-4 py-2">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Ver diferencias con la versión publicada</summary>
+          <div className="flex flex-col gap-3 pb-2">
+            <SolutionDiff before={item.current} after={item.body} />
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Versión publicada</p>
+            <MathText text={item.current} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
+          </div>
         </details>
       )}
       {!open && <>
