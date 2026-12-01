@@ -14,7 +14,7 @@ import { PROPOSE_PATH } from '../lib/submissions'
 // Mexico City) and last week's champions. The top 3 of each ranking win
 // bonus points and a champion frame for the following week
 // (server/src/lib/rankings.js). Every person links to their Mi Espacio and
-// can be followed from here.
+// can be followed from here when they appear on the podium.
 
 const TYPES = [
   { slug: 'problemas', id: 'problems', label: 'Problemas', unit: ['problema aceptado', 'problemas aceptados'] },
@@ -211,34 +211,14 @@ function PodiumSpot({ place, person, type, auth, onSignIn, onFollow }) {
   )
 }
 
-function Row({ person, type, auth, onSignIn, onFollow, delay, max }) {
-  const share = max ? Math.max(6, Math.round((person.value / max) * 100)) : 0
-  return (
-    <li style={{ animationDelay: delay }} className={`tp-slide flex items-center gap-3 rounded-[20px] border-[3px] border-tp-ink px-3 py-3 shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:px-4 ${person.isMe ? 'bg-tp-yellow-soft' : 'bg-white'}`}>
-      <span className="w-8 shrink-0 text-center text-2xl font-extrabold italic text-[#1d3a8a]">{person.rank}.</span>
-      <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className="flex w-14 shrink-0 justify-center drop-shadow-[0_6px_10px_rgba(29,58,138,.18)]"><Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} /></Link>
-      <span className="min-w-0 flex-1">
-        <Link to={profilePath(person.user.username)} className="block truncate text-[17px] font-semibold text-[#14213d] hover:text-[#3d6bff]">@{person.user.username}{person.isMe && <span className="ml-1.5 text-sm font-medium text-[#6b7a99]">(tú)</span>}</Link>
-        <span className="mt-1.5 flex items-center gap-2">
-          <span aria-hidden="true" className="block h-2 flex-1 overflow-hidden rounded-full bg-[#eef1f7]">
-            <span className="tp-fill block h-full rounded-full" style={{ width: `${share}%`, background: BLUE, animationDelay: delay }} />
-          </span>
-          <span className="shrink-0 text-xs font-semibold text-[#6b7a99]">{person.value} <span className="hidden sm:inline">{unitOf(type, person.value)}</span></span>
-        </span>
-      </span>
-      <FollowButton person={person} auth={auth} onSignIn={onSignIn} onChange={onFollow} />
-    </li>
-  )
-}
-
-function MyPlace({ me, type, auth, period }) {
-  if (!auth || !me || (!me.rank && me.reason !== 'hidden')) return null
+function MyPlace({ me, type, auth }) {
+  if (!auth || !me || me.rank > 3 || (!me.rank && me.reason !== 'hidden')) return null
   return (
     <div className="sticky bottom-4 z-20 mt-6 flex items-center gap-3 rounded-[22px] border-[3px] border-tp-ink bg-white px-4 py-3 shadow-[5px_5px_0_#111]" role="status">
       <span className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-lg font-extrabold text-white" style={{ background: BLUE }}>{me.rank ?? '–'}</span>
       <span className="flex w-14 shrink-0 justify-center"><Avatar id={auth.user.avatar} color={auth.user.avatarColor} frame={auth.user.frame} /></span>
       {me.rank
-        ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}{period === 'week' && me.rank > 3 ? ' · ¡súbete al podio antes del domingo!' : ''}</span></p>
+        ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}</span></p>
         : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).</p>}
     </div>
   )
@@ -270,7 +250,7 @@ export default function RankingsPage() {
     ...current,
     data: { ...current.data, items: current.data.items.map((item) => (item.user.username === username ? { ...item, isFollowing } : item)) },
   }))
-  const spotProps = (person) => ({ person, type, period: period.id, auth, onSignIn: () => abrirModal(), onFollow: (on) => setFollowing(person.user.username, on) })
+  const spotProps = (person) => ({ person, type, auth, onSignIn: () => abrirModal(), onFollow: (on) => setFollowing(person.user.username, on) })
   const top = [1, 2, 3].map((place) => items[place - 1])
 
   return (
@@ -333,12 +313,7 @@ export default function RankingsPage() {
                 <Link to={PROPOSE_PATH} className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 font-bold text-white shadow-[0_8px_18px_rgba(61,107,255,.35)]" style={{ background: BLUE }}>Proponer un problema</Link>
               </div>
             )}
-            {items.length > 3 && (
-              <ol aria-label="Del 4.º al 10.º lugar" className="flex flex-col gap-3">
-                {items.slice(3).map((person, i) => <Row key={person.user.username} delay={`${0.9 + i * 0.06}s`} max={items[0].value} {...spotProps(person)} />)}
-              </ol>
-            )}
-            {data && <MyPlace me={data.me} type={type} auth={auth} period={period.id} />}
+            {data && <MyPlace me={data.me} type={type} auth={auth} />}
           </div>
         </div>
       </main>

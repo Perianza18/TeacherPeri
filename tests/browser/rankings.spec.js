@@ -2,13 +2,13 @@ import { test, expect } from '@playwright/test'
 
 // Browser fixture for /rankings. Who is counted and how is tested against the
 // database in server/src/__tests__/rankings.test.js; here we check the
-// podium, the countdown, the list, following from the page and switching
+// podium, the countdown, following from the page and switching
 // between Problemas / Soluciones and this week / last week.
 const ME = { id: 'u-lalo', username: 'lalo', email: 'lalo@example.test', role: 'user', avatar: 'a04', frame: 'bronce' }
 const person = (username, value, rank, extra = {}) => ({ rank, value, user: { username, avatar: 'a04', avatarColor: null, frame: 'lapiz', role: 'user' }, isMe: false, isFollowing: false, ...extra })
 const ITEMS = [person('ana', 90, 1), person('beto', 60, 2, { isFollowing: true }), person('caro', 30, 3), person('dani', 25, 4), person('lalo', 10, 5, { isMe: true })]
 
-async function mockApi(page, { signedIn, team = false, unranked = false, emptyLast = false }) {
+async function mockApi(page, { signedIn, team = false, unranked = false, emptyLast = false, populatedSolutions = false }) {
   const calls = { rankings: [], follows: [] }
   if (signedIn) await page.addInitScript((user) => localStorage.setItem('teacherperi_auth', JSON.stringify({ token: 'fixture-token', user })), ME)
   await page.route('**/api/**', async (route) => {
@@ -17,7 +17,7 @@ async function mockApi(page, { signedIn, team = false, unranked = false, emptyLa
       calls.rankings.push(url.search)
       const type = url.searchParams.get('type')
       const period = url.searchParams.get('period')
-      const items = type === 'solutions' || (period === 'last' && emptyLast) ? [] : ITEMS
+      const items = (type === 'solutions' && !populatedSolutions) || (period === 'last' && emptyLast) ? [] : ITEMS
       const week = { from: new Date(Date.now() - 2 * 86400e3).toISOString(), to: new Date(Date.now() + 5 * 86400e3).toISOString() }
       return route.fulfill({ json: { type, period, ...week, total: items.length, items, me: signedIn ? (team ? { rank: null, value: 0, of: 5, reason: 'team' } : unranked ? { rank: null, value: 0, of: 5, reason: 'none' } : { rank: 5, value: 10, of: 5 }) : null } })
     }
@@ -31,17 +31,13 @@ async function mockApi(page, { signedIn, team = false, unranked = false, emptyLa
   return calls
 }
 
-test('podio, lista y tu lugar; seguir y dejar de seguir desde el ranking', async ({ page }) => {
+test('seguir y dejar de seguir desde el podio', async ({ page }) => {
   const calls = await mockApi(page, { signedIn: true })
   await page.goto('/rankings')
   await expect(page.getByRole('heading', { name: 'Rankings' })).toBeVisible()
   await expect(page.getByText(/La semana cierra en/)).toBeVisible()
   const podium = page.getByRole('list', { name: 'Podio de problemas' })
   await expect(podium.getByRole('link', { name: '@ana' })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Del 4.º al 10.º lugar' }).getByRole('link', { name: /@dani/ })).toBeVisible()
-  await expect(page.getByText('Tu lugar: 5.º de 5')).toBeVisible()
-  // No «Seguir» on your own row.
-  await expect(page.getByRole('button', { name: 'Seguir a @lalo' })).toHaveCount(0)
 
   await page.getByRole('button', { name: 'Seguir a @ana' }).click()
   await expect(page.getByRole('button', { name: 'Dejar de seguir a @ana' })).toHaveAttribute('aria-pressed', 'true')
@@ -51,6 +47,27 @@ test('podio, lista y tu lugar; seguir y dejar de seguir desde el ranking', async
 
   await page.getByRole('link', { name: '@caro' }).click()
   await expect(page).toHaveURL(/\/perfil\/caro$/)
+})
+
+test('las cuatro vistas muestran solo los tres primeros lugares', async ({ page }) => {
+  await mockApi(page, { signedIn: true, populatedSolutions: true })
+  await page.goto('/rankings')
+  for (const [tipo, semana] of [
+    ['Problemas', 'Esta semana'],
+    ['Soluciones', 'Esta semana'],
+    ['Soluciones', 'Semana pasada'],
+    ['Problemas', 'Semana pasada'],
+  ]) {
+    await page.getByRole('button', { name: tipo, exact: true }).click()
+    await page.getByRole('button', { name: semana, exact: true }).click()
+    const main = page.getByRole('main')
+    const podium = main.getByRole('list', { name: `Podio de ${tipo.toLowerCase()}` })
+    await expect(podium.getByRole('link', { name: '@ana' })).toBeVisible()
+    await expect(main.getByRole('listitem')).toHaveCount(3)
+    await expect(main.getByRole('link', { name: /@dani|@lalo/ })).toHaveCount(0)
+    await expect(main.getByText(/^(4|5)\.$/)).toHaveCount(0)
+    await expect(main.getByRole('status')).toHaveCount(0)
+  }
 })
 
 test('cambiar de ranking y de semana; podio vacío; sin sesión, seguir pide entrar', async ({ page }) => {
