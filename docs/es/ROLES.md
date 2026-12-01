@@ -8,7 +8,7 @@ servidor revisa el rol en cada petición; el sitio solo esconde botones.
 | Rol | Puede | Estado |
 | --- | --- | --- |
 | **Usuario** (todos al registrarse) | Leer; comentar; reportar comentarios; «Sugerir un cambio» y «Reportar» en problemas y lecciones; proponer problemas y carpetas de examen; editar y borrar sus propias propuestas | Hecho |
-| **Editor** | + borrar cualquier comentario, con motivo; atender todos los reportes (Moderación); aprobar o rechazar propuestas y carpetas de examen y cerrar sugerencias (Revisión); editar cualquier problema o lección, y editar o eliminar cualquier solución de la comunidad publicada | Hecho. «Panel del equipo» (`/panel`): Moderación y Revisión, y «Editar problema» y «Editar lección» en cada problema y lección. Ver [FEATURES.md](FEATURES.md#cuentas-y-roles) |
+| **Editor** | + borrar cualquier comentario, con motivo; atender todos los reportes (Moderación); aprobar o rechazar propuestas y carpetas de examen y cerrar sugerencias (Revisión); reorganizar carpetas de examen y corregir problemas y soluciones de la comunidad publicados (Edición); editar cualquier problema o lección | Hecho. «Panel del equipo» (`/panel`): Moderación, Revisión y Edición, y un «Editar» pequeño en cada problema y lección. Ver [FEATURES.md](FEATURES.md#cuentas-y-roles) |
 | **Admin** | + restaurar problemas borrados; nombrar editores; recibir aviso cuando un editor cambia o revisa algo | Hecho, salvo restaurar: Usuarios (`/panel/usuarios`), Cambios de editores (`/panel/cambios`) y un aviso por cada cambio o decisión de revisión de un editor. Restaurar problemas borrados sigue siendo solo `npm run review -- restore` ([SUBMISSIONS.md](SUBMISSIONS.md)) |
 
 Insignias de rol: los comentarios muestran «Editor» o «Admin» junto al nombre de
@@ -81,5 +81,6 @@ Nadie puede crear un admin desde el sitio. Solo este script puede.
 | `/panel/moderacion` | Editor, Admin | Reportes de contenido inapropiado: comentarios, problemas y lecciones |
 | `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Editor, Admin | Editar un problema o una lección; se publica al guardar |
 | `/panel/revision` | Editor, Admin | Problemas propuestos, cambios a problemas, carpetas de examen y sugerencias en problemas y lecciones |
+| `/panel/edicion` | Editor, Admin | Edición: carpetas de examen (crear, renombrar, mover, fusionar, eliminar), búsqueda de problemas y soluciones de la comunidad publicadas (permiso `folders:edit` para las carpetas) |
 | `/panel/usuarios` | Admin | Nombrar o quitar editores |
 | `/panel/cambios`, `/panel/cambios/:id` | Admin | Cada cambio de un editor, con el antes y el después, y cada decisión tomada en Revisión |

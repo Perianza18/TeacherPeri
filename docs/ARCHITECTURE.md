@@ -85,7 +85,7 @@ All routes are in `src/App.jsx`. Every visible text is in Spanish.
 | `/listas`, `/listas/:id` | Old addresses: redirect to `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | The user's proposals, and the page to edit one |
 | `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: a profile (tabs in `?tab=`; followers, following and the owner's solved problems in `?ver=`; user search in `?buscar=`) and one collection (see [PROFILES.md](PROFILES.md)). Old `/perfil/:username/listas/:id` links redirect |
-| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Team pages for editors and admins (see [ROLES.md](ROLES.md#where-the-team-pages-are)) |
+| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Team pages for editors and admins (see [ROLES.md](ROLES.md#where-the-team-pages-are)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Team pages for admins only |
 | `/recursos` | External resources |
 | `/contacto` | Contact form |
@@ -121,12 +121,13 @@ needs a signed-in user, and the server checks the role on every request (see
 | `/api/notifications` | Signed in: `GET /`, `POST /read` |
 | `/api/editor` | Editors and admins: `GET`/`PUT /problems/:id`, `GET`/`PUT /theory/:id`. Admins: `GET /revisions`, `GET /revisions/:id` |
 | `/api/review` | Editors and admins: `GET /`, `GET /folders`, `GET /submissions/:id`, `POST /submissions/:id/approve`, `POST /submissions/:id/reject`, `POST /folders/:id/approve`, `POST /folders/:id/reject`, `POST /folders/:id/rename` |
+| `/api/edicion` | Editors and admins (Panel › Edición): `GET /folders`, `POST /folders` (create), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (each a dry run that returns `changes` unless `apply: true`), `GET /problems?q=&folder=` (with each problem's number of published solutions), `GET /solutions?q=&problem=` |
 | `/api/images` | Signed in: `POST /` (the image file as the body). Public: `GET /:id` (cached for a year) |
 | `/api/users` | Admins: `GET /` (`?q=` to search), `PUT /:id/role` (`user` or `editor` only) |
 | `/api/contact` | Signed in: `POST /` |
 
 Editors and admins approve and reject proposals on `/panel/revision` (`/api/review`) or with
-`npm run review`; both use `server/src/lib/review/service.js` (see
+`npm run review`; both use `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) adds `server/src/lib/review/folders.js`, and `server/src/lib/folderMoves.js` moves problem credits when a folder path changes (see
 [SUBMISSIONS.md](SUBMISSIONS.md)).
 
 **Limits:** every 15 minutes, each address may make 3000 API reads (`GET`),

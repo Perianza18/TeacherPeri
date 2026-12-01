@@ -62,6 +62,22 @@ la ve hasta que se aprueba. Los nombres de carpetas hermanas son únicos sin
 importar mayúsculas ni acentos. Como son Categories, elegir una carpeta en el
 filtro de Problemas incluye todo lo que está dentro.
 
+Editores y admins reorganizan el árbol en **Panel › Edición › Carpetas**
+(`/panel/edicion`, `server/src/lib/review/folders.js`): crear una subcarpeta
+(aprobada al momento), renombrar, mover dentro de otra carpeta, fusionar con
+otra carpeta o eliminar. Cada acción es primero un modo de prueba que muestra lo
+que va a cambiar. Cuando cambia la ruta de una carpeta, el crédito automático de
+cada problema de dentro y de sus subcarpetas la sigue («USAMO › USAMO 2021.
+Propuesto por @ana.»), y los problemas de la comunidad toman su competencia y su
+año de la ruta nueva; los créditos escritos a mano y los oficiales no se tocan.
+Una fusión pasa los problemas (también los eliminados), el examen, los envíos
+pendientes y las subcarpetas a la otra carpeta; la carpeta que queda vacía se
+oculta (`reviewStatus: rejected` con un motivo), nunca se borra. Una carpeta con
+contenido solo se elimina eligiendo a dónde pasa su contenido (una fusión). Una
+carpeta no se puede mover dentro de sí misma ni de una de sus subcarpetas. Cada
+acción actualiza los exámenes de las carpetas que tocó y aparece en «Cambios de
+editores».
+
 ## Carpetas de examen en la página Exámenes
 
 La página Exámenes agrupa los exámenes publicados por su ruta de carpetas y
