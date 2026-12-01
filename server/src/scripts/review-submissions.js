@@ -11,7 +11,7 @@
 //        | rename-folder <id|path> --name "…"
 //   npm run review -- flags [--status open] | resolve-flag <id> [--note "…"] | dismiss-flag <id> [--note "…"]
 //   npm run review -- deleted | restore <id|U-00001>
-//   npm run review -- solutions                  pending proposed solutions, full text, with checks
+//   npm run review -- solutions                  pending solutions and authors' edits, with checks
 //   npm run review -- approve-solution <id> --as <editor or admin> [--body-file edited.txt] [--message "…"]
 //   npm run review -- reject-solution <id> --as <editor or admin> --reason "…" [--message "…"]
 //        (--body-file publishes a reviewed text, e.g. a LaTeX fix; the original stays stored)
@@ -131,10 +131,11 @@ export function formatResult(command, result) {
   if (command === 'folders') return result.folders.length ? result.folders.map((f) => `[${f.id}] ${f.path} · by ${f.createdBy} · used by ${f.pendingSubmissions}`).join('\n') : 'No pending folders.'
   if (command === 'flags') return result.length ? result.map((f) => `[${f.id}] ${f.targetType} ${f.targetName} · by ${f.reporter} · ${new Date(f.createdAt).toISOString().slice(0, 10)}\n${indent(f.message)}`).join('\n\n') : 'No flags with that status.'
   if (command === 'solutions') return result.length ? [`Pending solutions: ${result.length}`, ...result.flatMap((s) => [
-    '', `[${s.id}] solution by ${s.author ?? '(deleted account)'} · ${new Date(s.createdAt).toISOString().slice(0, 16).replace('T', ' ')}`,
+    '', `[${s.id}] ${s.kind === 'edit' ? 'EDIT of a published solution' : 'solution'} by ${s.author ?? '(deleted account)'} · ${new Date(s.createdAt).toISOString().slice(0, 16).replace('T', ' ')}${s.conflict ? ' · an editor changed it meanwhile' : ''}`,
     `    problem: ${s.problem ? `${s.problem.codigo} «${s.problem.titulo}» [${s.problem.id}]${s.problem.hasSolution ? ' · has an official solution' : ''}` : '(deleted)'}`,
     ...(s.problem ? ['    statement:', indent(s.problem.enunciado)] : []),
-    '    solution:', indent(s.body), ...findingLines(s.findings),
+    ...(s.kind === 'edit' ? ['    published now:', indent(s.current)] : []),
+    `    ${s.kind === 'edit' ? 'proposed edit' : 'solution'}:`, indent(s.body), ...findingLines(s.findings),
   ])].join('\n') : 'Pending solutions: 0'
   if (command === 'deleted') return result.length ? result.map((p) => `[${p.id}] ${p.codigo} «${p.titulo}» · author ${p.author} · deleted by ${p.deletedBy} on ${new Date(p.deletedAt).toISOString().slice(0, 10)}${p.wasPublished ? ' · was published' : ''}`).join('\n') : 'No deleted problems.'
   const lines = [`${result.mode === 'applied' ? 'APPLIED' : 'DRY RUN (nothing written; add --apply to write)'}`, ...result.changes.map((change) => `  - ${change}`)]

@@ -7,7 +7,7 @@ import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import WeeklyAward from '../models/WeeklyAward.js'
 import WeeklyClose from '../models/WeeklyClose.js'
-import { clearRankingCache, closeFinishedWeeks, forgetClosedWeeks, weekStart } from '../lib/rankings.js'
+import { cachedRanking, clearRankingCache, closeFinishedWeeks, forgetClosedWeeks, weekStart } from '../lib/rankings.js'
 import { account, as, content } from './profile-helpers.js'
 
 const legacy = { año: '2024', tema: 'Álgebra', tipo: 'Colección interna', dificultad: 'Media' }
@@ -30,7 +30,7 @@ const solutionBy = (user, problem, reviewedAt = new Date()) => SolutionProposal.
 beforeEach(() => { clearRankingCache(); forgetClosedWeeks() })
 
 describe('Rankings semanales', () => {
-  it('Problemas y Soluciones de esta semana; empates comparten lugar; lo de otras semanas no cuenta', async () => {
+  it('Problemas y Soluciones de esta semana; en un empate va antes quien envió primero; lo de otras semanas no cuenta', async () => {
     const { problem } = await content()
     const ana = await account('ana')
     const beto = await account('beto')
@@ -47,7 +47,7 @@ describe('Rankings semanales', () => {
     expect(res.status).toBe(200)
     expect(res.body).toMatchObject({ type: 'problems', period: 'week', total: 3, me: null })
     expect(new Date(res.body.from).getTime()).toBe(thisWeek().getTime())
-    expect(res.body.items.map((i) => [i.rank, i.user.username, i.value])).toEqual([[1, 'ana', 2], [2, 'beto', 1], [2, 'caro', 1]])
+    expect(res.body.items.map((i) => [i.rank, i.user.username, i.value])).toEqual([[1, 'ana', 2], [2, 'beto', 1], [3, 'caro', 1]])
     expect((await get('?type=solutions')).body.items.map((i) => i.user.username)).toEqual(['beto'])
     expect((await get('?type=points&period=all')).body).toMatchObject({ type: 'problems', period: 'week' })
     expect((await get('?period=last')).body.items.map((i) => i.user.username)).toEqual(['caro'])
@@ -98,6 +98,42 @@ describe('Rankings semanales', () => {
     // Once it expires, their level frame shows again.
     await User.updateOne({ _id: ana.user._id }, { 'championFrame.until': new Date(Date.now() - 1000) })
     expect((await request(app).get('/api/profiles/ana')).body.frame).toBe('lapiz')
+  })
+
+  it('empate en puntos: gana quien envió antes (no quien fue aprobado antes ni el nombre), en el ranking, el podio y los premios', async () => {
+    const { problem } = await content()
+    const zoe = await account('zoe')
+    const ana = await account('ana')
+    const beto = await account('beto')
+    // A fixed, normal week (Monday 4 to Sunday 10 January 2027), so the test
+    // does not depend on today's date.
+    const week = new Date('2027-01-04T06:00:00.000Z')
+    const now = new Date('2027-01-12T12:00:00.000Z')
+    const base = week.getTime() + DAY
+    const sent = (hours) => new Date(base + hours * 3600e3)
+    // createdAt is immutable in Mongoose, so set it on the raw collection.
+    const sentAt = (model, doc, hours) => model.collection.updateOne({ _id: doc._id }, { $set: { createdAt: sent(hours) } })
+    // Both have 2 problems. zoe sent both before ana sent her second one, even
+    // though ana's were approved first and «ana» comes first alphabetically.
+    await sentAt(Problem, await problemBy(ana.user, sent(10)), 0)
+    await sentAt(Problem, await problemBy(ana.user, sent(11)), 5)
+    await sentAt(Problem, await problemBy(zoe.user, sent(20)), 1)
+    await sentAt(Problem, await problemBy(zoe.user, sent(21)), 2)
+    await sentAt(Problem, await problemBy(beto.user, sent(12)), 3)
+    // Solutions: one each; beto sent his first, though ana's was accepted first.
+    await sentAt(SolutionProposal, await solutionBy(ana.user, problem, sent(30)), 8)
+    await sentAt(SolutionProposal, await solutionBy(beto.user, problem, sent(31)), 7)
+
+    const order = async (type) => (await cachedRanking(type, 'last', 'username role', now)).map((r) => [r.rank, r.user.username, r.value])
+    const expected = [[1, 'zoe', 2], [2, 'ana', 2], [3, 'beto', 1]]
+    expect(await order('problems')).toEqual(expected)
+    expect(await order('solutions')).toEqual([[1, 'beto', 1], [2, 'ana', 1]])
+    // Always the same order.
+    for (let i = 0; i < 3; i += 1) { clearRankingCache(); expect(await order('problems')).toEqual(expected) }
+
+    await closeFinishedWeeks(now, { firstWeek: week })
+    const awards = await WeeklyAward.find({ type: 'problems' }).sort({ rank: 1 }).populate('user', 'username').lean()
+    expect(awards.map((a) => [a.rank, a.user.username])).toEqual([[1, 'zoe'], [2, 'ana'], [3, 'beto']])
   })
 
   it('el equipo y quien se oculta no salen; «me» dice tu lugar o por qué no estás', async () => {

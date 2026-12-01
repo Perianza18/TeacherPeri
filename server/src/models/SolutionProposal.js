@@ -8,6 +8,18 @@
 // status: pending → approved | rejected (with a reason), or withdrawn (the
 // author took it back). One pending proposal per person per problem; many
 // people may propose for the same problem.
+//
+// Edits of an APPROVED solution (all fields optional, so older documents need
+// no migration; the public text is always `reviewedBody ?? body`):
+//   editedBy/editedAt  an editor or admin changed the published text in place
+//                      («Editado por @editor»); editedBy null after an
+//                      author's edit was approved («Editado»).
+//   pendingEdit        the author's own change, waiting in Revisión as an
+//                      «Edición». The published text stays until it is
+//                      approved; editing again replaces it (one per solution).
+//                      `conflict` is set when an editor changes the published
+//                      text while it waits.
+//   editRejection      why the author's last change was not accepted.
 // ---------------------------------------------------------------------------
 
 import mongoose from 'mongoose'
@@ -28,6 +40,25 @@ const solutionProposalSchema = new mongoose.Schema(
     reason: { type: String, trim: true, maxlength: SOLUTION_REASON_MAX, default: null },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reviewedAt: { type: Date, default: null },
+    editedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: undefined },
+    editedAt: { type: Date, default: undefined },
+    pendingEdit: {
+      type: new mongoose.Schema({
+        body: { type: String, required: true, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX },
+        // The published text when the author wrote the edit (for the diff).
+        baseBody: { type: String, maxlength: SOLUTION_MAX, default: '' },
+        createdAt: { type: Date, required: true },
+        conflict: { type: Boolean, default: false },
+      }, { _id: false }),
+      default: undefined,
+    },
+    editRejection: {
+      type: new mongoose.Schema({
+        reason: { type: String, trim: true, maxlength: SOLUTION_REASON_MAX },
+        at: { type: Date },
+      }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true },
 )

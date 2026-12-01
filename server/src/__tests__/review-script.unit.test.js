@@ -68,6 +68,12 @@ describe('review arguments', () => {
     expect(text).toContain('listo jaja')
     expect(text).toContain('checks: all clear')
     expect(formatResult('solutions', [])).toBe('Pending solutions: 0')
+    const edit = formatResult('solutions', [{
+      id: 'def', kind: 'edit', author: 'ana', createdAt: '2026-11-30T10:00:00Z', body: 'Texto nuevo con $x=1$.', current: 'Texto publicado.', conflict: true, findings: [], problem: null,
+    }])
+    expect(edit).toContain('[def] EDIT of a published solution by ana')
+    expect(edit).toContain('an editor changed it meanwhile')
+    expect(edit).toMatch(/published now:\n\s+Texto publicado\.[\s\S]*proposed edit:\n\s+Texto nuevo/)
   })
 
   it('prints a dry run clearly', () => {

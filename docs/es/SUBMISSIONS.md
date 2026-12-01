@@ -135,6 +135,29 @@ que no hizo falta migración.
   avatar y su marco (`GET /api/solutions/problem/:id`). La «Solución» oficial
   no cambia. La persona ve sus propuestas en Mi Espacio › Mis envíos y puede
   retirar una en revisión (`DELETE /api/solutions/:id`).
+- **Editar una solución publicada (editores y admins):** «Editar» debajo de la
+  solución abre el mismo editor con vista previa, «Revertir a original»,
+  «Guardar» y «Cancelar» (`PUT /api/solutions/:id`, permiso
+  `solutions:edit-any`, revisado en el servidor). El cambio se publica al
+  momento, el crédito sigue siendo de la persona autora y la solución muestra
+  «Editado por @editor». La persona autora recibe un aviso en el sitio
+  (`solution-edited`); los demás admins reciben la entrada y el aviso de siempre
+  en «Cambios de editores».
+- **Editar una solución publicada (la persona autora):** «Editar mi solución»,
+  en la solución y en Mi Espacio › Mis envíos (`POST /api/solutions/:id/edit`,
+  solo la persona autora, revisado en el servidor). El texto público no cambia:
+  la edición espera en Revisión › «Soluciones propuestas» con la etiqueta
+  «Edición» y las diferencias palabra por palabra con lo publicado. Una edición
+  en revisión por solución: si vuelve a editar, la reemplaza. Se aprueba con la
+  misma acción que una solución nueva (`approve`, mismo id) y reemplaza el texto
+  publicado en su lugar: se conservan id, comentarios, puntos y crédito, y la
+  solución muestra «Editado». Rechazar pide un motivo y deja lo publicado como
+  estaba. La persona autora ve «En revisión» en la solución y «Edición en
+  revisión» / «Edición rechazada» en Mis envíos. Si un editor cambia la solución
+  mientras una edición espera, la edición se queda y se marca «Conflicto» en
+  Revisión. Los datos nuevos son opcionales (`pendingEdit`, `editedBy`,
+  `editedAt`, `editRejection` en `SolutionProposal`); las soluciones de antes no
+  necesitan migración.
 - **Puntos** (`server/src/lib/levels.js`): solo cuenta lo que el equipo aceptó,
   así nadie sube marcando «Resuelto» o comentando: problema aceptado +30,
   solución aceptada +25 (solo la primera por problema), sugerencia aplicada +10
@@ -171,6 +194,12 @@ que no hizo falta migración.
   semana va de lunes a domingo, hora de la Ciudad de México.
   `GET /api/rankings?type=problems|solutions&period=week|last`
   (`server/src/lib/rankings.js`, se recalcula a lo más una vez por minuto).
+- **Empates:** nunca se comparte lugar. Con la misma cantidad, el lugar más
+  alto es para quien envió primero: aquel cuyo último problema o solución que
+  cuenta se envió antes (llegó primero a esa cantidad). «Envió» es el momento
+  en que lo mandó (`createdAt`), no cuando el equipo lo aprobó. Si eso también
+  empata, gana quien envió antes su primer envío y luego el nombre de usuario.
+  El mismo orden decide el podio y los premios que se guardan.
 - **Quién aparece:** solo alumnos. Editores y admins quedan fuera, y cualquiera
   puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
   (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
@@ -230,7 +259,7 @@ npm run review -- reject U-00001 --as <editor o admin> --reason "Lo que debe cor
 npm run review -- folders | approve-folder <id|ruta> | reject-folder <id|ruta> --reason "…" | rename-folder <id|ruta> --name "…"
 npm run review -- flags | resolve-flag <id> [--note "…"] | dismiss-flag <id> [--note "…"]
 npm run review -- deleted | restore U-00001
-npm run review -- solutions                              # soluciones propuestas pendientes, texto completo, con revisiones
+npm run review -- solutions                              # soluciones y ediciones de autores pendientes, texto completo, con revisiones
 npm run review -- approve-solution <id> --as <editor o admin> [--body-file editado.txt] [--message "…"]
 npm run review -- reject-solution <id> --as <editor o admin> --reason "…" [--message "…"]
 ```
