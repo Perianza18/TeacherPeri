@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // Notification — an in-site message for one account, shown in the avatar menu.
 // The author hears when a submission or a proposed solution is approved or rejected,
-// and when an editor changes their published solution (`solution-edited`); admins hear
+// and when an editor changes or deletes their published solution (`solution-edited`,
+// `solution-deleted`); admins hear
 // when an editor changes a problem or a lesson (`content-edited`, with a link
 // to the change in /panel/cambios) and when an editor approves, rejects or
 // closes something in Revisión (`editor-reviewed`, same link).
@@ -9,7 +10,7 @@
 
 import mongoose from 'mongoose'
 
-export const NOTIFICATION_TYPES = ['submission-approved', 'submission-rejected', 'solution-approved', 'solution-rejected', 'solution-edited', 'weekly-award', 'content-edited', 'editor-reviewed']
+export const NOTIFICATION_TYPES = ['submission-approved', 'submission-rejected', 'solution-approved', 'solution-rejected', 'solution-edited', 'solution-deleted', 'weekly-award', 'content-edited', 'editor-reviewed']
 
 const notificationSchema = new mongoose.Schema(
   {

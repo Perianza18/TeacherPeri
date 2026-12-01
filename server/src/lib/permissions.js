@@ -57,6 +57,7 @@ export const PERMISSIONS = Object.freeze({
   'topics:review': 'editor',
   'solutions:review': 'editor', // aprobar o rechazar soluciones propuestas
   'solutions:edit-any': 'editor', // editar al momento una solución de la comunidad ya publicada
+  'solutions:delete-any': 'editor', // eliminar una solución publicada de otra persona, con motivo
   'content:restore': 'admin',
   'roles:assign-editor': 'admin', // /api/users
   'activity:notified': 'admin', // avisos e historial de cambios de editores (/api/editor/revisions)

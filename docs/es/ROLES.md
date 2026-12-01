@@ -8,7 +8,7 @@ servidor revisa el rol en cada petición; el sitio solo esconde botones.
 | Rol | Puede | Estado |
 | --- | --- | --- |
 | **Usuario** (todos al registrarse) | Leer; comentar; reportar comentarios; «Sugerir un cambio» y «Reportar» en problemas y lecciones; proponer problemas y carpetas de examen; editar y borrar sus propias propuestas | Hecho |
-| **Editor** | + borrar cualquier comentario, con motivo; atender todos los reportes (Moderación); aprobar o rechazar propuestas y carpetas de examen y cerrar sugerencias (Revisión); editar cualquier problema o lección, y cualquier solución de la comunidad publicada | Hecho. «Panel del equipo» (`/panel`): Moderación y Revisión, y «Editar problema» y «Editar lección» en cada problema y lección. Ver [FEATURES.md](FEATURES.md#cuentas-y-roles) |
+| **Editor** | + borrar cualquier comentario, con motivo; atender todos los reportes (Moderación); aprobar o rechazar propuestas y carpetas de examen y cerrar sugerencias (Revisión); editar cualquier problema o lección, y editar o eliminar cualquier solución de la comunidad publicada | Hecho. «Panel del equipo» (`/panel`): Moderación y Revisión, y «Editar problema» y «Editar lección» en cada problema y lección. Ver [FEATURES.md](FEATURES.md#cuentas-y-roles) |
 | **Admin** | + restaurar problemas borrados; nombrar editores; recibir aviso cuando un editor cambia o revisa algo | Hecho, salvo restaurar: Usuarios (`/panel/usuarios`), Cambios de editores (`/panel/cambios`) y un aviso por cada cambio o decisión de revisión de un editor. Restaurar problemas borrados sigue siendo solo `npm run review -- restore` ([SUBMISSIONS.md](SUBMISSIONS.md)) |
 
 Insignias de rol: los comentarios muestran «Editor» o «Admin» junto al nombre de

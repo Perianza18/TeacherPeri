@@ -5,6 +5,7 @@ import SolutionEditor from './SolutionEditor'
 import { apiFetch } from '../../lib/api'
 import { POINTS } from '../../lib/frames'
 import { isAtLeast } from '../../lib/roles'
+import { longDate } from '../../lib/profile'
 import { useAuth } from '../../context/useAuth'
 
 const ACTION = 'inline-flex min-h-11 items-center px-1 text-sm font-semibold text-tp-ink-muted hover:text-tp-ink hover:underline'
@@ -60,12 +61,51 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
   )
 }
 
+// «Eliminar» on a published solution. Its author only confirms; an editor or
+// admin deleting someone else's writes a reason the author will read.
+function DeleteSolution({ own, onDelete, onCancel }) {
+  const id = useId()
+  const [reason, setReason] = useState('')
+  const [state, setState] = useState({ busy: false, error: '' })
+  const submit = async (event) => {
+    event.preventDefault()
+    setState({ busy: true, error: '' })
+    try {
+      await onDelete(own ? undefined : reason)
+    } catch (error) {
+      setState({ busy: false, error: error.message })
+    }
+  }
+  return (
+    <form onSubmit={submit} className="mt-2 flex flex-col gap-2 rounded-[10px] border-2 border-tp-ink bg-tp-orange-soft p-3">
+      <p className="text-sm font-bold text-tp-ink">{own ? '¿Eliminar tu solución? Se quitará de esta página y dejará de contar para tus puntos.' : '¿Eliminar esta solución? Se quitará de esta página y la persona autora recibirá el motivo.'}</p>
+      {!own && (
+        <label htmlFor={`${id}-motivo`} className="flex flex-col gap-1 text-sm font-semibold text-tp-ink">Motivo
+          <textarea id={`${id}-motivo`} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={2} required className="tp-input font-normal" />
+        </label>
+      )}
+      {state.error && <p role="alert" className="text-sm font-semibold">{state.error}</p>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <button type="button" onClick={onCancel} className="min-h-11 px-2 text-sm font-semibold text-tp-ink-muted underline underline-offset-2">Cancelar</button>
+        <button type="submit" disabled={state.busy || (!own && reason.trim().length < 5)} className="tp-button bg-tp-ink px-4 text-sm font-bold text-white disabled:opacity-50">{state.busy ? 'Eliminando…' : 'Sí, eliminar'}</button>
+      </div>
+    </form>
+  )
+}
+
 // One accepted solution. Editors and admins change it at once («Editar»);
 // its author proposes a change that goes to Revisión («Editar mi solución»).
+// Both can delete it («Eliminar»).
 function SolutionItem({ item, token, isEditor, onChanged }) {
   const author = item.author
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [notice, setNotice] = useState('')
+  const remove = async (reason) => {
+    await apiFetch(`/api/solutions/${item.id}`, { method: 'DELETE', token, body: reason ? { reason } : {} })
+    setDeleting(false)
+    onChanged()
+  }
   const ownEdit = item.mine && !isEditor
   const save = async (body) => {
     if (ownEdit) await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
@@ -78,13 +118,15 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
     <li className="border-t-2 border-dashed border-tp-rule py-5 first:border-t-0 first:pt-1 last:pb-1">
       {author ? <AutorChip author={author} label="Solución de" /> : <span>Solución de una cuenta eliminada</span>}
       <MathText text={item.body} className="tp-reading-text mt-3 whitespace-pre-wrap leading-8" />
-      {item.edited && <p className="mt-2 text-sm text-tp-ink-muted">{item.edited.by ? `Editado por @${item.edited.by}` : 'Editado'}</p>}
+      {item.edited && <p className="mt-2 text-sm text-tp-ink-muted">Editado el {longDate(item.edited.at)}</p>}
       {item.pendingEdit && <p className="mt-2 text-sm text-tp-ink-muted"><span className="tp-pill mr-2 bg-tp-yellow-soft text-xs text-tp-ink">En revisión</span>Tu edición está en revisión; mientras tanto se muestra esta versión.</p>}
-      {(isEditor || item.mine) && !editing && (
+      {(isEditor || item.mine) && !editing && !deleting && (
         <div className="mt-1 flex flex-wrap gap-x-3">
           <button type="button" className={ACTION} onClick={() => { setNotice(''); setEditing(true) }}>{ownEdit ? 'Editar mi solución' : 'Editar'}</button>
+          <button type="button" className={ACTION} onClick={() => { setNotice(''); setDeleting(true) }}>Eliminar</button>
         </div>
       )}
+      {deleting && <DeleteSolution own={Boolean(item.mine)} onDelete={remove} onCancel={() => setDeleting(false)} />}
       {notice && <p role="status" className="mt-1 text-sm font-semibold text-tp-ink">{notice}</p>}
       {editing && (
         <SolutionEditor

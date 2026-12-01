@@ -129,7 +129,7 @@ export function BadgesPanel({ profile }) {
 
 const SUBMISSION_STATUS = { pending: 'pending', 'published-pending': 'pending', rejected: 'rejected', 'published-rejected': 'rejected', published: 'accepted' }
 const FLAG_STATUS = { open: 'pending', resolved: 'applied', dismissed: 'dismissed' }
-const SOLUTION_STATUS = { pending: 'pending', approved: 'accepted', rejected: 'rejected' }
+const SOLUTION_STATUS = { pending: 'pending', approved: 'accepted', rejected: 'rejected', deleted: 'deleted' }
 
 function SubmissionRow({ title, href, status, editHref, reason }) {
   const [open, setOpen] = useState(false)
@@ -156,7 +156,7 @@ function SolutionRow({ item: loaded, token }) {
   const [savedEdit, setSavedEdit] = useState(null)
   const item = savedEdit ? { ...loaded, pendingEdit: savedEdit, editRejection: null } : loaded
   const published = item.status === 'approved'
-  const reason = item.status === 'rejected' ? item.reason : null
+  const reason = ['rejected', 'deleted'].includes(item.status) ? item.reason : null
   const save = async (body) => {
     const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
     setSavedEdit({ body, createdAt: result.createdAt })
