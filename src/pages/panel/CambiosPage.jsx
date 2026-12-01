@@ -3,9 +3,9 @@ import PanelShell, { LoadState } from '../../components/panel/PanelShell'
 import { PANEL, ROLE_NAMES, editLessonPath, editProblemPath, fechaHora, useApiData } from '../../lib/panel'
 
 const TARGET_NAMES = { problem: 'Problema', theory: 'Lección', folder: 'Carpeta', topic: 'Tema' }
-const ACTION_LABELS = { approved: 'Aprobó', rejected: 'Rechazó', renamed: 'Renombró', applied: 'Sugerencia aplicada', dismissed: 'Sugerencia descartada', merged: 'Unió' }
-const ACTION_VERBS = { approved: 'aprobó', rejected: 'rechazó', renamed: 'renombró', applied: 'marcó como aplicada', dismissed: 'descartó', merged: 'unió' }
-const ACTION_TONES = { approved: 'bg-tp-mint-soft', applied: 'bg-tp-mint-soft', rejected: 'bg-tp-coral-soft', dismissed: 'bg-tp-surface', renamed: 'bg-tp-sky-soft', merged: 'bg-tp-sky-soft' }
+const ACTION_LABELS = { approved: 'Aprobó', rejected: 'Rechazó', renamed: 'Renombró', applied: 'Sugerencia aplicada', dismissed: 'Sugerencia descartada', merged: 'Unió', deleted: 'Eliminó', created: 'Creó', moved: 'Movió' }
+const ACTION_VERBS = { approved: 'aprobó', rejected: 'rechazó', renamed: 'renombró', applied: 'marcó como aplicada', dismissed: 'descartó', merged: 'unió', deleted: 'eliminó', created: 'creó', moved: 'movió' }
+const ACTION_TONES = { approved: 'bg-tp-mint-soft', applied: 'bg-tp-mint-soft', rejected: 'bg-tp-coral-soft', dismissed: 'bg-tp-surface', renamed: 'bg-tp-sky-soft', merged: 'bg-tp-sky-soft', deleted: 'bg-tp-coral-soft', created: 'bg-tp-mint-soft', moved: 'bg-tp-sky-soft' }
 
 const shown = (value) => {
   if (value === null || value === undefined || value === '') return '(vacío)'
@@ -16,7 +16,7 @@ const shown = (value) => {
 // decision taken in Revisión, newest first.
 export default function CambiosPage() {
   return (
-    <PanelShell title="Cambios de editores" lead="Cada cambio que un editor o admin guarda en un problema o una lección, y cada decisión tomada en Revisión." minimum="admin">
+    <PanelShell title="Cambios de editores" lead="Cada cambio que un editor o admin guarda en un problema, una lección o una carpeta, y cada decisión tomada en Revisión." minimum="admin">
       {(auth) => <Lista token={auth.token} />}
     </PanelShell>
   )
@@ -35,7 +35,7 @@ function Lista({ token }) {
                 <span className="text-sm text-tp-ink-muted">{fechaHora(revision.createdAt)} · @{revision.editor ?? '—'} ({ROLE_NAMES[revision.editorRole] ?? revision.editorRole})</span>
                 <span className="font-bold">{TARGET_NAMES[revision.targetType]} {revision.targetLabel}</span>
                 {revision.kind === 'review'
-                  ? <span className="flex flex-wrap items-center gap-2"><span className={`tp-pill text-xs ${ACTION_TONES[revision.action]}`}>{ACTION_LABELS[revision.action]}</span><span className="text-sm text-tp-ink-soft">En Revisión</span></span>
+                  ? <span className="flex flex-wrap items-center gap-2"><span className={`tp-pill text-xs ${ACTION_TONES[revision.action]}`}>{ACTION_LABELS[revision.action]}</span><span className="text-sm text-tp-ink-soft">{revision.targetType === 'folder' ? 'Carpetas de examen' : 'En Revisión'}</span></span>
                   : <span className="flex flex-wrap gap-2">{revision.changes.map((change) => <span key={change.field} className="tp-pill bg-tp-violet-soft text-xs">{change.label}</span>)}</span>}
               </Link>
             </li>

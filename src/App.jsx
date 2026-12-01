@@ -37,6 +37,7 @@ const RevisionPage = lazy(() => import('./pages/panel/RevisionPage'))
 const UsuariosPage = lazy(() => import('./pages/panel/UsuariosPage'))
 const CambiosPage = lazy(() => import('./pages/panel/CambiosPage'))
 const CambioPage = lazy(() => import('./pages/panel/CambiosPage').then((module) => ({ default: module.CambioPage })))
+const EdicionPage = lazy(() => import('./pages/panel/EdicionPage'))
 const EditarProblemaPage = lazy(() => import('./pages/panel/EditarProblemaPage'))
 const EditarLeccionPage = lazy(() => import('./pages/panel/EditarLeccionPage'))
 
@@ -90,6 +91,7 @@ function App() {
           <Route path="/panel" element={<PanelPage />} />
           <Route path="/panel/moderacion" element={<ModeracionPage />} />
           <Route path="/panel/revision" element={<RevisionPage />} />
+          <Route path="/panel/edicion" element={<EdicionPage />} />
           <Route path="/panel/usuarios" element={<UsuariosPage />} />
           <Route path="/panel/cambios" element={<CambiosPage />} />
           <Route path="/panel/cambios/:id" element={<CambioPage />} />

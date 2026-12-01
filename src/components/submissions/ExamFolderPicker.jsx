@@ -5,9 +5,10 @@ import { folderPathNames, normalize } from '../../lib/submissions'
 // Browse the exam folder tree («Exámenes › OMM Estatal › Jalisco › 2023»),
 // pick a folder, or create a subfolder that stays «En revisión» until an
 // admin approves it. `folders` comes from GET /api/submissions/folders.
-// `allowCreate={false}` hides «Crear carpeta» (the editor screen only moves
-// problems into approved folders).
-export default function ExamFolderPicker({ folders, value, onChange, onFolderCreated, token, allowCreate = true }) {
+// `allowCreate={false}` hides «Crear carpeta». `staff` (editors and admins,
+// on the problem editor) creates the folder already approved through
+// Panel › Edición (POST /api/edicion/folders) instead of proposing it.
+export default function ExamFolderPicker({ folders, value, onChange, onFolderCreated, token, allowCreate = true, staff = false }) {
   const id = useId()
   const root = folders.find((folder) => !folder.parent)
   const selected = folders.find((folder) => String(folder._id) === String(value)) || null
@@ -35,7 +36,9 @@ export default function ExamFolderPicker({ folders, value, onChange, onFolderCre
     setCreating(true)
     setError(null)
     try {
-      const folder = await apiFetch('/api/submissions/folders', { method: 'POST', token, body: { name: newName, parent: current._id } })
+      const folder = staff
+        ? (await apiFetch('/api/edicion/folders', { method: 'POST', token, body: { name: newName, parent: current._id, apply: true } })).folder
+        : await apiFetch('/api/submissions/folders', { method: 'POST', token, body: { name: newName, parent: current._id } })
       onFolderCreated(folder)
       onChange(String(folder._id))
       setNewName('')
@@ -97,9 +100,9 @@ export default function ExamFolderPicker({ folders, value, onChange, onFolderCre
         </label>
         <button type="button" onClick={create} disabled={creating || !newName.trim()} className="tp-button bg-tp-surface px-4 text-sm font-bold disabled:opacity-50">{creating ? 'Creando…' : 'Crear carpeta'}</button>
       </div>
-      <p className="mt-2 text-xs text-tp-ink-muted">Las carpetas nuevas quedan en revisión; solo tú las ves hasta que se aprueben.</p>
+      {!staff && <p className="mt-2 text-xs text-tp-ink-muted">Las carpetas nuevas quedan en revisión; solo tú las ves hasta que se aprueben.</p>}
       </>}
-      {error && <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-tp-ink">{error}</p>}
     </div>
   )
 }
