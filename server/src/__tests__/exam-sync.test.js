@@ -9,6 +9,9 @@ import Topic from '../models/Topic.js'
 import User from '../models/User.js'
 import { approveSubmission, renameFolder, restoreProblem } from '../lib/review/service.js'
 import { syncAllFolderExams } from '../lib/examSync.js'
+import { repairExamFolders } from '../lib/examRepair.js'
+import { examBrowseContents, examBrowseTree } from '../../../src/lib/examBrowse.js'
+import { examTitle as pageTitle } from '../../../src/lib/libraryPaths.js'
 
 const as = (token) => ({ Authorization: `Bearer ${token}` })
 const legacy = { año: '2024', tema: 'Álgebra', tipo: 'Examen', dificultad: 'Media' }
@@ -164,5 +167,104 @@ describe('Backfill de exámenes (npm run atlas:sync-exams:*)', () => {
     const stored = await Exam.findById(handMade._id).lean()
     expect(await codesOf(stored)).toEqual(['TP-B', 'TP-A'])
     expect(stored).toMatchObject({ round: 'Ciclo 1 · Práctica A', publicationStatus: 'published' })
+  })
+})
+
+// The Exámenes page tree, built the same way the page does it.
+async function browse() {
+  const [exams, categories] = await Promise.all([request(app).get('/api/exams/browse'), request(app).get('/api/categories')])
+  return examBrowseTree(exams.body.items, categories.body)
+}
+const nodeAt = (tree, ...names) => names.reduce((node, name) => node.children.find((child) => child.name === name), tree)
+
+describe('Una carpeta de examen es un solo examen (regla por contenido)', () => {
+  it('carpeta nueva → UN examen en ese lugar, con su propio nombre como título', async () => {
+    const ctx = await setup()
+    const before = await Category.countDocuments()
+    const folder = await request(app).post('/api/submissions/folders').set(as(ctx.ana.token)).send({ name: 'OMM 2026', parent: String(ctx.omm._id) })
+    expect(folder.status).toBe(201)
+    const problem = await proposeAndApprove(ctx, { statement: statements[0], folder: { _id: folder.body._id }, number: 2 })
+
+    expect(await Category.countDocuments()).toBe(before + 1)
+    expect(await Category.countDocuments({ parent: folder.body._id })).toBe(0)
+    const exams = await Exam.find({}).lean()
+    expect(exams).toHaveLength(1)
+    expect(exams[0]).toMatchObject({ competition: 'OMM', year: '2026', round: null, categories: [expect.anything()] })
+    expect(String(exams[0].categories[0])).toBe(folder.body._id)
+    expect(await Problem.findById(problem._id).lean()).toMatchObject({ titulo: 'Problema 2', año: '2026', sourceAttribution: 'OMM › OMM 2026. Propuesto por @ana.' })
+
+    const omm = examBrowseContents(nodeAt(await browse(), 'OMM'))
+    expect(omm.folders).toEqual([])
+    expect(omm.exams.map((e) => pageTitle(e))).toEqual(['OMM 2026'])
+  })
+
+  it('carpeta existente → el problema se agrega a su examen; no nace otra carpeta ni otro examen', async () => {
+    const ctx = await setup()
+    await proposeAndApprove(ctx, { statement: statements[0], folder: ctx.omm2024, number: 1 })
+    const folders = await Category.countDocuments()
+    const second = await proposeAndApprove(ctx, { statement: statements[1], folder: ctx.omm2024, number: 2 })
+    expect(await Category.countDocuments()).toBe(folders)
+    const exams = await Exam.find({}).lean()
+    expect(exams).toHaveLength(1)
+    expect((await codesOf(exams[0]))[1]).toBe(second.codigo)
+  })
+
+  it('ruta anidada (OMM Estatal › estado › año) → solo el último nivel es examen', async () => {
+    const ctx = await setup()
+    await proposeAndApprove(ctx, { statement: statements[0], folder: ctx.jalisco2023, number: 1 })
+    for (const folder of [ctx.root, ctx.estatal, ctx.jalisco]) expect(await Exam.countDocuments({ categories: folder._id })).toBe(0)
+    expect(await Exam.countDocuments({ categories: ctx.jalisco2023._id })).toBe(1)
+
+    const tree = await browse()
+    expect(examBrowseContents(nodeAt(tree, 'OMM Estatal')).folders.map((f) => f.name)).toEqual(['Jalisco'])
+    const jalisco = examBrowseContents(nodeAt(tree, 'OMM Estatal', 'Jalisco'))
+    expect(jalisco.folders).toEqual([])
+    expect(jalisco.exams.map((e) => pageTitle(e))).toEqual(['OMM Estatal 2023 · Jalisco'])
+  })
+})
+
+describe('Reparación de carpetas de examen (npm run atlas:repair-exams:*)', () => {
+  it('modo de prueba no escribe; --apply arregla título, año y doble carpeta; una segunda vuelta no cambia nada', async () => {
+    const ctx = await setup()
+    // Real double nesting: «IGO › IGO 2020 › 2020».
+    const igo = await Category.create({ name: 'IGO', kind: 'exam', parent: ctx.root._id })
+    const igo2020 = await Category.create({ name: 'IGO 2020', kind: 'exam', parent: igo._id })
+    const inner = await Category.create({ name: '2020', kind: 'exam', parent: igo2020._id })
+    const q1 = await Problem.create({ codigo: 'U-00100', titulo: 'Problema 1', enunciado: statements[1], ...legacy, año: '2020', categories: [inner._id], problemNumber: 1, sourceAttribution: 'IGO › IGO 2020 › 2020. Propuesto por @ana.' })
+    const q2 = await Problem.create({ codigo: 'U-00101', titulo: 'Problema 2', enunciado: statements[2], ...legacy, año: '2020', categories: [inner._id], problemNumber: 2, sourceAttribution: 'IGO › IGO 2020 › 2020. Propuesto por @ana.' })
+    await syncAllFolderExams({ apply: true })
+    // As left by the old code: «OMM › OMM 2026» with the wrong title and year.
+    const omm2026 = await Category.create({ name: 'OMM 2026', kind: 'exam', parent: ctx.omm._id })
+    const p2 = await Problem.create({ codigo: 'U-00096', titulo: 'Problema 2', enunciado: statements[0], ...legacy, año: '2025', categories: [omm2026._id], problemNumber: 2, sourceAttribution: 'OMM › OMM 2026. Propuesto por @ana.' })
+    await Exam.create({ competition: 'OMM', year: null, round: 'OMM 2026', categories: [omm2026._id], problems: [{ problem: p2._id, position: 1 }], publicationStatus: 'published' })
+    // A folder with problems and subfolders is only reported.
+    await Problem.create({ codigo: 'P-7', titulo: 'Suelto', enunciado: 'Prueba que $7$ es primo y que no divide a $100$.', ...legacy, categories: [ctx.jalisco._id], problemNumber: 1 })
+
+    const plan = await repairExamFolders()
+    expect(plan.changes).toEqual(expect.arrayContaining([
+      'collapse «Exámenes › IGO › IGO 2020 › 2020» into «Exámenes › IGO › IGO 2020»: move 2 problem(s) (U-00100, U-00101) and 1 exam(s) up, hide the empty «2020»',
+      'set the year of U-00096 in «Exámenes › OMM › OMM 2026» from 2025 to 2026',
+      'rename exam «OMM · OMM 2026» to «OMM 2026»',
+    ]))
+    expect(plan.flags).toEqual(['«Exámenes › OMM Estatal › Jalisco» holds 1 problem(s) AND subfolders: decide by hand which one it is'])
+    expect((await Problem.findById(p2._id).lean()).año).toBe('2025')
+    expect(await Exam.findOne({ categories: omm2026._id }).lean()).toMatchObject({ round: 'OMM 2026' })
+
+    await repairExamFolders({ apply: true })
+    expect(await Problem.findById(p2._id).lean()).toMatchObject({ año: '2026', titulo: 'Problema 2', sourceAttribution: 'OMM › OMM 2026. Propuesto por @ana.' })
+    expect(await Exam.findOne({ categories: omm2026._id }).lean()).toMatchObject({ competition: 'OMM', year: '2026', round: null })
+    for (const q of [q1, q2]) {
+      const moved = await Problem.findById(q._id).lean()
+      expect(moved.categories.map(String)).toEqual([String(igo2020._id)])
+      expect(moved.sourceAttribution).toBe('IGO › IGO 2020. Propuesto por @ana.')
+    }
+    const igoExams = await Exam.find({ categories: igo2020._id }).lean()
+    expect(igoExams).toHaveLength(1)
+    expect(igoExams[0]).toMatchObject({ competition: 'IGO', year: '2020', round: null, publicationStatus: 'published' })
+    expect(await codesOf(igoExams[0])).toEqual(['U-00100', 'U-00101'])
+    expect(await Category.findById(inner._id).lean()).toMatchObject({ reviewStatus: 'rejected' })
+    expect(await Exam.countDocuments({ categories: inner._id })).toBe(0)
+
+    expect((await repairExamFolders({ apply: true })).changes).toEqual([])
   })
 })

@@ -120,7 +120,7 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
   while (ancestor && !seen.has(ancestor._id)) { seen.add(ancestor._id); crumbs.unshift(ancestor); ancestor = metadata.categories.find((c) => c._id === ancestor.parent) }
   const examTree = type === 'exams' ? examBrowseTree(results.items, metadata.categories) : null
   const examNode = examPath.reduce((node, name) => node?.children.find((child) => child.name === name), examTree) || { children: [], exams: [] }
-  const examContents = examBrowseContents(examNode, examPath.length === 0)
+  const examContents = examBrowseContents(examNode)
   const shownItems = type === 'exams' ? examContents.exams : results.items
   const look = LOOK[type] || LOOK.problems
   const base = external ? LIBRARY_BASE.resources : LIBRARY_BASE[type]
@@ -155,7 +155,7 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
       <div className="flex flex-wrap items-center gap-2 text-sm"><button onClick={() => navigateFolder(null)} className="font-bold text-tp-violet underline-offset-2 hover:underline">Todas las carpetas</button>{crumbs.map((c) => <span key={c._id}> › <button onClick={() => navigateFolder(c._id)} className="font-bold hover:underline">{c.name}</button></span>)}</div>
       {children.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{children.map((c) => <button key={c._id} onClick={() => navigateFolder(c._id)} className="tp-pill bg-tp-surface transition-colors hover:bg-tp-yellow">{c.name}<span aria-hidden="true">→</span></button>)}</div>}
     </nav>}
-    {(type !== 'exams' || loading || results.error || (examPath.length > 0 && (shownItems.length > 0 || !examContents.folders.length)) || !results.total) && resultsBlock('mt-10', 'sm:grid-cols-2 xl:grid-cols-3')}
+    {(type !== 'exams' || loading || results.error || shownItems.length > 0 || (examPath.length > 0 && !examContents.folders.length) || !results.total) && resultsBlock('mt-10', 'sm:grid-cols-2 xl:grid-cols-3')}
     </>}
     </section>
   </>

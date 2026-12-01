@@ -66,20 +66,45 @@ filtro de Problemas incluye todo lo que está dentro.
 
 La página Exámenes agrupa los exámenes publicados por su ruta de carpetas y
 oculta las carpetas principales vacías. Cada competencia, incluida «OMM
-Estatal», es una carpeta principal. Los años que contienen exámenes directamente se muestran como
-tarjetas de examen, sin un paso adicional; las demás subcarpetas aparecen como
-tarjetas de carpeta. Por ejemplo, los exámenes publicados en `OMMEB › 2024`
-aparecen como tarjetas dentro de «OMMEB», sin cambiar código. Los exámenes de TeacherPeri
-hechos a mano aparecen en «TeacherPeri Originals», ordenados por año.
+Estatal», es una carpeta principal.
+
+**Examen o carpeta se decide por el contenido, nunca por el nombre de la carpeta**
+(`src/lib/examBrowse.js`):
+
+- Una carpeta sin subcarpetas que tiene problemas **es un examen**. Se muestra
+  como tarjeta de examen («EXÁMENES», «N problemas · Sin límite de minutos»,
+  «Abrir →») dentro de su carpeta padre y abre directo a sus problemas en su
+  orden original. `OMM › 2025` y `OMM › OMM 2026` se ven igual.
+- Una carpeta con subcarpetas es una «Carpeta de exámenes» que se abre
+  (`IGO › 2015` contiene los exámenes «Avanzado», «Elemental», «Intermedio»).
+- Una carpeta vacía sigue siendo carpeta (no aparece en la página hasta que
+  tenga un examen).
+- Una carpeta con problemas Y subcarpetas no se adivina: sigue siendo carpeta,
+  muestra su propio examen junto a sus subcarpetas, y el script de reparación la
+  reporta.
+
+Las tarjetas van del año más reciente al más antiguo y luego por título. Los
+exámenes de TeacherPeri hechos a mano aparecen en «TeacherPeri Originals»,
+ordenados por año.
+
+Así, un examen es exactamente **una** carpeta. Proponer un problema en una
+carpeta nueva crea esa sola carpeta; al aprobar el problema, recibe su único
+examen. Un problema en una carpeta que ya existe se agrega al examen de esa
+carpeta. En una ruta anidada (`OMM Estatal › Baja California › 2026`) solo el
+último nivel es examen.
 
 La carpeta y el `problemNumber` de cada problema son la fuente de verdad; los
 documentos `Exam` de Exámenes los siguen (`server/src/lib/examSync.js`).
 
 - Cada carpeta de examen con problemas publicados tiene un `Exam` publicado cuyas
   `categories` incluyen esa carpeta. Se crea cuando llega el primer problema. Su
-  título sale de la ruta de la carpeta: el año es el nombre que parece año, la
-  competencia es el primer otro nombre y el resto es la ronda (`OMM › 2024` →
-  «OMM 2024»; `OMM Estatal › Jalisco › 2023` → «OMM Estatal 2023 · Jalisco»).
+  título sale de la ruta de la carpeta: el año es el nombre más profundo que es
+  un año, o si no, el más profundo que contiene uno; la competencia es el primer
+  otro nombre y el resto es la ronda. Un nombre nunca repite lo que ya dicen la
+  competencia y el año (`OMM › 2024` → «OMM 2024»; `OMM › OMM 2026` → «OMM
+  2026», no «OMM · OMM 2026»; `OMM Estatal › Jalisco › 2023` → «OMM Estatal
+  2023 · Jalisco»). La ruta completa se ve en las migas de pan. El año del
+  problema (`año`) sigue la misma regla.
 - Los problemas van en orden de `problemNumber`; los que no tienen número van al
   final.
 - Se mantiene al día al aprobar (en el sitio y con `npm run review`), cuando un
@@ -94,6 +119,17 @@ documentos `Exam` de Exámenes los siguen (`server/src/lib/examSync.js`).
   (o `:prod`) muestra lo que crearía; agrega `-- --apply` para escribir. Una
   segunda vuelta no cambia nada. En local:
   `MONGO_EXAM_SYNC_URI=… npm run db:sync:exam-folders`.
+- Reparación de carpetas creadas antes de la regla por contenido (2026-12):
+  `npm run atlas:repair-exams:test` (o `:prod`) es una prueba que lista cada
+  cambio; `-- --apply` escribe. Une una carpeta cuyo único contenido es una
+  subcarpeta que la repite (`IGO 2020 › 2020`: los problemas y el examen suben,
+  la subcarpeta vacía queda como rechazada, no se borra nada), pone a los
+  problemas de examen de la comunidad el año de su carpeta, corrige los títulos
+  («OMM · OMM 2026» → «OMM 2026») y reporta las carpetas con problemas y
+  subcarpetas. Los problemas conservan su orden, sus títulos «Problema N» y el
+  crédito «Propuesto por @usuario». Una segunda vuelta no cambia nada. En local:
+  `MONGO_EXAM_REPAIR_URI=… npm run db:repair:exam-folders`
+  (`server/src/lib/examRepair.js`).
 
 ## Sugerencias y reportes en problemas y lecciones
 

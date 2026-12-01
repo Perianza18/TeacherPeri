@@ -1,3 +1,5 @@
+import { examTitle } from './libraryPaths.js'
+
 // Build the public tree from exams, omitting empty competition folders.
 export function examBrowseTree(exams, categories) {
   const folders = new Map(categories.filter((c) => c.kind === 'exam').map((c) => [String(c._id), c]))
@@ -31,15 +33,21 @@ export function examBrowseTree(exams, categories) {
   return root
 }
 
-// A year containing exams is represented by the exam cards themselves. Other
-// subfolders remain navigable, including a year with further subfolders.
-export function examBrowseContents(node, isRoot = false) {
+// Exam or carpeta is decided by content, never by the folder's name:
+// - a folder with no subfolders that holds an exam IS that exam, so it shows
+//   as exam cards right here («OMM › 2025» and «OMM › OMM 2026» alike);
+// - a folder with subfolders is a «Carpeta de exámenes» to open;
+// - a folder with an exam AND subfolders (none today) stays a carpeta and
+//   lists its own exam next to its subfolders inside.
+// Cards go newest year first, then by title («Nivel 1» before «Nivel 2»).
+export function examBrowseContents(node) {
   const folders = []
   const exams = [...node.exams]
   for (const child of node.children) {
-    if (!isRoot && /^(19|20)\d{2}$/.test(child.name) && child.children.length === 0) exams.push(...child.exams)
+    if (child.children.length === 0 && child.exams.length > 0) exams.push(...child.exams)
     else folders.push(child)
   }
-  exams.sort((a, b) => String(b.year || '').localeCompare(String(a.year || ''), 'es', { numeric: true }))
+  exams.sort((a, b) => String(b.year || '').localeCompare(String(a.year || ''), 'es', { numeric: true })
+    || examTitle(a).localeCompare(examTitle(b), 'es', { numeric: true }))
   return { folders, exams }
 }
