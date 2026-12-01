@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import request from 'supertest'
 import app from '../app.js'
 import Notification from '../models/Notification.js'
@@ -28,9 +28,18 @@ async function problemBy(user, approvedAt = new Date()) {
 const solutionBy = (user, problem, reviewedAt = new Date()) => SolutionProposal.create({ problem: problem._id, author: user._id, body: BODY, status: 'approved', reviewedAt })
 
 beforeEach(() => { clearRankingCache(); forgetClosedWeeks() })
+afterEach(() => { vi.useRealTimers() })
+
+// Tests that read «today» run on a fixed, normal Wednesday, so they don't
+// depend on the calendar (the extended week 23 Nov – 7 Dec 2026 is longer).
+const onNormalWeek = () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-13T18:00:00.000Z'))
+}
 
 describe('Rankings semanales', () => {
   it('Problemas y Soluciones de esta semana; en un empate va antes quien envió primero; lo de otras semanas no cuenta', async () => {
+    onNormalWeek()
     const { problem } = await content()
     const ana = await account('ana')
     const beto = await account('beto')
@@ -54,6 +63,7 @@ describe('Rankings semanales', () => {
   })
 
   it('al cerrar la semana: el top 3 de cada ranking gana aviso y marco de campeón para la siguiente (sin puntos), una sola vez', async () => {
+    onNormalWeek()
     const { problem } = await content()
     const ana = await account('ana')
     const beto = await account('beto')

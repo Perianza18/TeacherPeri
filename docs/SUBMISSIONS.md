@@ -75,21 +75,41 @@ in the Problemas filter includes everything below it.
 ## Exam folders on the Exámenes page
 
 The Exámenes page groups published exams by their exam-folder path, hiding empty
-main folders. Each competition, including «OMM Estatal», is a main folder. Year
-folders that contain exams directly are displayed as exam cards without an extra navigation
-step; other subfolders appear as folder cards. For example, published exams in
-`OMMEB › 2024` appear as exam cards inside «OMMEB» without a code change. The
-hand-made TeacherPeri exams appear under «TeacherPeri Originals», ordered by year.
+main folders. Each competition, including «OMM Estatal», is a main folder.
+
+**Exam or carpeta is decided by content, never by the folder's name**
+(`src/lib/examBrowse.js`):
+
+- A folder with no subfolders that holds problems **is an exam**. It shows as an
+  exam card («EXÁMENES», «N problemas · Sin límite de minutos», «Abrir →») in its
+  parent and opens straight to its problems in their original order. `OMM › 2025`
+  and `OMM › OMM 2026` both show this way.
+- A folder with subfolders is a «Carpeta de exámenes» to open
+  (`IGO › 2015` holds the exams «Avanzado», «Elemental», «Intermedio»).
+- An empty folder stays a carpeta (hidden on the page until it has an exam).
+- A folder with problems AND subfolders is not guessed: it stays a carpeta that
+  lists its own exam next to its subfolders, and the repair script reports it.
+
+Cards go newest year first, then by title. The hand-made TeacherPeri exams appear
+under «TeacherPeri Originals», ordered by year.
+
+So an exam is exactly **one** folder. Proposing a problem into a new folder name
+creates that one folder; when the problem is approved, it gets its one exam. A
+problem filed into an existing folder is added to that folder's exam. In a nested
+path (`OMM Estatal › Baja California › 2026`) only the last level is an exam.
 
 The folder and `problemNumber` of each problem are the source of truth; the
 `Exam` documents on Exámenes follow them (`server/src/lib/examSync.js`).
 
 - Every exam folder that holds published problems has one published `Exam` whose
   `categories` include that folder. It is created when the first problem lands
-  there. Its title comes from the folder path: the year is the name that looks
-  like a year, the competition is the first other name, the rest is the round
-  (`OMM › 2024` → «OMM 2024»; `OMM Estatal › Jalisco › 2023` → «OMM Estatal
-  2023 · Jalisco»).
+  there. Its title comes from the folder path: the year is the deepest name that
+  is a year, or else the deepest one that contains one; the competition is the
+  first other name; the rest is the round. A name never repeats what the
+  competition and year already say (`OMM › 2024` → «OMM 2024»; `OMM › OMM 2026`
+  → «OMM 2026», not «OMM · OMM 2026»; `OMM Estatal › Jalisco › 2023` → «OMM
+  Estatal 2023 · Jalisco»). The breadcrumb shows the full path. The problem's
+  year (`año`) follows the same rule.
 - Problems are in `problemNumber` order; problems without a number go last.
 - It is kept in sync on approval (site and `npm run review`), when an editor
   changes the folder or number, when a problem is deleted or restored, and when a
@@ -101,6 +121,16 @@ The folder and `problemNumber` of each problem are the source of truth; the
 - Backfill for problems already in folders: `npm run atlas:sync-exams:test` (or
   `:prod`) prints what it would create; add `-- --apply` to write. A second run
   changes nothing. Locally: `MONGO_EXAM_SYNC_URI=… npm run db:sync:exam-folders`.
+- Repair for folders made before the content rule (2026-12):
+  `npm run atlas:repair-exams:test` (or `:prod`) is a dry run that lists every
+  change; `-- --apply` writes. It collapses a folder whose only content is one
+  subfolder repeating it (`IGO 2020 › 2020`: problems and exam move up, the empty
+  subfolder is marked rejected, nothing is deleted), sets the year of community
+  exam problems from their folder, renames exam titles («OMM · OMM 2026» →
+  «OMM 2026») and reports folders with problems and subfolders. Problems keep
+  their order, «Problema N» titles and «Propuesto por @usuario» credit. A second
+  run changes nothing. Locally: `MONGO_EXAM_REPAIR_URI=… npm run db:repair:exam-folders`
+  (`server/src/lib/examRepair.js`).
 
 ## Suggestions and reports on problems and lessons
 

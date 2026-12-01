@@ -10,6 +10,17 @@ describe('exam card from the folder path', () => {
     expect(examFieldsFromPath(['IMO'])).toEqual({ competition: 'IMO', year: null, round: null })
   })
 
+  it('never repeats the competition or the year when the exam folder already says them', () => {
+    expect(examFieldsFromPath(['OMM', 'OMM 2026'])).toEqual({ competition: 'OMM', year: '2026', round: null })
+    expect(examFieldsFromPath(['USAMO', 'USAMO 2020'])).toEqual({ competition: 'USAMO', year: '2020', round: null })
+    expect(examFieldsFromPath(['OMM', 'Final 2026'])).toEqual({ competition: 'OMM', year: '2026', round: 'Final' })
+    expect(examFieldsFromPath(['omm', 'OMM 2026'])).toEqual({ competition: 'omm', year: '2026', round: null })
+    expect(examFieldsFromPath(['IGO', '2015', 'Avanzado'])).toEqual({ competition: 'IGO', year: '2015', round: 'Avanzado' })
+    expect(examFieldsFromPath(['OMM 2026'])).toEqual({ competition: 'OMM', year: '2026', round: null })
+    expect(examFieldsFromPath(['OMM', 'Grupo 20261'])).toEqual({ competition: 'OMM', year: null, round: 'Grupo 20261' })
+    expect(examTitle(examFieldsFromPath(['OMM', 'OMM 2026']))).toBe('OMM 2026')
+  })
+
   it('reads naturally in Spanish, the same on the server and the page', () => {
     const cases = [
       [{ competition: 'OMM', year: '2024', round: null }, 'OMM 2024'],

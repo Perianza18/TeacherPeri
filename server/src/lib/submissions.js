@@ -11,7 +11,7 @@ import ProblemSubmission from '../models/ProblemSubmission.js'
 import Tag from '../models/Tag.js'
 import Topic from '../models/Topic.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
-import { examPathLabel, folderPath } from './examFolders.js'
+import { examPathLabel, folderPath, pathYear } from './examFolders.js'
 import { rootOf, topicsVisibleTo } from './topics.js'
 import { parseImageList } from './images.js'
 import { STATEMENT_MAX, SOLUTION_MAX } from './review/checks.js'
@@ -77,13 +77,12 @@ export async function comparableProblemsFor(userId, exceptProblemId = null) {
   return Problem.find(filter).select('codigo enunciado').lean()
 }
 
-const YEAR = /^(19|20)\d{2}$/
-
 // The Problem fields an author does not pick. `folders` must contain the exam
 // folder and its ancestors. `current` is the live Problem when editing.
 export function derivedProblemFields(proposal, { folders, topics, current = null, now = new Date() }) {
   const path = proposal.isExam && proposal.examFolder ? examPathLabel(proposal.examFolder, folders) : []
-  const year = [...path].reverse().find((name) => YEAR.test(name)) || String(now.getFullYear())
+  // «OMM › 2026» and «OMM › OMM 2026» both mean 2026 (examFolders.pathYear).
+  const year = pathYear(path) || String(now.getFullYear())
   // «tema» is the área (Combinatoria), even when the first pick is a subtema.
   const firstTopic = proposal.topics.map((id) => rootOf(id, topics)).find(Boolean)
   const keptCategories = (current?.categories || []).filter((id) => {

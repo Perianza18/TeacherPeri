@@ -189,7 +189,8 @@ test('exam folders show competitions and their years', async ({ page }, testInfo
   await nav.getByRole('button', { name: 'Exámenes', exact: true }).click()
   await nav.getByRole('button', { name: 'OMM', exact: true }).click()
   await nav.getByRole('button', { name: 'OMM Estatal' }).click()
-  await nav.getByRole('button', { name: 'Chiapas' }).click()
+  // «Chiapas» holds its problems itself, so it is an exam card, not a folder.
+  await expect(nav.getByRole('button', { name: 'Chiapas' })).toHaveCount(0)
   await page.getByRole('link', { name: 'OMM Estatal · Chiapas', exact: true }).click()
   await expect(page.getByRole('link', { name: 'Problema 3 →' })).toBeVisible()
   await assertFits(page)

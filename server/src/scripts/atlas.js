@@ -28,6 +28,7 @@ export const TOOLS = {
   'revise-theory': { script: 'revise-theory-lessons.js', uriVar: 'MONGO_REVISION_URI', confirmVar: 'REVISION_DATABASE_CONFIRM' },
   import: { script: 'import-mvp-content.js', uriVar: 'MONGO_CONTENT_IMPORT_URI', confirmVar: 'CONTENT_IMPORT_CONFIRM' },
   'sync-exams': { script: 'sync-exam-folders.js', uriVar: 'MONGO_EXAM_SYNC_URI', confirmVar: 'EXAM_SYNC_CONFIRM' },
+  'repair-exams': { script: 'repair-exam-folders.js', uriVar: 'MONGO_EXAM_REPAIR_URI', confirmVar: 'EXAM_REPAIR_CONFIRM' },
   'import-exams': { script: 'import-exam-problems.js', uriVar: 'MONGO_EXAM_IMPORT_URI', confirmVar: 'EXAM_IMPORT_CONFIRM' },
   'clean-topics': { script: 'clean-up-topics.js', uriVar: 'MONGO_TOPIC_CLEANUP_URI', confirmVar: 'TOPIC_CLEANUP_CONFIRM' },
   'ruta-temas': { script: 'migrate-ruta-temas.js', uriVar: 'MONGO_RUTA_TEMAS_URI', confirmVar: 'RUTA_TEMAS_CONFIRM' },
