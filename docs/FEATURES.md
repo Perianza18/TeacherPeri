@@ -81,6 +81,7 @@ A Ruta is an ordered path through existing material. See
 | Propose a problem (statement, áreas, tags, optional exam folder and number) | Done | `/entrenamiento/problemas/proponer`. Goes live only after an admin approves it. See [SUBMISSIONS.md](SUBMISSIONS.md) |
 | Propose an exam folder | Done | Only its author sees it until an admin approves it |
 | «Mis envíos»: see, edit and delete your proposals | Done | `/mis-envios`, in the avatar menu |
+| Confirmation step before sending to Revisión | Done | Proposing a problem, editing your own problem, proposing a community solution and editing your own published solution: the submit button opens «¿Confirmas el envío?» under the form, fields lock, and only «Confirmar envío» sends (once). «Seguir editando» or Escape go back. See [SUBMISSIONS.md](SUBMISSIONS.md#confirming-before-sending) |
 | Credit on approved problems («Propuesto por @usuario») | Done | |
 | «Sugerir un cambio» and «Reportar» on problems and lessons | Done | «Sugerir un cambio» is a content correction (wrong answer, typo, missing case): a message of 10–1000 characters that goes to Revisión. «Reportar» is for inappropriate content (same reasons as reporting a comment) and goes to Moderación. Signed-in users only; one open of each per person and page. Suggestions sent earlier as «Reportar un error» appear in Revisión as suggestions, with no migration |
 | In-site notifications (proposal approved or rejected) | Done | In the avatar menu |

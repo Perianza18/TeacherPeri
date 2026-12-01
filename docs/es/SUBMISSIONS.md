@@ -6,6 +6,26 @@ Los usuarios con sesión iniciada (rol `user` en adelante, ver
 [ROLES.md](ROLES.md)) pueden proponer problemas, proponer carpetas de examen y
 reportar errores. Un editor o admin revisa los problemas propuestos antes de su publicación.
 
+## Confirmar antes de enviar
+
+Todo formulario que manda contenido a Revisión pregunta una vez más antes de
+enviarlo: proponer un problema, editar un problema propio («Mis envíos»),
+proponer una solución de la comunidad y que la persona autora edite su
+solución publicada. El botón de envío del formulario conserva su texto y sus
+revisiones; si pasan, aparece un paso debajo del formulario: «¿Confirmas el
+envío? Lo revisará el equipo antes de publicarse.», con «Confirmar envío» y
+«Seguir editando».
+
+- Mientras el paso está abierto, los campos quedan bloqueados, así que lo que
+  se confirma es lo que se envía. «Seguir editando» o Escape los desbloquea y
+  regresa el foco al botón de envío.
+- Solo «Confirmar envío» envía. Muestra «Enviando…» y no puede enviar dos
+  veces. Si la solicitud falla, se muestra el error de siempre y el paso se
+  queda para intentarlo de nuevo.
+- Un solo componente compartido, `src/components/ConfirmSubmit.jsx`. Los
+  cambios inmediatos de editores (Panel › Edición, o un editor que edita su
+  propia solución) se publican al momento y no preguntan.
+
 ## Problemas
 
 - **Proponer:** `/entrenamiento/problemas/proponer`. El enunciado (KaTeX con
