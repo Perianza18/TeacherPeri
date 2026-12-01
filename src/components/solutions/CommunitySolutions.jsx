@@ -1,9 +1,13 @@
 import { useEffect, useId, useState } from 'react'
 import MathText from '../math/MathText'
 import AutorChip from '../profile/AutorChip'
+import SolutionEditor from './SolutionEditor'
 import { apiFetch } from '../../lib/api'
 import { POINTS } from '../../lib/frames'
+import { isAtLeast } from '../../lib/roles'
 import { useAuth } from '../../context/useAuth'
+
+const ACTION = 'inline-flex min-h-11 items-center px-1 text-sm font-semibold text-tp-ink-muted hover:text-tp-ink hover:underline'
 
 const MIN = 20
 const MAX = 20000
@@ -56,12 +60,43 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
   )
 }
 
-function SolutionItem({ item }) {
+// One accepted solution. Editors and admins change it at once («Editar»);
+// its author proposes a change that goes to Revisión («Editar mi solución»).
+function SolutionItem({ item, token, isEditor, onChanged }) {
   const author = item.author
+  const [editing, setEditing] = useState(false)
+  const [notice, setNotice] = useState('')
+  const ownEdit = item.mine && !isEditor
+  const save = async (body) => {
+    if (ownEdit) await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
+    else await apiFetch(`/api/solutions/${item.id}`, { method: 'PUT', token, body: { body } })
+    setEditing(false)
+    setNotice(ownEdit ? 'Guardamos tu edición. La revisaremos; mientras tanto se muestra la versión publicada.' : 'Cambios publicados.')
+    onChanged()
+  }
   return (
     <li className="border-t-2 border-dashed border-tp-rule py-5 first:border-t-0 first:pt-1 last:pb-1">
       {author ? <AutorChip author={author} label="Solución de" /> : <span>Solución de una cuenta eliminada</span>}
       <MathText text={item.body} className="tp-reading-text mt-3 whitespace-pre-wrap leading-8" />
+      {item.edited && <p className="mt-2 text-sm text-tp-ink-muted">{item.edited.by ? `Editado por @${item.edited.by}` : 'Editado'}</p>}
+      {item.pendingEdit && <p className="mt-2 text-sm text-tp-ink-muted"><span className="tp-pill mr-2 bg-tp-yellow-soft text-xs text-tp-ink">En revisión</span>Tu edición está en revisión; mientras tanto se muestra esta versión.</p>}
+      {(isEditor || item.mine) && !editing && (
+        <div className="mt-1 flex flex-wrap gap-x-3">
+          <button type="button" className={ACTION} onClick={() => { setNotice(''); setEditing(true) }}>{ownEdit ? 'Editar mi solución' : 'Editar'}</button>
+        </div>
+      )}
+      {notice && <p role="status" className="mt-1 text-sm font-semibold text-tp-ink">{notice}</p>}
+      {editing && (
+        <SolutionEditor
+          initial={ownEdit ? item.pendingEdit?.body ?? item.body : item.body}
+          original={item.body}
+          help={ownEdit
+            ? `Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`
+            : 'Como editor, tu cambio se publica al momento. La solución sigue con el nombre de su autor y le avisaremos.'}
+          onSave={save}
+          onCancel={() => setEditing(false)}
+        />
+      )}
     </li>
   )
 }
@@ -72,14 +107,18 @@ export default function CommunitySolutions({ problemId }) {
   const { auth, abrirModal } = useAuth()
   const [result, setResult] = useState({ id: null, items: [] })
   const [mode, setMode] = useState('idle') // idle | writing | sent
+  const [round, setRound] = useState(0)
+  const token = auth?.token
+  const isEditor = Boolean(auth) && isAtLeast(auth.user?.role, 'editor')
 
+  // With a session, the author also learns whether their edit is in review.
   useEffect(() => {
     let active = true
-    apiFetch(`/api/solutions/problem/${problemId}`)
+    apiFetch(`/api/solutions/problem/${problemId}`, { token })
       .then((data) => { if (active) setResult({ id: problemId, items: Array.isArray(data?.items) ? data.items : [] }) })
       .catch(() => { if (active) setResult({ id: problemId, items: [] }) })
     return () => { active = false }
-  }, [problemId])
+  }, [problemId, token, round])
 
   const items = result.id === problemId ? result.items : []
   const start = () => {
@@ -97,13 +136,13 @@ export default function CommunitySolutions({ problemId }) {
             <span aria-hidden="true" className="text-xl transition-transform group-open:rotate-45">+</span>
           </summary>
           <ul className="border-t-2 border-dashed border-tp-rule px-5 pb-4 pt-4">
-            {items.map((item) => <SolutionItem key={item.id} item={item} />)}
+            {items.map((item) => <SolutionItem key={item.id} item={item} token={token} isEditor={isEditor} onChanged={() => setRound((n) => n + 1)} />)}
           </ul>
         </details>
       )}
       {items.length === 0 && <h2 id="soluciones-comunidad" className="sr-only">Soluciones de la comunidad</h2>}
       {mode === 'writing'
-        ? <ProposeForm problemId={problemId} token={auth?.token} onCancel={() => setMode('idle')} onSent={() => setMode('sent')} />
+        ? <ProposeForm problemId={problemId} token={token} onCancel={() => setMode('idle')} onSent={() => setMode('sent')} />
         : (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[14px] border-2 border-dashed border-tp-rule px-5 py-4">
             <p className="min-w-0 flex-1 text-[15px] leading-6 text-tp-ink-soft">

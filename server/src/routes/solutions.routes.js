@@ -2,12 +2,17 @@
 // «Proponer una solución» (SolutionProposal).
 //
 // GET  /api/solutions/problem/:problemId   public: approved solutions of a published problem, oldest first
+//                                          (the author also sees their own edit waiting in Revisión)
 // POST /api/solutions                      signed in: { problemId, body }; goes to Revisión
 // GET  /api/solutions/mine                 signed in: their own proposals, newest first (Mis envíos)
 // DELETE /api/solutions/:id                signed in: withdraw their own pending proposal
-// GET  /api/solutions/pending              editors and admins: what waits in Revisión
-// POST /api/solutions/:id/approve          editors and admins: { body?, message? }
-// POST /api/solutions/:id/reject           editors and admins: { reason, message? }
+// PUT  /api/solutions/:id                  editors and admins: { body }; changes a published solution at once
+// POST /api/solutions/:id/edit             the author only: { body }; their change goes to Revisión as an
+//                                          «Edición» (the published text stays until it is approved)
+// GET  /api/solutions/pending              editors and admins: new solutions and edits waiting in Revisión
+// POST /api/solutions/:id/approve          editors and admins: { body?, message?, version? }
+// POST /api/solutions/:id/reject           editors and admins: { reason, message?, version? }
+//                                          (for an edit, `version` is the edit's createdAt from /pending)
 //
 // Only an accepted solution counts for points (server/src/lib/levels.js).
 // ---------------------------------------------------------------------------
@@ -19,21 +24,36 @@ import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
 import { requireAuth, requirePermission } from '../middleware/auth.js'
+import { optionalAuth } from '../middleware/optionalAuth.js'
 import { hasErrors, solutionFindings } from '../lib/review/checks.js'
 import { ReviewError } from '../lib/review/service.js'
-import { approveSolution, listPendingSolutions, rejectSolution, solutionText } from '../lib/review/solutions.js'
+import {
+  SolutionEditError, approveSolution, editPublishedSolution, listPendingSolutions, proposeSolutionEdit, publishedText, rejectSolution, solutionText,
+} from '../lib/review/solutions.js'
 import { PERSON_FIELDS, personView } from './profiles.routes.js'
 
 const router = Router()
 const isId = (value) => typeof value === 'string' && mongoose.isObjectIdOrHexString(value)
 const GONE = 'Esa solución ya no está en revisión. Recarga la página.'
 
-router.get('/problem/:problemId', async (req, res) => {
+router.get('/problem/:problemId', optionalAuth, async (req, res) => {
   const { problemId } = req.params
   if (!isId(problemId) || !await Problem.exists({ _id: problemId, ...publishedOrLegacyProblemQuery() })) return res.status(404).json({ error: 'Ese problema no existe.' })
-  const rows = await SolutionProposal.find({ problem: problemId, status: 'approved' }).sort({ reviewedAt: 1 }).limit(50).populate('author', PERSON_FIELDS).lean()
+  const rows = await SolutionProposal.find({ problem: problemId, status: 'approved' }).sort({ reviewedAt: 1 }).limit(50)
+    .populate('author', PERSON_FIELDS).populate('editedBy', 'username').lean()
   res.json({
-    items: rows.map((row) => ({ id: String(row._id), body: row.reviewedBody ?? row.body, approvedAt: row.reviewedAt, author: row.author ? personView(row.author) : null })),
+    items: rows.map((row) => {
+      const own = req.userId && row.author && String(row.author._id) === String(req.userId)
+      return {
+        id: String(row._id),
+        body: publishedText(row),
+        approvedAt: row.reviewedAt,
+        author: row.author ? personView(row.author) : null,
+        edited: row.editedAt ? { at: row.editedAt, by: row.editedBy?.username ?? null } : null,
+        // Only the author sees their own edit waiting in Revisión.
+        ...(own ? { mine: true, pendingEdit: row.pendingEdit?.body ? { body: row.pendingEdit.body, createdAt: row.pendingEdit.createdAt } : null } : {}),
+      }
+    }),
   })
 })
 
@@ -70,6 +90,9 @@ router.get('/mine', async (req, res) => {
     createdAt: row.createdAt,
     reviewedAt: row.reviewedAt ?? null,
     body: row.body,
+    publishedBody: row.status === 'approved' ? publishedText(row) : null,
+    pendingEdit: row.pendingEdit?.body ? { body: row.pendingEdit.body, createdAt: row.pendingEdit.createdAt } : null,
+    editRejection: row.editRejection?.reason ? { reason: row.editRejection.reason, at: row.editRejection.at } : null,
     problem: row.problem ? { id: String(row.problem._id), label: row.problem.titulo || row.problem.codigo, href: `/entrenamiento/problemas/${row.problem._id}` } : null,
   })))
 })
@@ -81,6 +104,22 @@ router.delete('/:id', async (req, res) => {
   res.json({ id: req.params.id, status: 'withdrawn' })
 })
 
+async function edit(res, action) {
+  try {
+    res.json(await action())
+  } catch (error) {
+    if (!(error instanceof SolutionEditError)) throw error
+    res.status(error.status).json({ error: error.message, ...(error.findings.length ? { findings: error.findings } : {}) })
+  }
+}
+
+router.put('/:id', requirePermission('solutions:edit-any'), async (req, res) => {
+  const editor = await User.findById(req.userId).select('username role').lean()
+  return edit(res, () => editPublishedSolution({ id: req.params.id, editor, input: req.body?.body }))
+})
+
+router.post('/:id/edit', async (req, res) => edit(res, () => proposeSolutionEdit({ id: req.params.id, userId: req.userId, input: req.body?.body })))
+
 router.get('/pending', requirePermission('solutions:review'), async (req, res) => {
   res.json({ items: await listPendingSolutions() })
 })
@@ -89,13 +128,15 @@ async function decide(req, res, action) {
   if (!isId(req.params.id)) return res.status(404).json({ error: GONE })
   const reviewer = await User.findById(req.userId).select('username role').lean()
   try {
-    const result = await action({ ref: req.params.id, reviewer, input: req.body?.body, reason: req.body?.reason, message: req.body?.message, apply: true })
+    const version = typeof req.body?.version === 'string' ? req.body.version : undefined
+    const result = await action({ ref: req.params.id, reviewer, input: req.body?.body, reason: req.body?.reason, message: req.body?.message, version, apply: true })
     res.json({ id: req.params.id, changes: result.changes })
   } catch (error) {
     if (!(error instanceof ReviewError)) throw error
     if (/No pending solution/.test(error.message)) return res.status(404).json({ error: GONE })
     if (!reviewer || /does not have permission/.test(error.message)) return res.status(403).json({ error: 'No tienes permiso para hacer esto.' })
     if (/reason/.test(error.message)) return res.status(400).json({ error: 'Escribe el motivo (mínimo 5 caracteres). La persona lo leerá.' })
+    if (/^La edición cambió/.test(error.message)) return res.status(409).json({ error: error.message })
     if (/^The problem was deleted/.test(error.message)) return res.status(400).json({ error: 'La persona autora eliminó este problema; no hay nada que aprobar.' })
     if (error.findings.length) return res.status(400).json({ error: 'Corrige estos puntos antes de aprobar.', findings: error.findings })
     res.status(400).json({ error: error.message })

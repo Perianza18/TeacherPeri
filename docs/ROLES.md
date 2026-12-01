@@ -8,7 +8,7 @@ The server checks the role on every request; the website only hides buttons.
 | Role | Can do | Status |
 | --- | --- | --- |
 | **User** (everyone who signs up) | Read; comment; report comments; «Sugerir un cambio» and «Reportar» on problems and lessons; propose problems and exam folders; edit and delete their own proposals | Done |
-| **Editor** | + delete any comment, with a reason; handle every report (Moderación); approve or reject proposals and exam folders and close suggestions (Revisión); edit any problem or lesson | Done. «Panel del equipo» (`/panel`): Moderación and Revisión, plus «Editar problema» and «Editar lección» on each problem and lesson. See [FEATURES.md](FEATURES.md#accounts-and-roles) |
+| **Editor** | + delete any comment, with a reason; handle every report (Moderación); approve or reject proposals and exam folders and close suggestions (Revisión); edit any problem or lesson, and any published community solution | Done. «Panel del equipo» (`/panel`): Moderación and Revisión, plus «Editar problema» and «Editar lección» on each problem and lesson. See [FEATURES.md](FEATURES.md#accounts-and-roles) |
 | **Admin** | + restore deleted problems; name editors; get notified when an editor changes or reviews something | Done, except restoring: Usuarios (`/panel/usuarios`), Cambios de editores (`/panel/cambios`) and a notification for every editor change or review decision. Restoring deleted problems is still only `npm run review -- restore` ([SUBMISSIONS.md](SUBMISSIONS.md)) |
 
 Role badges: comments show «Editor» or «Admin» next to the username. Users get

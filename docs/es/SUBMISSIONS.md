@@ -135,6 +135,29 @@ que no hizo falta migración.
   avatar y su marco (`GET /api/solutions/problem/:id`). La «Solución» oficial
   no cambia. La persona ve sus propuestas en Mi Espacio › Mis envíos y puede
   retirar una en revisión (`DELETE /api/solutions/:id`).
+- **Editar una solución publicada (editores y admins):** «Editar» debajo de la
+  solución abre el mismo editor con vista previa, «Revertir a original»,
+  «Guardar» y «Cancelar» (`PUT /api/solutions/:id`, permiso
+  `solutions:edit-any`, revisado en el servidor). El cambio se publica al
+  momento, el crédito sigue siendo de la persona autora y la solución muestra
+  «Editado por @editor». La persona autora recibe un aviso en el sitio
+  (`solution-edited`); los demás admins reciben la entrada y el aviso de siempre
+  en «Cambios de editores».
+- **Editar una solución publicada (la persona autora):** «Editar mi solución»,
+  en la solución y en Mi Espacio › Mis envíos (`POST /api/solutions/:id/edit`,
+  solo la persona autora, revisado en el servidor). El texto público no cambia:
+  la edición espera en Revisión › «Soluciones propuestas» con la etiqueta
+  «Edición» y las diferencias palabra por palabra con lo publicado. Una edición
+  en revisión por solución: si vuelve a editar, la reemplaza. Se aprueba con la
+  misma acción que una solución nueva (`approve`, mismo id) y reemplaza el texto
+  publicado en su lugar: se conservan id, comentarios, puntos y crédito, y la
+  solución muestra «Editado». Rechazar pide un motivo y deja lo publicado como
+  estaba. La persona autora ve «En revisión» en la solución y «Edición en
+  revisión» / «Edición rechazada» en Mis envíos. Si un editor cambia la solución
+  mientras una edición espera, la edición se queda y se marca «Conflicto» en
+  Revisión. Los datos nuevos son opcionales (`pendingEdit`, `editedBy`,
+  `editedAt`, `editRejection` en `SolutionProposal`); las soluciones de antes no
+  necesitan migración.
 - **Puntos** (`server/src/lib/levels.js`): solo cuenta lo que el equipo aceptó,
   así nadie sube marcando «Resuelto» o comentando: problema aceptado +30,
   solución aceptada +25 (solo la primera por problema), sugerencia aplicada +10
