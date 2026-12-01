@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { describe, it, expect } from 'vitest'
 import request from 'supertest'
 import app from '../app.js'
@@ -7,6 +10,7 @@ import Notification from '../models/Notification.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import UserBadge from '../models/UserBadge.js'
+import { formatResult, parseReviewArgs, runReviewCommand } from '../scripts/review-submissions.js'
 import { account, as, content } from './profile-helpers.js'
 
 const BODY = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden. $3+1=4$.'
@@ -111,6 +115,30 @@ describe('Proponer una solución', () => {
     expect((await reject(sent.body.id, admin.token, { reason, message })).status).toBe(200)
     const notice = await Notification.findOne({ user: beto.user._id, type: 'solution-rejected' }).lean()
     expect(notice.message).toContain(`${reason}\n${message}`)
+  })
+
+  it('el script de revisión lista, prueba sin escribir y aprueba con el texto revisado', async () => {
+    const { problem, ana } = await setup()
+    await account('admin', 'admin')
+    const original = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden. $\\frac12+1$ jaja.'
+    const fixed = original.replace('\\frac12', '\\frac{1}{2}')
+    const { body: { id } } = await propose(ana.token, { problemId: String(problem._id), body: original })
+    const file = path.join(mkdtempSync(path.join(tmpdir(), 'tp-review-')), 'fixed.txt')
+    writeFileSync(file, fixed)
+    const run = (argv) => runReviewCommand(parseReviewArgs(argv))
+
+    const listed = await run(['solutions'])
+    expect(listed).toHaveLength(1)
+    expect(formatResult('solutions', listed)).toContain(`[${id}] solution by ana`)
+
+    const dry = await run(['approve-solution', id, '--as', 'admin', '--body-file', file])
+    expect(dry.mode).toBe('dry-run')
+    expect(dry.changes.join(' ')).toContain('reviewed text')
+    expect((await SolutionProposal.findById(id).lean()).status).toBe('pending')
+
+    expect((await run(['approve-solution', id, '--as', 'admin', '--body-file', file, '--apply'])).mode).toBe('applied')
+    expect(await SolutionProposal.findById(id).lean()).toMatchObject({ status: 'approved', body: original, reviewedBody: fixed })
+    await expect(run(['approve-solution', id, '--as', 'admin'])).rejects.toThrow(/No pending solution/)
   })
 })
 

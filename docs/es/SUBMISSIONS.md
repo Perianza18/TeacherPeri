@@ -269,7 +269,14 @@ npm run review -- reject U-00001 --as <editor o admin> --reason "Lo que debe cor
 npm run review -- folders | approve-folder <id|ruta> | reject-folder <id|ruta> --reason "…" | rename-folder <id|ruta> --name "…"
 npm run review -- flags | resolve-flag <id> [--note "…"] | dismiss-flag <id> [--note "…"]
 npm run review -- deleted | restore U-00001
+npm run review -- solutions                              # soluciones y ediciones de autores pendientes, texto completo, con revisiones
+npm run review -- approve-solution <id> --as <editor o admin> [--body-file editado.txt] [--message "…"]
+npm run review -- reject-solution <id> --as <editor o admin> --reason "…" [--message "…"]
 ```
+
+`approve-solution --body-file` publica un texto revisado (por ejemplo, un arreglo
+de LaTeX) y conserva guardado el que se envió, como «Revertir a original» en
+Revisión. La simulación avisa cuando el texto es distinto del enviado.
 
 Los comandos que cambian algo son simulaciones por defecto (o con `--dry-run`) e
 imprimen lo que cambiaría. `--apply` escribe y necesita

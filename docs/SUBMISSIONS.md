@@ -270,7 +270,14 @@ npm run review -- reject U-00001 --as <editor or admin> --reason "Lo que debe co
 npm run review -- folders | approve-folder <id|path> | reject-folder <id|path> --reason "…" | rename-folder <id|path> --name "…"
 npm run review -- flags | resolve-flag <id> [--note "…"] | dismiss-flag <id> [--note "…"]
 npm run review -- deleted | restore U-00001
+npm run review -- solutions                              # pending solutions and authors' edits, full text, with checks
+npm run review -- approve-solution <id> --as <editor or admin> [--body-file edited.txt] [--message "…"]
+npm run review -- reject-solution <id> --as <editor or admin> --reason "…" [--message "…"]
 ```
+
+`approve-solution --body-file` publishes a reviewed text (for example a LaTeX
+fix) and keeps the submitted one stored, like «Revertir a original» in Revisión.
+The dry run says when the text differs from the submitted one.
 
 Changing commands are a dry run by default (or with `--dry-run`) and print what
 would change. `--apply` writes and needs `REVIEW_DATABASE_CONFIRM` equal to the
