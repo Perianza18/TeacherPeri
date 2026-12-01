@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import MathText from '../math/MathText'
 import AutorChip from '../profile/AutorChip'
 import SolutionEditor from './SolutionEditor'
+import ConfirmSubmit from '../ConfirmSubmit'
 import { apiFetch } from '../../lib/api'
 import { POINTS } from '../../lib/frames'
 import { isAtLeast } from '../../lib/roles'
@@ -18,45 +19,60 @@ const MAX = 20000
 function ProposeForm({ problemId, token, onSent, onCancel }) {
   const id = useId()
   const [body, setBody] = useState('')
-  const [state, setState] = useState({ sending: false, error: null })
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState(null)
+  const submitRef = useRef(null)
 
-  const submit = async (event) => {
+  // «Enviar solución» only opens the confirmation step; «Confirmar envío» sends.
+  const submit = (event) => {
     event.preventDefault()
-    setState({ sending: true, error: null })
+    setError(null)
+    setConfirming(true)
+  }
+
+  const send = async () => {
+    setError(null)
     try {
       await apiFetch('/api/solutions', { method: 'POST', token, body: { problemId, body } })
       onSent()
-    } catch (error) {
-      setState({ sending: false, error: error.message })
+    } catch (err) {
+      setError(err.message)
+      throw err
     }
   }
 
   return (
     <form onSubmit={submit} className="tp-card-quiet flex flex-col gap-3 bg-tp-surface p-4 sm:p-5">
-      <label htmlFor={`${id}-body`} className="font-bold text-tp-ink">Tu solución</label>
-      <p id={`${id}-help`} className="-mt-2 text-sm leading-6 text-tp-ink-muted">Explica cada paso, no solo la respuesta. Escribe fórmulas entre signos de dólar: <code>$x^2+1$</code>. La revisaremos y, si la aceptamos, se publicará con tu nombre.</p>
-      <textarea
-        id={`${id}-body`}
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        rows={7}
-        maxLength={MAX}
-        required
-        aria-describedby={`${id}-help`}
-        placeholder="Por ejemplo: Como hay 3 colores y 4 calcetines, por el principio de casillas dos son del mismo color…"
-        className="tp-input font-reading leading-7"
-      />
-      {body.trim() && (
-        <div className="rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
-          <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Vista previa</p>
-          <MathText text={body} className="tp-reading-text mt-2 whitespace-pre-wrap leading-8" />
-        </div>
-      )}
-      {state.error && <p role="alert" className="text-sm font-semibold text-red-700">{state.error}</p>}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={state.sending || body.trim().length < MIN} className="tp-button bg-tp-ink px-4 font-bold text-white disabled:opacity-60">{state.sending ? 'Enviando…' : 'Enviar solución'}</button>
-        <button type="button" onClick={onCancel} className="min-h-11 px-1 font-semibold text-tp-ink-muted underline underline-offset-2">Cancelar</button>
-      </div>
+      <fieldset disabled={confirming} className="tp-locked flex min-w-0 flex-col gap-3">
+        <label htmlFor={`${id}-body`} className="font-bold text-tp-ink">Tu solución</label>
+        <p id={`${id}-help`} className="-mt-2 text-sm leading-6 text-tp-ink-muted">Explica cada paso, no solo la respuesta. Escribe fórmulas entre signos de dólar: <code>$x^2+1$</code>. La revisaremos y, si la aceptamos, se publicará con tu nombre.</p>
+        <textarea
+          id={`${id}-body`}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          rows={7}
+          maxLength={MAX}
+          required
+          aria-describedby={`${id}-help`}
+          placeholder="Por ejemplo: Como hay 3 colores y 4 calcetines, por el principio de casillas dos son del mismo color…"
+          className="tp-input font-reading leading-7"
+        />
+        {body.trim() && (
+          <div className="rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Vista previa</p>
+            <MathText text={body} className="tp-reading-text mt-2 whitespace-pre-wrap leading-8" />
+          </div>
+        )}
+      </fieldset>
+      {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
+      {confirming
+        ? <ConfirmSubmit onConfirm={send} onCancel={() => setConfirming(false)} returnFocusRef={submitRef} />
+        : (
+          <div className="flex flex-wrap items-center gap-3">
+            <button ref={submitRef} type="submit" disabled={body.trim().length < MIN} className="tp-button bg-tp-ink px-4 font-bold text-white disabled:opacity-60">Enviar solución</button>
+            <button type="button" onClick={onCancel} className="min-h-11 px-1 font-semibold text-tp-ink-muted underline underline-offset-2">Cancelar</button>
+          </div>
+        )}
     </form>
   )
 }
@@ -139,6 +155,7 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
             : 'Tu cambio se publica al momento.'}
           onSave={save}
           onCancel={() => setEditing(false)}
+          confirm={ownEdit}
         />
       )}
     </li>

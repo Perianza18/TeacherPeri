@@ -232,6 +232,12 @@ textarea {
   border-radius: 14px;
 }
 
+/* Form fields locked while «¿Confirmas el envío?» is open (ConfirmSubmit). */
+.tp-locked:disabled .tp-input {
+  background: var(--tp-paper);
+  cursor: not-allowed;
+}
+
 .tp-button {
   display: inline-flex;
   align-items: center;
