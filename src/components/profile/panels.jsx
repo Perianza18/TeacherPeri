@@ -183,6 +183,7 @@ function SolutionRow({ item: loaded, token }) {
           help={`Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`}
           onSave={save}
           onCancel={() => setEditing(false)}
+          confirm
         />
       )}
     </li>

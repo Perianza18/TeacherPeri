@@ -81,6 +81,7 @@ Una Ruta es un recorrido ordenado por material que ya existe. En
 | Proponer un problema (enunciado, áreas, etiquetas, carpeta y número de examen opcionales) | Hecho | `/entrenamiento/problemas/proponer`. Se publica solo cuando un admin lo aprueba. Ver [SUBMISSIONS.md](SUBMISSIONS.md) |
 | Proponer una carpeta de examen | Hecho | Solo su autor la ve hasta que un admin la aprueba |
 | «Mis envíos»: ver, editar y borrar tus propuestas | Hecho | `/mis-envios`, en el menú del avatar |
+| Paso de confirmación antes de enviar a Revisión | Hecho | Proponer un problema, editar un problema propio, proponer una solución de la comunidad y editar tu solución publicada: el botón de envío abre «¿Confirmas el envío?» debajo del formulario, los campos se bloquean y solo «Confirmar envío» envía (una vez). «Seguir editando» o Escape regresan. Ver [SUBMISSIONS.md](SUBMISSIONS.md#confirmar-antes-de-enviar) |
 | Crédito en los problemas aprobados («Propuesto por @usuario») | Hecho | |
 | «Sugerir un cambio» y «Reportar» en problemas y lecciones | Hecho | «Sugerir un cambio» es una corrección de contenido (respuesta equivocada, errata, caso faltante): un mensaje de 10 a 1000 caracteres que va a Revisión. «Reportar» es para contenido inapropiado (los mismos motivos que al reportar un comentario) y va a Moderación. Solo con sesión; uno abierto de cada tipo por persona y página. Lo que se envió antes como «Reportar un error» aparece en Revisión como sugerencia, sin migración |
 | Notificaciones en el sitio (propuesta aprobada o rechazada) | Hecho | En el menú del avatar |

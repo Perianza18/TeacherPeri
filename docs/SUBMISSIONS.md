@@ -5,6 +5,24 @@ English · **[Español](es/SUBMISSIONS.md)**
 Signed-in users (role `user` and up, see [ROLES.md](ROLES.md)) can propose
 problems, propose exam folders and report errors. An editor or admin reviews proposed problems before publication.
 
+## Confirming before sending
+
+Every form that sends content to Revisión asks once more before sending:
+proposing a problem, editing your own problem («Mis envíos»), proposing a
+community solution, and an author editing their own published solution. The
+form's submit button keeps its label and its checks; when they pass, a step
+appears under the form: «¿Confirmas el envío? Lo revisará el equipo antes de
+publicarse.», with «Confirmar envío» and «Seguir editando».
+
+- While the step is open the fields are locked, so what is confirmed is what
+  is sent. «Seguir editando» or Escape unlocks them and returns focus to the
+  submit button.
+- Only «Confirmar envío» sends. It shows «Enviando…» and cannot send twice. If
+  the request fails, the usual error shows and the step stays to try again.
+- One shared component, `src/components/ConfirmSubmit.jsx`. Editors' instant
+  changes (Panel › Edición, or an editor editing their own solution) publish
+  at once and do not ask.
+
 ## Problems
 
 - **Propose:** `/entrenamiento/problemas/proponer`. The statement (KaTeX with
