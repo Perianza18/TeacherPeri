@@ -133,6 +133,7 @@ A Ruta is an ordered path through existing material. See
 | «Cómic refinado» design system | Done | Colors, fonts and shared styles in `src/index.css`. Rules in [DESIGN.md](DESIGN.md) |
 | Works on phones (375 px and up) | Done | |
 | Hosting: Vercel (website), Render (API), MongoDB Atlas (database) | Done | See [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Open tabs recover after a deploy | Done | A page opened before a deploy asks for files from the old build, which no longer exist. The site reloads once to get the new build instead of showing a blank page (`src/lib/staleBuild.js`). A second failure within 10 seconds shows the error instead of reloading again |
 | Own domain | Planned | **Today:** teacherperi.vercel.app |
 
 Problem credits use the full competition name and, only when known, the original proposer; TeacherPeri originals show their concise source. Exercise lists omit internal codes, and theory cards and pages omit difficulty.
