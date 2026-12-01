@@ -5,7 +5,9 @@
 //                                          (the author also sees their own edit waiting in Revisión)
 // POST /api/solutions                      signed in: { problemId, body }; goes to Revisión
 // GET  /api/solutions/mine                 signed in: their own proposals, newest first (Mis envíos)
-// DELETE /api/solutions/:id                signed in: withdraw their own pending proposal
+// DELETE /api/solutions/:id                signed in: withdraw their own pending proposal, or delete a
+//                                          published one: their own, or anyone's as an editor or admin
+//                                          ({ reason } required then; the author is told)
 // PUT  /api/solutions/:id                  editors and admins: { body }; changes a published solution at once
 // POST /api/solutions/:id/edit             the author only: { body }; their change goes to Revisión as an
 //                                          «Edición» (the published text stays until it is approved)
@@ -28,7 +30,7 @@ import { optionalAuth } from '../middleware/optionalAuth.js'
 import { hasErrors, solutionFindings } from '../lib/review/checks.js'
 import { ReviewError } from '../lib/review/service.js'
 import {
-  SolutionEditError, approveSolution, editPublishedSolution, listPendingSolutions, proposeSolutionEdit, publishedText, rejectSolution, solutionText,
+  SolutionEditError, approveSolution, deletePublishedSolution, editPublishedSolution, listPendingSolutions, proposeSolutionEdit, publishedText, rejectSolution, solutionText,
 } from '../lib/review/solutions.js'
 import { PERSON_FIELDS, personView } from './profiles.routes.js'
 
@@ -40,7 +42,7 @@ router.get('/problem/:problemId', optionalAuth, async (req, res) => {
   const { problemId } = req.params
   if (!isId(problemId) || !await Problem.exists({ _id: problemId, ...publishedOrLegacyProblemQuery() })) return res.status(404).json({ error: 'Ese problema no existe.' })
   const rows = await SolutionProposal.find({ problem: problemId, status: 'approved' }).sort({ reviewedAt: 1 }).limit(50)
-    .populate('author', PERSON_FIELDS).populate('editedBy', 'username').lean()
+    .populate('author', PERSON_FIELDS).lean()
   res.json({
     items: rows.map((row) => {
       const own = req.userId && row.author && String(row.author._id) === String(req.userId)
@@ -49,7 +51,7 @@ router.get('/problem/:problemId', optionalAuth, async (req, res) => {
         body: publishedText(row),
         approvedAt: row.reviewedAt,
         author: row.author ? personView(row.author) : null,
-        edited: row.editedAt ? { at: row.editedAt, by: row.editedBy?.username ?? null } : null,
+        edited: row.editedAt ? { at: row.editedAt } : null,
         // Only the author sees their own edit waiting in Revisión.
         ...(own ? { mine: true, pendingEdit: row.pendingEdit?.body ? { body: row.pendingEdit.body, createdAt: row.pendingEdit.createdAt } : null } : {}),
       }
@@ -82,11 +84,11 @@ router.post('/', requirePermission('solutions:propose'), async (req, res) => {
 })
 
 router.get('/mine', async (req, res) => {
-  const rows = await SolutionProposal.find({ author: req.userId, status: { $ne: 'withdrawn' } }).sort({ createdAt: -1 }).limit(200).populate('problem', 'codigo titulo').lean()
+  const rows = await SolutionProposal.find({ author: req.userId, status: { $ne: 'withdrawn' }, $or: [{ status: { $ne: 'deleted' } }, { deletedBy: { $ne: req.userId } }] }).sort({ createdAt: -1 }).limit(200).populate('problem', 'codigo titulo').lean()
   res.json(rows.map((row) => ({
     id: String(row._id),
     status: row.status,
-    reason: row.reason ?? null,
+    reason: (row.status === 'deleted' ? row.deleteReason : row.reason) ?? null,
     createdAt: row.createdAt,
     reviewedAt: row.reviewedAt ?? null,
     body: row.body,
@@ -100,8 +102,10 @@ router.get('/mine', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   if (!isId(req.params.id)) return res.status(404).json({ error: GONE })
   const result = await SolutionProposal.updateOne({ _id: req.params.id, author: req.userId, status: 'pending' }, { $set: { status: 'withdrawn' } })
-  if (!result.modifiedCount) return res.status(404).json({ error: GONE })
-  res.json({ id: req.params.id, status: 'withdrawn' })
+  if (result.modifiedCount) return res.json({ id: req.params.id, status: 'withdrawn' })
+  if (!await SolutionProposal.exists({ _id: req.params.id, status: 'approved' })) return res.status(404).json({ error: GONE })
+  const actor = await User.findById(req.userId).select('username role').lean()
+  return edit(res, () => deletePublishedSolution({ id: req.params.id, actor, reason: req.body?.reason }))
 })
 
 async function edit(res, action) {

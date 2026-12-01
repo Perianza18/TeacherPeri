@@ -50,6 +50,7 @@ export const STATUS_PILLS = {
   rejected: { label: 'Rechazada', className: 'bg-tp-coral' },
   applied: { label: 'Aplicada', className: 'bg-tp-mint' },
   dismissed: { label: 'Descartada', className: 'bg-tp-coral' },
+  deleted: { label: 'Eliminada', className: 'bg-tp-coral' },
 }
 
 export const BADGE_COLORS = { mint: 'bg-tp-mint', sky: 'bg-tp-sky', yellow: 'bg-tp-yellow', coral: 'bg-tp-coral', violet: 'bg-tp-violet-soft' }

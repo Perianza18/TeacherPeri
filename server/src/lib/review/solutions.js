@@ -15,6 +15,9 @@
 //   approve/reject actions (same id as the published solution). Approving
 //   overwrites the published text in place; the id, comments, points and
 //   credit stay. Rejecting leaves the published text as it was.
+// Deleting a published solution (deletePublishedSolution): its author, or an
+// editor or admin with a reason the author is told. It leaves the page and
+// stops counting for points.
 // ---------------------------------------------------------------------------
 
 import mongoose from 'mongoose'
@@ -23,6 +26,7 @@ import SolutionProposal, { SOLUTION_PROPOSAL_MIN, SOLUTION_REASON_MAX } from '..
 import User from '../../models/User.js'
 import { recordReview } from '../activity.js'
 import { recordRevision } from '../contentEdits.js'
+import { can } from '../permissions.js'
 import { ReviewError, assertReviewer, decision, messageForAuthor, notifyAuthor, refreshPoints } from './service.js'
 import { hasErrors, SOLUTION_MAX, solutionFindings } from './checks.js'
 
@@ -275,4 +279,35 @@ export async function proposeSolutionEdit({ id, userId, input }) {
   const pendingEdit = { body, baseBody: publishedText(proposal), createdAt: new Date(), conflict: false }
   await SolutionProposal.updateOne({ _id: proposal._id, status: 'approved' }, { $set: { pendingEdit }, $unset: { editRejection: 1 } }, { runValidators: true })
   return { id: String(proposal._id), editStatus: 'pending', createdAt: pendingEdit.createdAt, replaced: Boolean(proposal.pendingEdit?.body) }
+}
+
+// --- deleting a published solution ---------------------------------------------
+
+export const deletePublishedSolution = (options) => decision({ ...options, apply: true }, deletePublished)
+
+async function deletePublished({ id, actor, reason }) {
+  const proposal = await publishedSolution(id)
+  const own = String(proposal.author) === String(actor._id)
+  if (!own && !can(actor, 'solutions:delete-any')) throw new SolutionEditError('No tienes permiso para hacer esto.', 403)
+  const text = typeof reason === 'string' ? reason.trim() : ''
+  if (!own && text.length < 5) throw new SolutionEditError('Escribe el motivo (mínimo 5 caracteres). La persona autora lo leerá.')
+  if (text.length > SOLUTION_REASON_MAX) throw new SolutionEditError(`El motivo no puede pasar de ${SOLUTION_REASON_MAX} caracteres.`)
+  const result = await SolutionProposal.updateOne({ _id: proposal._id, status: 'approved' }, {
+    $set: { status: 'deleted', deletedBy: actor._id, deletedAt: new Date(), ...(text ? { deleteReason: text } : {}) },
+    $unset: { pendingEdit: 1 },
+  }, { runValidators: true })
+  if (!result.matchedCount) throw new SolutionEditError('Esa solución ya no está publicada. Recarga la página.', 404)
+  await refreshPoints(proposal.author)
+  if (!own) {
+    const problem = await Problem.findById(proposal.problem).select('codigo titulo').lean()
+    const author = await User.findById(proposal.author).select('username').lean()
+    const label = problemLabel(problem)
+    await notifyAuthor(proposal.author, 'solution-deleted', proposal.problem,
+      `El equipo de TeacherPeri eliminó tu solución de ${label}: ${text}`, { link: problem ? problemLink(problem) : null })
+    await recordReview({
+      targetType: 'problem', target: proposal.problem, targetLabel: label, reviewer: actor, action: 'deleted',
+      summary: `la solución publicada de @${author?.username ?? 'cuenta eliminada'} para ${label}.`, note: text,
+    })
+  }
+  return { id: String(proposal._id), status: 'deleted' }
 }

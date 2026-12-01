@@ -140,7 +140,7 @@ que no hizo falta migración.
   «Guardar» y «Cancelar» (`PUT /api/solutions/:id`, permiso
   `solutions:edit-any`, revisado en el servidor). El cambio se publica al
   momento, el crédito sigue siendo de la persona autora y la solución muestra
-  «Editado por @editor». La persona autora recibe un aviso en el sitio
+  «Editado el <fecha>». La persona autora recibe un aviso en el sitio
   (`solution-edited`); los demás admins reciben la entrada y el aviso de siempre
   en «Cambios de editores».
 - **Editar una solución publicada (la persona autora):** «Editar mi solución»,
@@ -151,13 +151,23 @@ que no hizo falta migración.
   en revisión por solución: si vuelve a editar, la reemplaza. Se aprueba con la
   misma acción que una solución nueva (`approve`, mismo id) y reemplaza el texto
   publicado en su lugar: se conservan id, comentarios, puntos y crédito, y la
-  solución muestra «Editado». Rechazar pide un motivo y deja lo publicado como
+  solución muestra «Editado el <fecha>» (la misma marca para ambos tipos de edición; el nombre del editor queda en «Cambios de editores»). Rechazar pide un motivo y deja lo publicado como
   estaba. La persona autora ve «En revisión» en la solución y «Edición en
   revisión» / «Edición rechazada» en Mis envíos. Si un editor cambia la solución
   mientras una edición espera, la edición se queda y se marca «Conflicto» en
   Revisión. Los datos nuevos son opcionales (`pendingEdit`, `editedBy`,
   `editedAt`, `editRejection` en `SolutionProposal`); las soluciones de antes no
   necesitan migración.
+- **Eliminar una solución publicada:** «Eliminar» debajo de la solución
+  (`DELETE /api/solutions/:id`). La persona autora puede eliminar la suya tras
+  confirmar. Editores y admins pueden eliminar cualquiera (permiso
+  `solutions:delete-any`, revisado en el servidor) y deben escribir un motivo:
+  la persona autora lo recibe en un aviso del sitio (`solution-deleted`) y lo ve
+  en Mis envíos («Eliminada»); la decisión queda en «Cambios de editores» y los
+  admins reciben aviso cuando la toma un editor. La solución eliminada sale de la
+  página, se va con ella cualquier edición en revisión y deja de contar para
+  puntos y rankings. Se conserva en la base de datos con `status: 'deleted'`,
+  `deletedBy`, `deletedAt` y `deleteReason`.
 - **Puntos** (`server/src/lib/levels.js`): solo cuenta lo que el equipo aceptó,
   así nadie sube marcando «Resuelto» o comentando: problema aceptado +30,
   solución aceptada +25 (solo la primera por problema), sugerencia aplicada +10

@@ -41,7 +41,8 @@ describe('Editores editan soluciones publicadas', () => {
     const saved = await editInPlace(id, editor.token, EDIT)
     expect(saved.status).toBe(200)
     const item = await published(problemId)
-    expect(item).toMatchObject({ id, body: EDIT, author: { username: 'ana' }, edited: { by: 'edith' } })
+    expect(item).toMatchObject({ id, body: EDIT, author: { username: 'ana' }, edited: { at: expect.any(String) } })
+    expect(item.edited).not.toHaveProperty('by')
     expect(item).not.toHaveProperty('pendingEdit')
     expect(await SolutionProposal.findById(id).lean()).toMatchObject({ body: BODY, reviewedBody: EDIT, status: 'approved' })
 
@@ -90,7 +91,7 @@ describe('La autora edita su propia solución', () => {
     expect((await approve({ version: queue[0].version })).status).toBe(200)
 
     const item = await published(problemId, ana.token)
-    expect(item).toMatchObject({ id, body: EDIT2, author: { username: 'ana' }, edited: { by: null }, pendingEdit: null })
+    expect(item).toMatchObject({ id, body: EDIT2, author: { username: 'ana' }, edited: { at: expect.any(String) }, pendingEdit: null })
     expect(await SolutionProposal.countDocuments()).toBe(1)
     expect(await pending(editor.token)).toEqual([])
     expect(await Notification.exists({ user: ana.user._id, type: 'solution-approved', message: /cambios/ })).toBeTruthy()
@@ -129,5 +130,41 @@ describe('La autora edita su propia solución', () => {
     await SolutionProposal.collection.updateOne({ _id: (await SolutionProposal.findById(id))._id }, { $unset: { reviewedBody: 1 } })
     expect(await published(problemId)).toMatchObject({ body: BODY, edited: null })
     expect((await proposeEdit(id, ana.token, EDIT)).status).toBe(200)
+  })
+})
+
+describe('Eliminar una solución publicada', () => {
+  const remove = (id, token, body = {}) => request(app).delete(`/api/solutions/${id}`).set(as(token)).send(body)
+
+  it('un editor la elimina con motivo: sale de la página, avisa a la autora y a los admins, y le quita los puntos', async () => {
+    const { problemId, id, ana, beto, editor, admin } = await setup()
+    expect((await request(app).delete(`/api/solutions/${id}`)).status).toBe(401)
+    expect((await remove(id, beto.token, { reason: 'No me gusta esta solución.' })).status).toBe(403)
+    expect((await remove(id, editor.token)).status).toBe(400)
+    expect((await remove(id, editor.token, { reason: 'no' })).status).toBe(400)
+    expect((await remove(id, editor.token, { reason: 'La solución usa un paso falso.' })).status).toBe(200)
+
+    expect(await published(problemId)).toBeUndefined()
+    expect(await SolutionProposal.findById(id).lean()).toMatchObject({ status: 'deleted', deleteReason: 'La solución usa un paso falso.' })
+    const notice = await Notification.findOne({ user: ana.user._id, type: 'solution-deleted' }).lean()
+    expect(notice.message).toContain('La solución usa un paso falso.')
+    expect(await ContentRevision.exists({ kind: 'review', action: 'deleted' })).toBeTruthy()
+    expect(await Notification.exists({ user: admin.user._id, type: 'editor-reviewed' })).toBeTruthy()
+    expect((await User.findById(ana.user._id).lean()).points ?? 0).toBe(0)
+    const mine = (await request(app).get('/api/solutions/mine').set(as(ana.token))).body
+    expect(mine[0]).toMatchObject({ status: 'deleted', reason: 'La solución usa un paso falso.' })
+    // Already gone.
+    expect((await remove(id, editor.token, { reason: 'Otra vez el mismo motivo.' })).status).toBe(404)
+  })
+
+  it('la autora elimina la suya sin motivo; su edición pendiente se va con ella', async () => {
+    const { problemId, id, ana, editor } = await setup()
+    await proposeEdit(id, ana.token, EDIT)
+    expect((await remove(id, ana.token)).status).toBe(200)
+    expect(await published(problemId)).toBeUndefined()
+    expect(await pending(editor.token)).toEqual([])
+    expect(await Notification.exists({ type: 'solution-deleted' })).toBeFalsy()
+    expect((await request(app).get('/api/solutions/mine').set(as(ana.token))).body).toEqual([])
+    expect((await User.findById(ana.user._id).lean()).points ?? 0).toBe(0)
   })
 })
