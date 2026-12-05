@@ -58,6 +58,9 @@ router.put('/:id/ranking', async (req, res) => {
 let roleChanges = Promise.resolve()
 
 async function changeRole({ id, actorId, role }) {
+  const actorFilter = { _id: actorId, role: { $in: ADMIN_ROLES } }
+  const forbidden = { status: 403, error: 'No tienes permiso para hacer esto.' }
+  if (!await User.exists(actorFilter)) return forbidden
   const user = await User.findById(id).select(FIELDS).lean()
   if (!user) return { status: 404, error: 'Esa cuenta no existe.' }
   const before = roleOf(user)
@@ -69,8 +72,8 @@ async function changeRole({ id, actorId, role }) {
     if (String(user._id) === actorId) return { status: 403, error: 'No puedes quitarte tu propio rol de Admin.' }
   }
 
-  const actor = await User.updateOne({ _id: actorId, role: { $in: ADMIN_ROLES } }, { $inc: { __v: 1 } })
-  if (!actor.matchedCount) return { status: 403, error: 'No tienes permiso para hacer esto.' }
+  const actor = await User.updateOne(actorFilter, { $inc: { __v: 1 } })
+  if (!actor.matchedCount) return forbidden
   const saved = await User.findOneAndUpdate(
     { _id: user._id, role: user.role ?? null },
     { $set: { role } },
