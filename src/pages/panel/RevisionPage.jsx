@@ -338,6 +338,7 @@ function SolutionDiff({ before, after }) {
 // place. Rejecting needs a reason they will read.
 function SolutionReviewFields({ item, token, onDone }) {
   const [body, setBody] = useState(item.body)
+  const [removed, setRemoved] = useState([])
   const [state, setState] = useState({ busy: false, error: '', findings: [] })
   const update = (value) => {
     setBody(value)
@@ -348,7 +349,7 @@ function SolutionReviewFields({ item, token, onDone }) {
     try {
       const version = item.kind === 'edit' ? item.version : undefined
       await apiFetch(`/api/solutions/${item.id}/${action}`, { method: 'POST', token,
-        body: action === 'approve' ? { body, message, version } : { reason, message, version } })
+        body: action === 'approve' ? { body, message, version, ...(removed.length ? { removeImages: removed } : {}) } : { reason, message, version } })
       onDone()
     } catch (error) {
       setState({ busy: false, error: error.message, findings: error.data?.findings || [] })
@@ -357,7 +358,8 @@ function SolutionReviewFields({ item, token, onDone }) {
   return (
     <fieldset disabled={state.busy} className="flex min-w-0 flex-col gap-5 border-t-2 border-dashed border-tp-rule pt-5">
       <ProposalTextField solution label="Solución" value={body} onChange={update} />
-      <RevertButton disabled={body === item.body} onClick={() => update(item.body)} />
+      <ReviewImages images={item.images?.filter((image) => !removed.includes(image.image))} onRemove={(id) => setRemoved((current) => [...current, id])} />
+      <RevertButton disabled={body === item.body && removed.length === 0} onClick={() => { update(item.body); setRemoved([]) }} />
       <ReviewActions onAction={act}>
         <ReviewErrorNotice error={state.error} />
         {state.findings.length > 0 && <Findings findings={state.findings} />}
@@ -396,15 +398,17 @@ function SolutionCard({ item, token, onDone }) {
             <SolutionDiff before={item.current} after={item.body} />
             <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Versión publicada</p>
             <MathText text={item.current} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
+            <ReviewImages images={item.currentImages} />
           </div>
         </details>
       )}
       {!open && <>
         <MathText text={item.body} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
+        <ReviewImages images={item.images} />
         <Findings findings={item.findings} />
       </>}
       <ReviewToggle open={open} onClick={() => setOpen((value) => !value)} />
-      {open && <SolutionReviewFields item={item} token={token} onDone={onDone} />}
+      {open && <SolutionReviewFields key={item.version} item={item} token={token} onDone={onDone} />}
     </article>
   )
 }

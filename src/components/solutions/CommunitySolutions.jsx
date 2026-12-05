@@ -2,23 +2,24 @@ import { useEffect, useId, useRef, useState } from 'react'
 import MathText from '../math/MathText'
 import AutorChip from '../profile/AutorChip'
 import SolutionEditor from './SolutionEditor'
+import SolutionFields from './SolutionFields'
+import ProblemImages from '../images/ProblemImages'
 import ConfirmSubmit from '../ConfirmSubmit'
 import { apiFetch } from '../../lib/api'
 import { POINTS } from '../../lib/frames'
-import { isAtLeast } from '../../lib/roles'
 import { longDate } from '../../lib/profile'
 import { useAuth } from '../../context/useAuth'
 
 const ACTION = 'inline-flex min-h-11 items-center px-1 text-sm font-semibold text-tp-ink-muted hover:text-tp-ink hover:underline'
 
 const MIN = 20
-const MAX = 20000
 
 // «Proponer una solución»: the text with a live preview of its formulas. It
 // goes to Revisión; nothing is public until the team accepts it.
 function ProposeForm({ problemId, token, onSent, onCancel }) {
-  const id = useId()
   const [body, setBody] = useState('')
+  const [images, setImages] = useState([])
+  const [uploading, setUploading] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState(null)
   const submitRef = useRef(null)
@@ -26,6 +27,7 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
   // «Enviar solución» only opens the confirmation step; «Confirmar envío» sends.
   const submit = (event) => {
     event.preventDefault()
+    if (uploading || body.trim().length < MIN) return
     setError(null)
     setConfirming(true)
   }
@@ -33,7 +35,7 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
   const send = async () => {
     setError(null)
     try {
-      await apiFetch('/api/solutions', { method: 'POST', token, body: { problemId, body } })
+      await apiFetch('/api/solutions', { method: 'POST', token, body: { problemId, body, images } })
       onSent()
     } catch (err) {
       setError(err.message)
@@ -42,35 +44,17 @@ function ProposeForm({ problemId, token, onSent, onCancel }) {
   }
 
   return (
-    <form onSubmit={submit} className="tp-card-quiet flex flex-col gap-3 bg-tp-surface p-4 sm:p-5">
-      <fieldset disabled={confirming} className="tp-locked flex min-w-0 flex-col gap-3">
-        <label htmlFor={`${id}-body`} className="font-bold text-tp-ink">Tu solución</label>
-        <p id={`${id}-help`} className="-mt-2 text-sm leading-6 text-tp-ink-muted">Explica cada paso, no solo la respuesta. Escribe fórmulas entre signos de dólar: <code>$x^2+1$</code>. La revisaremos y, si la aceptamos, se publicará con tu nombre.</p>
-        <textarea
-          id={`${id}-body`}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          rows={7}
-          maxLength={MAX}
-          required
-          aria-describedby={`${id}-help`}
-          placeholder="Por ejemplo: Como hay 3 colores y 4 calcetines, por el principio de casillas dos son del mismo color…"
-          className="tp-input font-reading leading-7"
-        />
-        {body.trim() && (
-          <div className="rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
-            <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Vista previa</p>
-            <MathText text={body} className="tp-reading-text mt-2 whitespace-pre-wrap leading-8" />
-          </div>
-        )}
+    <form onSubmit={submit} className="tp-card-quiet flex flex-col gap-6 bg-tp-surface p-4 text-tp-ink sm:p-5">
+      <fieldset disabled={confirming} className="tp-locked flex min-w-0 flex-col gap-6">
+        <SolutionFields body={body} images={images} token={token} onBodyChange={setBody} onImagesChange={setImages} onUploading={setUploading} />
       </fieldset>
-      {error && <p role="alert" className="text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-tp-ink">{error}</p>}
       {confirming
         ? <ConfirmSubmit onConfirm={send} onCancel={() => setConfirming(false)} returnFocusRef={submitRef} />
         : (
           <div className="flex flex-wrap items-center gap-3">
-            <button ref={submitRef} type="submit" disabled={body.trim().length < MIN} className="tp-button bg-tp-ink px-4 font-bold text-white disabled:opacity-60">Enviar solución</button>
-            <button type="button" onClick={onCancel} className="min-h-11 px-1 font-semibold text-tp-ink-muted underline underline-offset-2">Cancelar</button>
+            <button ref={submitRef} type="submit" disabled={uploading || body.trim().length < MIN} className="tp-button bg-tp-mint px-4 font-bold text-tp-ink disabled:opacity-60">Enviar solución</button>
+            <button type="button" onClick={onCancel} className="min-h-11 px-1 font-semibold text-tp-ink underline underline-offset-2">Cancelar</button>
           </div>
         )}
     </form>
@@ -111,10 +95,9 @@ export function DeleteSolution({ own, onDelete, onCancel }) {
 }
 
 // One accepted solution. Its author proposes a change that goes to Revisión
-// («Editar mi solución») or deletes it («Eliminar»); an editor or admin who
-// wrote it changes it at once. Other people's solutions are fixed from
+// («Editar mi solución») or deletes it («Eliminar»). Direct edits are made in
 // Panel › Edición › Soluciones, so this page looks the same for everyone.
-function SolutionItem({ item, token, isEditor, onChanged }) {
+function SolutionItem({ item, token, onChanged }) {
   const author = item.author
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -124,23 +107,22 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
     setDeleting(false)
     onChanged()
   }
-  const ownEdit = item.mine && !isEditor
-  const save = async (body) => {
-    if (ownEdit) await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
-    else await apiFetch(`/api/solutions/${item.id}`, { method: 'PUT', token, body: { body } })
+  const save = async (draft) => {
+    await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: draft })
     setEditing(false)
-    setNotice(ownEdit ? 'Guardamos tu edición. La revisaremos; mientras tanto se muestra la versión publicada.' : 'Cambios publicados.')
+    setNotice('Guardamos tu edición. La revisaremos; mientras tanto se muestra la versión publicada.')
     onChanged()
   }
   return (
     <li className="border-t-2 border-dashed border-tp-rule py-5 first:border-t-0 first:pt-1 last:pb-1">
       {author ? <AutorChip author={author} label="Solución de" /> : <span>Solución de una cuenta eliminada</span>}
       <MathText text={item.body} className="tp-reading-text mt-3 whitespace-pre-wrap leading-8" />
+      <ProblemImages images={item.images} placement="solution" className="mt-3" />
       {item.edited && <p className="mt-2 text-sm text-tp-ink-muted">Editado el {longDate(item.edited.at)}</p>}
       {item.pendingEdit && <p className="mt-2 text-sm text-tp-ink-muted"><span className="tp-pill mr-2 bg-tp-yellow-soft text-xs text-tp-ink">En revisión</span>Tu edición está en revisión; mientras tanto se muestra esta versión.</p>}
       {item.mine && !editing && !deleting && (
         <div className="mt-1 flex flex-wrap gap-x-3">
-          <button type="button" className={ACTION} onClick={() => { setNotice(''); setEditing(true) }}>{ownEdit ? 'Editar mi solución' : 'Editar'}</button>
+          <button type="button" className={ACTION} onClick={() => { setNotice(''); setEditing(true) }}>Editar mi solución</button>
           <button type="button" className={ACTION} onClick={() => { setNotice(''); setDeleting(true) }}>Eliminar</button>
         </div>
       )}
@@ -148,14 +130,15 @@ function SolutionItem({ item, token, isEditor, onChanged }) {
       {notice && <p role="status" className="mt-1 text-sm font-semibold text-tp-ink">{notice}</p>}
       {editing && (
         <SolutionEditor
-          initial={ownEdit ? item.pendingEdit?.body ?? item.body : item.body}
+          initial={item.pendingEdit?.body ?? item.body}
           original={item.body}
-          help={ownEdit
-            ? `Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`
-            : 'Tu cambio se publica al momento.'}
+          initialImages={item.pendingEdit?.images ?? item.images}
+          originalImages={item.images}
+          token={token}
+          help={`Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`}
           onSave={save}
           onCancel={() => setEditing(false)}
-          confirm={ownEdit}
+          confirm
         />
       )}
     </li>
@@ -170,7 +153,6 @@ export default function CommunitySolutions({ problemId }) {
   const [mode, setMode] = useState('idle') // idle | writing | sent
   const [round, setRound] = useState(0)
   const token = auth?.token
-  const isEditor = Boolean(auth) && isAtLeast(auth.user?.role, 'editor')
 
   // With a session, the author also learns whether their edit is in review.
   useEffect(() => {
@@ -197,7 +179,7 @@ export default function CommunitySolutions({ problemId }) {
             <span aria-hidden="true" className="text-xl transition-transform group-open:rotate-45">+</span>
           </summary>
           <ul className="border-t-2 border-dashed border-tp-rule px-5 pb-4 pt-4">
-            {items.map((item) => <SolutionItem key={item.id} item={item} token={token} isEditor={isEditor} onChanged={() => setRound((n) => n + 1)} />)}
+            {items.map((item) => <SolutionItem key={item.id} item={item} token={token} onChanged={() => setRound((n) => n + 1)} />)}
           </ul>
         </details>
       )}

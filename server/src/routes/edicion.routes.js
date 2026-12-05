@@ -32,7 +32,7 @@ import { examFolderMap, folderAndDescendants } from '../lib/examSync.js'
 import { PERSON_FIELDS, personView } from '../lib/personView.js'
 import { ReviewError, renameFolder } from '../lib/review/service.js'
 import { createFolder, deleteFolder, folderTree, mergeFolder, moveFolder } from '../lib/review/folders.js'
-import { publishedText } from '../lib/review/solutions.js'
+import { publishedImages, publishedText } from '../lib/review/solutions.js'
 
 const router = Router()
 const isId = (value) => typeof value === 'string' && mongoose.isObjectIdOrHexString(value)
@@ -195,6 +195,7 @@ router.get('/solutions', requirePermission('solutions:edit-any'), async (req, re
     items: rows.slice(0, LIMIT).map((row) => ({
       id: String(row._id),
       body: publishedText(row),
+      images: publishedImages(row),
       approvedAt: row.reviewedAt,
       edited: row.editedAt ? { at: row.editedAt } : null,
       author: row.author ? personView(row.author) : null,

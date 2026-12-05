@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import request from 'supertest'
+import sharp from 'sharp'
+import { Types } from 'mongoose'
 import app from '../app.js'
 import ContentRevision from '../models/ContentRevision.js'
 import Flag from '../models/Flag.js'
@@ -7,6 +9,8 @@ import Notification from '../models/Notification.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import UserBadge from '../models/UserBadge.js'
+import { unreferenced } from '../lib/images.js'
+import { runReviewCommand } from '../scripts/review-submissions.js'
 import { account, as, content } from './profile-helpers.js'
 
 const BODY = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden. $3+1=4$.'
@@ -111,6 +115,66 @@ describe('Proponer una solución', () => {
     expect((await reject(sent.body.id, admin.token, { reason, message })).status).toBe(200)
     const notice = await Notification.findOne({ user: beto.user._id, type: 'solution-rejected' }).lean()
     expect(notice.message).toContain(`${reason}\n${message}`)
+  })
+})
+
+describe('Imágenes en soluciones', () => {
+  const png = () => sharp({ create: { width: 16, height: 16, channels: 3, background: '#ddd' } }).png().toBuffer()
+  const upload = (token, buffer, type = 'image/png') => request(app).post('/api/images').set(as(token)).set('Content-Type', type).send(buffer)
+  const attachment = async (token, alt) => ({ image: (await upload(token, await png())).body._id, alt })
+
+  it('aplica tipo, tamaño, cantidad, descripción y propiedad usando las imágenes compartidas', async () => {
+    const { problem, ana, beto } = await setup()
+    const submit = (images) => propose(ana.token, { problemId: String(problem._id), body: BODY, images })
+    const buffer = await png()
+    expect((await upload(ana.token, Buffer.concat([buffer, Buffer.alloc(5 * 1024 * 1024)]))).status).toBe(413)
+    expect((await upload(ana.token, Buffer.from('<svg></svg>'), 'image/svg+xml')).status).toBe(415)
+    const first = await attachment(ana.token, 'Figura uno')
+    const foreign = await attachment(beto.token, 'Figura de otra cuenta')
+    expect((await submit([{ ...first, alt: ' ' }])).status).toBe(400)
+    expect((await submit([foreign])).status).toBe(403)
+    expect((await submit([first, first])).status).toBe(400)
+    const valid = [first]
+    for (const n of [2, 3, 4, 5]) valid.push(await attachment(ana.token, `Figura ${n}`))
+    expect((await submit(valid)).body.error).toMatch(/máximo 4 imágenes/)
+    expect((await submit(valid.slice(0, 4))).status).toBe(201)
+  })
+
+  it('conserva adjuntos en Revisión, publicación, edición del autor y Edición del equipo', async () => {
+    const { problem, ana, editor } = await setup()
+    const problemId = String(problem._id)
+    const a = await attachment(ana.token, 'Figura original')
+    const b = await attachment(ana.token, 'Figura descartada')
+    const c = await attachment(ana.token, 'Figura añadida')
+    const { body: { id } } = await propose(ana.token, { problemId, body: BODY, images: [a, b] })
+    const decide = (body) => request(app).post(`/api/solutions/${id}/approve`).set(as(editor.token)).send(body)
+    const pending = async () => (await request(app).get('/api/solutions/pending').set(as(editor.token))).body.items[0]
+    const published = async () => (await request(app).get(`/api/solutions/problem/${problemId}`)).body.items[0]
+
+    expect((await pending()).images).toMatchObject([a, b])
+    const cli = await runReviewCommand({ command: 'solutions' })
+    expect(cli[0].images[0]).toMatchObject({ ...a, url: `/api/images/${a.image}` })
+    expect(await unreferenced([a.image, b.image].map((id) => new Types.ObjectId(id)))).toEqual([])
+    expect((await decide({ removeImages: [c.image] })).status).toBe(400)
+    expect((await decide({ removeImages: [b.image] })).status).toBe(200)
+    expect((await published()).images).toMatchObject([a])
+    expect((await request(app).get(`/api/images/${a.image}`)).headers['content-type']).toBe('image/webp')
+
+    const edit = (token, images) => request(app).post(`/api/solutions/${id}/edit`).set(as(token)).send({ body: BODY, images })
+    expect((await edit(editor.token, [a, c])).status).toBe(403)
+    expect((await edit(ana.token, [a, c])).status).toBe(200)
+    expect((await published()).images).toMatchObject([a])
+    const draft = await pending()
+    expect(draft.images).toMatchObject([a, c])
+    expect((await decide({ version: draft.version })).status).toBe(200)
+    expect((await published()).images).toMatchObject([a, c])
+
+    const direct = (token, images) => request(app).put(`/api/solutions/${id}`).set(as(token)).send({ body: BODY, images })
+    expect((await direct(ana.token, [a])).status).toBe(403)
+    const queue = await request(app).get(`/api/edicion/solutions?problem=${problemId}`).set(as(editor.token))
+    expect(queue.body.items[0].images).toMatchObject([a, c])
+    expect((await direct(editor.token, [])).status).toBe(200)
+    expect((await published()).images).toEqual([])
   })
 })
 

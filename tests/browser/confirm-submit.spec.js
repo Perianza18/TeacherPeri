@@ -134,7 +134,7 @@ test('«Proponer una solución» pide confirmar antes de enviarla', async ({ pag
   const sent = await mockApi(page)
   await page.goto('/entrenamiento/problemas/p1')
   await page.getByRole('button', { name: 'Proponer una solución' }).click()
-  const field = page.getByLabel('Tu solución')
+  const field = page.getByLabel('Solución', { exact: true })
   await field.fill(SOLUTION)
   await walkThrough(page, { submit: page.getByRole('button', { name: 'Enviar solución' }), field, sent, request: 'POST /api/solutions' })
   await expect(page.getByText('¡Gracias! Revisaremos tu solución.')).toBeVisible()
@@ -161,13 +161,12 @@ test('«Editar mi solución» en Mis envíos del perfil pide confirmar', async (
   await expect(page.getByText('Guardamos tu edición; quedó en revisión.')).toBeVisible()
 })
 
-test('un editor que edita su propia solución la publica sin paso de confirmación', async ({ page }) => {
+test('la edición de un autor con rol Editor también vuelve a Revisión', async ({ page }) => {
   const sent = await mockApi(page, { user: { ...ANA, role: 'editor' }, mineSolution: true })
   await page.goto('/entrenamiento/problemas/p1')
   await page.getByText('Soluciones de la comunidad').click()
-  await page.getByRole('button', { name: 'Editar', exact: true }).click()
-  await page.getByLabel('Solución', { exact: true }).fill(`${SOLUTION} Así que basta con 4.`)
-  await solutions(page).getByRole('button', { name: 'Guardar', exact: true }).click()
-  await expect.poll(() => sent).toEqual(['PUT /api/solutions/sol1'])
-  await expect(page.getByRole('group', { name: QUESTION })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Editar mi solución' }).click()
+  const field = page.getByLabel('Solución', { exact: true })
+  await field.fill(`${SOLUTION} Así que basta con 4.`)
+  await walkThrough(page, { submit: solutions(page).getByRole('button', { name: 'Guardar', exact: true }), field, sent, request: 'POST /api/solutions/sol1/edit' })
 })

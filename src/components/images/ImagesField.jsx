@@ -8,7 +8,7 @@ import StepNumber from '../submissions/StepNumber'
 // `value` is [{ image, alt, placement }]. `allowSolution` (editors and admins)
 // lets a picture go inside the solution instead of under the statement.
 // `step` shows the numbered circle of «Proponer un problema».
-export default function ImagesField({ value, onChange, token, allowSolution = false, step = null }) {
+export default function ImagesField({ value, onChange, token, allowSolution = false, step = null, onUploading }) {
   const id = useId()
   const fileInput = useRef(null)
   const replaceIndex = useRef(null)
@@ -23,6 +23,7 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
+    onUploading?.(true)
     setState({ busy: true, error: null })
     try {
       const uploaded = await uploadImage(file, token)
@@ -32,6 +33,8 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
       setState({ busy: false, error: null })
     } catch (error) {
       setState({ busy: false, error: error.message })
+    } finally {
+      onUploading?.(false)
     }
   }
   const update = (index, patch) => onChange(value.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))
@@ -43,10 +46,10 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <fieldset disabled={state.busy} className="flex min-w-0 flex-col gap-3 text-tp-ink">
       <div>
-        <p className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step && <StepNumber n={step} />}Imágenes <span className="font-semibold text-tp-ink-soft">(opcional)</span></p>
-        <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink-soft">Hasta {IMAGES_PER_PROBLEM} imágenes PNG, JPG o WebP, de máximo 5 MB cada una. Añade una descripción para quien no pueda verlas.</p>
+        <p className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step && <StepNumber n={step} />}Imágenes <span className="font-semibold text-tp-ink">(opcional)</span></p>
+        <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink">Hasta {IMAGES_PER_PROBLEM} imágenes PNG, JPG o WebP, de máximo 5 MB cada una. Añade una descripción para quien no pueda verlas.</p>
       </div>
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={onFile} className="sr-only" tabIndex={-1} aria-hidden="true" />
       {value.length > 0 && (
@@ -59,9 +62,9 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
                 <textarea id={`${id}-alt-${index}`} value={entry.alt} onChange={(event) => update(index, { alt: event.target.value })} rows={2} maxLength={ALT_MAX} required aria-describedby={`${id}-ayuda`} placeholder="Usa $...$ para LaTeX, por ejemplo $x^2+1$." className="tp-input text-sm" />
                 {entry.alt.trim() && (
                   <div className="rounded-[10px] border-2 border-dashed border-tp-rule bg-tp-paper px-3 py-2">
-                    <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink-soft">Vista previa</p>
+                    <p className="mb-1 text-xs font-bold uppercase tracking-[0.12em] text-tp-ink">Vista previa</p>
                     <MathText text={entry.alt} className="break-words text-sm leading-6 text-tp-ink" />
-                    {hasLoneDollar(entry.alt) && <p className="mt-1 text-sm font-semibold text-red-700">Hay un signo $ sin cerrar. Cada fórmula va entre $…$.</p>}
+                    {hasLoneDollar(entry.alt) && <p className="mt-1 text-sm font-semibold text-tp-ink">Hay un signo $ sin cerrar. Cada fórmula va entre $…$.</p>}
                   </div>
                 )}
                 {allowSolution && (
@@ -74,10 +77,10 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
                   </label>
                 )}
                 <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
-                  <button type="button" onClick={() => pick(index)} disabled={state.busy} className="min-h-11 text-tp-violet underline underline-offset-2">Reemplazar</button>
+                  <button type="button" onClick={() => pick(index)} disabled={state.busy} className="min-h-11 text-tp-ink underline underline-offset-2">Reemplazar</button>
                   {index > 0 && <button type="button" onClick={() => move(index, -1)} className="min-h-11 underline underline-offset-2">Subir</button>}
                   {index < value.length - 1 && <button type="button" onClick={() => move(index, 1)} className="min-h-11 underline underline-offset-2">Bajar</button>}
-                  <button type="button" onClick={() => onChange(value.filter((_, i) => i !== index))} className="min-h-11 text-tp-ink-soft underline underline-offset-2">Quitar</button>
+                  <button type="button" onClick={() => onChange(value.filter((_, i) => i !== index))} className="min-h-11 text-tp-ink underline underline-offset-2">Quitar</button>
                 </div>
               </div>
             </li>
@@ -89,7 +92,7 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
           {state.busy ? 'Subiendo…' : full ? `Ya hay ${IMAGES_PER_PROBLEM} imágenes` : 'Agregar imagen'}
         </button>
       </div>
-      {state.error && <p role="alert" className="text-sm font-semibold text-red-700">{state.error}</p>}
-    </div>
+      {state.error && <p role="alert" className="text-sm font-semibold text-tp-ink">{state.error}</p>}
+    </fieldset>
   )
 }

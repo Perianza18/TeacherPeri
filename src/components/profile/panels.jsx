@@ -158,9 +158,9 @@ function SolutionRow({ item: loaded, token }) {
   const item = savedEdit ? { ...loaded, pendingEdit: savedEdit, editRejection: null } : loaded
   const published = item.status === 'approved'
   const reason = ['rejected', 'deleted'].includes(item.status) ? item.reason : null
-  const save = async (body) => {
-    const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
-    setSavedEdit({ body, createdAt: result.createdAt })
+  const save = async (draft) => {
+    const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: draft })
+    setSavedEdit({ ...draft, createdAt: result.createdAt })
     setEditing(false)
     setNotice('Guardamos tu edición; quedó en revisión.')
   }
@@ -181,6 +181,9 @@ function SolutionRow({ item: loaded, token }) {
         <SolutionEditor
           initial={item.pendingEdit?.body ?? item.publishedBody}
           original={item.publishedBody}
+          initialImages={item.pendingEdit?.images ?? item.publishedImages}
+          originalImages={item.publishedImages}
+          token={token}
           help={`Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`}
           onSave={save}
           onCancel={() => setEditing(false)}

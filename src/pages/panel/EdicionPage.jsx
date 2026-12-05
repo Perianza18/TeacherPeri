@@ -4,6 +4,7 @@ import PanelShell, { LoadState, PanelNotice, Segmented } from '../../components/
 import MathText from '../../components/math/MathText'
 import AutorChip from '../../components/profile/AutorChip'
 import SolutionEditor from '../../components/solutions/SolutionEditor'
+import ReviewImages from '../../components/images/ReviewImages'
 import { DeleteSolution } from '../../components/solutions/CommunitySolutions'
 import { apiFetch } from '../../lib/api'
 import { editProblemPath, useApiData } from '../../lib/panel'
@@ -396,8 +397,8 @@ function SolutionRow({ item, auth, onChanged, inProblem = false }) {
   const [mode, setMode] = useState(null) // null | editing | deleting
   const [notice, setNotice] = useState('')
   const own = item.author?.username === auth.user?.username
-  const save = async (body) => {
-    await apiFetch(`/api/solutions/${item.id}`, { method: 'PUT', token: auth.token, body: { body } })
+  const save = async (draft) => {
+    await apiFetch(`/api/solutions/${item.id}`, { method: 'PUT', token: auth.token, body: draft })
     setMode(null)
     setNotice('Cambios publicados. Avisamos a la persona autora.')
     onChanged()
@@ -417,6 +418,7 @@ function SolutionRow({ item, auth, onChanged, inProblem = false }) {
       </p>
       {item.author ? <AutorChip author={item.author} label="Solución de" /> : <span className="text-sm">Solución de una cuenta eliminada</span>}
       {mode !== 'editing' && <MathText text={item.body} className="tp-reading-text line-clamp-6 whitespace-pre-wrap leading-7" />}
+      {mode !== 'editing' && <ReviewImages images={item.images} />}
       {notice && <p role="status" className="text-sm font-semibold">{notice}</p>}
       {mode === null && (
         <div className="flex flex-wrap gap-3">
@@ -425,7 +427,7 @@ function SolutionRow({ item, auth, onChanged, inProblem = false }) {
         </div>
       )}
       {mode === 'editing' && (
-        <SolutionEditor initial={item.body} original={item.body} help="Tu cambio se publica al momento. La solución sigue con el nombre de su autor y le avisaremos." onSave={save} onCancel={() => setMode(null)} />
+        <SolutionEditor initial={item.body} original={item.body} initialImages={item.images} originalImages={item.images} token={auth.token} help="Tu cambio se publica al momento. La solución sigue con el nombre de su autor y le avisaremos." onSave={save} onCancel={() => setMode(null)} />
       )}
       {mode === 'deleting' && <DeleteSolution own={own} onDelete={remove} onCancel={() => setMode(null)} />}
     </li>
