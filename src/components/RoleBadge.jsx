@@ -6,7 +6,7 @@ export default function RoleBadge({ role, className = '' }) {
   const label = roleLabel(role)
   if (!label) return null
   return (
-    <span className={`inline-flex items-center rounded-full border-2 border-black bg-accent-purple-soft px-2 py-0.5 text-xs font-bold leading-tight text-brand-900 ${className}`}>
+    <span className={`tp-pill shrink-0 bg-tp-violet-soft text-xs text-tp-ink ${className}`}>
       {label}
     </span>
   )
