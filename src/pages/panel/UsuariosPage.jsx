@@ -14,7 +14,10 @@ function UserRow({ user, me, token, onChanged }) {
   const own = String(user._id) === String(me)
   const [confirm, setConfirm] = useState(null)
   const [state, setState] = useState({ busy: false, error: null })
+  const [rankingChange, setRankingChange] = useState(null)
+  const included = rankingChange?.user === user ? rankingChange.included : user.teamRankingIncluded !== false
   const change = async (field, body) => {
+    if (field === 'ranking') setRankingChange({ user, included: body.included })
     setState({ busy: true, error: null })
     try {
       await apiFetch(`/api/users/${user._id}/${field}`, { method: 'PUT', token, body })
@@ -22,6 +25,7 @@ function UserRow({ user, me, token, onChanged }) {
       onChanged()
       setState({ busy: false, error: null })
     } catch (error) {
+      if (field === 'ranking') setRankingChange(null)
       setState({ busy: false, error: error.message })
     }
   }
@@ -39,7 +43,7 @@ function UserRow({ user, me, token, onChanged }) {
       <div className="flex flex-col items-start gap-2 lg:items-end">
         {user.role !== 'user' && (
           <label className="inline-flex min-h-11 items-center gap-2 text-sm font-bold">
-            <input type="checkbox" aria-label={`Aparece en el ranking: @${user.username}`} checked={user.teamRankingIncluded !== false} disabled={state.busy} onChange={(event) => change('ranking', { included: event.target.checked })} className="size-5 accent-tp-violet" />
+            <input type="checkbox" aria-label={`Aparece en el ranking: @${user.username}`} checked={included} disabled={state.busy} onChange={(event) => change('ranking', { included: event.target.checked })} className="size-5 accent-tp-violet" />
             Aparece en el ranking
           </label>
         )}
