@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import MathText from '../math/MathText'
 import SolutionEditor from '../solutions/SolutionEditor'
+import RoleBadge from '../RoleBadge'
 import { apiFetch } from '../../lib/api'
 import { usePanelData } from '../../hooks/usePanelData'
-import { ACTIVITY_LABELS, AREA_PILLS, BADGE_COLORS, longDate, plural, profilePath, roleName } from '../../lib/profile'
+import { ACTIVITY_LABELS, AREA_PILLS, BADGE_COLORS, longDate, plural, profilePath } from '../../lib/profile'
 import Avatar from './Avatar'
 import { FRAMES, POINTS, POINT_RULES, frameById } from '../../lib/frames'
 import { EmptyCard, FeedRow, LINK, PanelStatus, SoloTu, StatusPill, TextLink } from './shared'
@@ -157,9 +158,9 @@ function SolutionRow({ item: loaded, token }) {
   const item = savedEdit ? { ...loaded, pendingEdit: savedEdit, editRejection: null } : loaded
   const published = item.status === 'approved'
   const reason = ['rejected', 'deleted'].includes(item.status) ? item.reason : null
-  const save = async (body) => {
-    const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: { body } })
-    setSavedEdit({ body, createdAt: result.createdAt })
+  const save = async (draft) => {
+    const result = await apiFetch(`/api/solutions/${item.id}/edit`, { method: 'POST', token, body: draft })
+    setSavedEdit({ ...draft, createdAt: result.createdAt })
     setEditing(false)
     setNotice('Guardamos tu edición; quedó en revisión.')
   }
@@ -180,6 +181,9 @@ function SolutionRow({ item: loaded, token }) {
         <SolutionEditor
           initial={item.pendingEdit?.body ?? item.publishedBody}
           original={item.publishedBody}
+          initialImages={item.pendingEdit?.images ?? item.publishedImages}
+          originalImages={item.publishedImages}
+          token={token}
           help={`Tu cambio irá a revisión; la versión publicada se queda hasta que lo aprobemos.${item.pendingEdit ? ' Al guardar reemplazas la edición que ya está en revisión.' : ''}`}
           onSave={save}
           onCancel={() => setEditing(false)}
@@ -258,7 +262,7 @@ function PeopleRows({ people }) {
         <li key={person.username} className="flex items-center gap-3 border-t-2 border-dashed border-tp-rule py-3 first:border-t-0 first:pt-0 last:pb-0">
           <Avatar id={person.avatar} color={person.avatarColor} frame={person.frame} />
           <span className="min-w-0 flex-1 truncate font-bold">@{person.username}</span>
-          <span className="tp-pill shrink-0 bg-tp-violet-soft text-xs">{roleName(person.role)}</span>
+          <RoleBadge role={person.role} />
           <Link to={profilePath(person.username)} className={`${LINK} inline-flex min-h-11 shrink-0 items-center text-sm`}>Ver perfil</Link>
         </li>
       ))}

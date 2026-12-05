@@ -76,10 +76,8 @@ export function can(user, permission) {
   return rank(roleOf(user)) >= rank(minimum)
 }
 
-// Quién puede dar qué rol desde el sitio: un admin nombra editores (o los
-// regresa a `user`). Nadie nombra admins desde el sitio: eso solo lo hace el
-// script protegido `npm run users:set-role`.
+// Solo un admin puede cambiar los roles de otras cuentas.
 export function canAssignRole(actor, targetRole) {
-  if (!['user', 'editor'].includes(targetRole)) return false
+  if (!ROLES.includes(targetRole)) return false
   return can(actor, 'roles:assign-editor')
 }

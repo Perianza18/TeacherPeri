@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------------
 
 import mongoose from 'mongoose'
+import { imageReferenceSchema } from './ProblemImage.js'
 import { PUBLICATION_STATUSES, publicationFields } from './content.js'
 
 const problemSchema = new mongoose.Schema(
@@ -54,11 +55,7 @@ const problemSchema = new mongoose.Schema(
     // Up to 4 pictures (ProblemImage), each with its Spanish alt text, shown
     // under the statement or inside the solution. See server/src/lib/images.js.
     images: {
-      type: [new mongoose.Schema({
-        image: { type: mongoose.Schema.Types.ObjectId, ref: 'ProblemImage', required: true },
-        alt: { type: String, required: true, trim: true, minlength: 5, maxlength: 300 },
-        placement: { type: String, enum: ['statement', 'solution'], default: 'statement' },
-      }, { _id: false })],
+      type: [imageReferenceSchema],
       default: undefined,
       validate: [(list) => !list || list.length <= 4, 'Un problema puede tener como máximo 4 imágenes.'],
     },

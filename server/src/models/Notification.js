@@ -10,7 +10,7 @@
 
 import mongoose from 'mongoose'
 
-export const NOTIFICATION_TYPES = ['submission-approved', 'submission-rejected', 'solution-approved', 'solution-rejected', 'solution-edited', 'solution-deleted', 'weekly-award', 'content-edited', 'editor-reviewed']
+export const NOTIFICATION_TYPES = ['submission-approved', 'submission-rejected', 'solution-approved', 'solution-rejected', 'solution-edited', 'solution-deleted', 'weekly-award', 'role-changed', 'content-edited', 'editor-reviewed']
 
 const notificationSchema = new mongoose.Schema(
   {

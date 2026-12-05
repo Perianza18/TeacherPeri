@@ -30,7 +30,7 @@ import { optionalAuth } from '../middleware/optionalAuth.js'
 import { hasErrors, solutionFindings } from '../lib/review/checks.js'
 import { ReviewError } from '../lib/review/service.js'
 import {
-  SolutionEditError, approveSolution, deletePublishedSolution, editPublishedSolution, listPendingSolutions, proposeSolutionEdit, publishedText, rejectSolution, solutionText,
+  SolutionEditError, approveSolution, checkedSolutionImages, deletePublishedSolution, editPublishedSolution, listPendingSolutions, proposeSolutionEdit, pendingSolutionEdit, publishedImages, publishedText, rejectSolution, solutionText,
 } from '../lib/review/solutions.js'
 import { PERSON_FIELDS, personView } from './profiles.routes.js'
 
@@ -49,11 +49,12 @@ router.get('/problem/:problemId', optionalAuth, async (req, res) => {
       return {
         id: String(row._id),
         body: publishedText(row),
+        images: publishedImages(row),
         approvedAt: row.reviewedAt,
         author: row.author ? personView(row.author) : null,
         edited: row.editedAt ? { at: row.editedAt } : null,
         // Only the author sees their own edit waiting in Revisión.
-        ...(own ? { mine: true, pendingEdit: row.pendingEdit?.body ? { body: row.pendingEdit.body, createdAt: row.pendingEdit.createdAt } : null } : {}),
+        ...(own ? { mine: true, pendingEdit: pendingSolutionEdit(row) } : {}),
       }
     }),
   })
@@ -75,9 +76,11 @@ router.post('/', requirePermission('solutions:propose'), async (req, res) => {
   if (hasErrors(findings)) return res.status(400).json({ error: findings.find((f) => f.level === 'error').message, findings })
   if (!await Problem.exists({ _id: problemId, ...publishedOrLegacyProblemQuery() })) return res.status(404).json({ error: 'Ese problema no existe.' })
   try {
-    const proposal = await SolutionProposal.create({ problem: problemId, author: req.userId, body })
+    const images = await checkedSolutionImages(req.body?.images, { userId: req.userId })
+    const proposal = await SolutionProposal.create({ problem: problemId, author: req.userId, body, images })
     res.status(201).json({ id: String(proposal._id), status: proposal.status, createdAt: proposal.createdAt })
   } catch (error) {
+    if (error instanceof SolutionEditError) return res.status(error.status).json({ error: error.message })
     if (error.code === 11000) return res.status(409).json({ error: 'Ya tienes una solución en revisión para este problema. Espera a que la revisemos.' })
     throw error
   }
@@ -93,7 +96,8 @@ router.get('/mine', async (req, res) => {
     reviewedAt: row.reviewedAt ?? null,
     body: row.body,
     publishedBody: row.status === 'approved' ? publishedText(row) : null,
-    pendingEdit: row.pendingEdit?.body ? { body: row.pendingEdit.body, createdAt: row.pendingEdit.createdAt } : null,
+    publishedImages: row.status === 'approved' ? publishedImages(row) : [],
+    pendingEdit: pendingSolutionEdit(row),
     editRejection: row.editRejection?.reason ? { reason: row.editRejection.reason, at: row.editRejection.at } : null,
     problem: row.problem ? { id: String(row.problem._id), label: row.problem.titulo || row.problem.codigo, href: `/entrenamiento/problemas/${row.problem._id}` } : null,
   })))
@@ -119,10 +123,10 @@ async function edit(res, action) {
 
 router.put('/:id', requirePermission('solutions:edit-any'), async (req, res) => {
   const editor = await User.findById(req.userId).select('username role').lean()
-  return edit(res, () => editPublishedSolution({ id: req.params.id, editor, input: req.body?.body }))
+  return edit(res, () => editPublishedSolution({ id: req.params.id, editor, input: req.body?.body, imageInput: req.body?.images }))
 })
 
-router.post('/:id/edit', async (req, res) => edit(res, () => proposeSolutionEdit({ id: req.params.id, userId: req.userId, input: req.body?.body })))
+router.post('/:id/edit', async (req, res) => edit(res, () => proposeSolutionEdit({ id: req.params.id, userId: req.userId, input: req.body?.body, imageInput: req.body?.images })))
 
 router.get('/pending', requirePermission('solutions:review'), async (req, res) => {
   res.json({ items: await listPendingSolutions() })
@@ -133,7 +137,7 @@ async function decide(req, res, action) {
   const reviewer = await User.findById(req.userId).select('username role').lean()
   try {
     const version = typeof req.body?.version === 'string' ? req.body.version : undefined
-    const result = await action({ ref: req.params.id, reviewer, input: req.body?.body, reason: req.body?.reason, message: req.body?.message, version, apply: true })
+    const result = await action({ ref: req.params.id, reviewer, input: req.body?.body, removeImages: req.body?.removeImages, reason: req.body?.reason, message: req.body?.message, version, apply: true })
     res.json({ id: req.params.id, changes: result.changes })
   } catch (error) {
     if (!(error instanceof ReviewError)) throw error

@@ -2,6 +2,7 @@
 // Daily review of community submissions (procedure: docs/SUBMISSIONS.md).
 //
 //   npm run review -- list                       pending problems, pending folders, open flags
+//   npm run review -- solutions [--json]         pending solutions and image links
 //   npm run review -- show <id|U-00001>          one submission in full (with the diff for edits)
 //   npm run review -- approve <id> --as <editor or admin> [--topics "Álgebra,Geometría"] [--tags "Paridad"]
 //        [--folder "OMM › 2024" | --not-exam] [--number 3] [--title "…"] [--difficulty basico]
@@ -27,7 +28,9 @@ import {
   rejectFolder, rejectSubmission, renameFolder, restoreProblem, setFlagStatus, showSubmission,
 } from '../lib/review/service.js'
 
-const READ_COMMANDS = ['list', 'show', 'folders', 'flags', 'deleted']
+import { listPendingSolutions } from '../lib/review/solutions.js'
+
+const READ_COMMANDS = ['list', 'solutions', 'show', 'folders', 'flags', 'deleted']
 const WRITE_COMMANDS = ['approve', 'reject', 'approve-folder', 'reject-folder', 'rename-folder', 'resolve-flag', 'dismiss-flag', 'restore']
 const NEEDS_REF = ['show', ...WRITE_COMMANDS]
 const VALUE_OPTIONS = ['as', 'reason', 'topics', 'tags', 'folder', 'number', 'title', 'difficulty', 'attribution', 'name', 'note', 'status']
@@ -114,6 +117,14 @@ export function formatResult(command, result) {
     if (result.folders.length) lines.push('', 'Pending folders:', ...result.folders.map((f) => `  [${f.id}] ${f.path} · by ${f.createdBy} · used by ${f.pendingSubmissions} pending submission(s)`))
     return lines.join('\n')
   }
+  if (command === 'solutions') {
+    return result.length ? result.map((item) => [
+      `[${item.id}] ${item.problem?.codigo ?? 'Deleted problem'} · ${item.kind} · by ${item.author}`,
+      indent(item.body),
+      ...item.images.map((image) => `    ${image.url} («${image.alt}»)`),
+      ...findingLines(item.findings),
+    ].join('\n')).join('\n\n') : 'No pending solutions.'
+  }
   if (command === 'show') {
     const lines = [`[${result.id}] ${result.codigo} · ${result.kind} · status ${result.status}${result.reason ? ` (${result.reason})` : ''} · by ${result.author}`, 'PROPOSED', ...proposalLines(result.proposed)]
     if (result.live) lines.push('LIVE (published now)', ...proposalLines(result.live), `CHANGED: ${result.changedFields.join(', ') || 'nothing'}`)
@@ -133,6 +144,7 @@ export function formatResult(command, result) {
 export async function runReviewCommand(args) {
   const { command, ref, options, apply } = args
   if (command === 'list') return listPending()
+  if (command === 'solutions') return listPendingSolutions()
   if (command === 'show') return showSubmission(ref)
   if (command === 'folders') return listPending()
   if (command === 'flags') return listFlags(options.status || 'open')

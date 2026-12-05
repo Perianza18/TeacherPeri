@@ -13,6 +13,7 @@ import sharp from 'sharp'
 import Problem from '../models/Problem.js'
 import ProblemImage from '../models/ProblemImage.js'
 import ProblemSubmission from '../models/ProblemSubmission.js'
+import SolutionProposal from '../models/SolutionProposal.js'
 import { mathFindings } from './review/checks.js'
 
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024
@@ -70,11 +71,19 @@ async function sweepLoose(ownerId) {
 // Of these image ids, the ones no problem and no open or approved proposal uses.
 export async function unreferenced(ids) {
   if (!ids.length) return []
-  const [problems, submissions] = await Promise.all([
+  const [problems, submissions, solutions] = await Promise.all([
     Problem.find({ 'images.image': { $in: ids } }).select('images.image').lean(),
     ProblemSubmission.find({ 'proposed.images.image': { $in: ids }, status: { $in: ['pending', 'rejected', 'approved'] } }).select('proposed.images.image').lean(),
+    SolutionProposal.find({
+      status: { $in: ['pending', 'rejected', 'approved'] },
+      $or: [{ 'images.image': { $in: ids } }, { 'reviewedImages.image': { $in: ids } }, { 'pendingEdit.images.image': { $in: ids } }],
+    }).select('images.image reviewedImages.image pendingEdit.images.image').lean(),
   ])
-  const used = new Set([...problems.flatMap((p) => p.images), ...submissions.flatMap((s) => s.proposed.images)].map((entry) => String(entry.image)))
+  const used = new Set([
+    ...problems.flatMap((p) => p.images),
+    ...submissions.flatMap((s) => s.proposed.images),
+    ...solutions.flatMap((s) => [...(s.images ?? []), ...(s.reviewedImages ?? []), ...(s.pendingEdit?.images ?? [])]),
+  ].map((entry) => String(entry.image)))
   return ids.filter((id) => !used.has(String(id)))
 }
 
@@ -82,7 +91,7 @@ export async function storeUpload(buffer, ownerId) {
   await sweepLoose(ownerId)
   const recent = await ProblemImage.find({ owner: ownerId, createdAt: { $gte: new Date(Date.now() - LOOSE_TTL_MS) } }).select('_id').lean()
   if ((await unreferenced(recent.map((image) => image._id))).length >= MAX_LOOSE_UPLOADS) {
-    throw new ImageError('Subiste muchas imágenes que aún no usas. Guarda tu problema o espera un día.', 429)
+    throw new ImageError('Subiste muchas imágenes que aún no usas. Guarda tu envío o espera un día.', 429)
   }
   const processed = await processImage(buffer)
   const image = await ProblemImage.create({ owner: ownerId, contentType: 'image/webp', originalBytes: buffer.length, ...processed })
@@ -91,10 +100,10 @@ export async function storeUpload(buffer, ownerId) {
 
 // Reads the `images` list a browser sent: [{ image, alt, placement }].
 // `allowSolution` is for editors and admins; users only add images to the statement.
-export function parseImageList(value, { allowSolution = false } = {}) {
+export function parseImageList(value, { allowSolution = false, communitySolution = false } = {}) {
   if (value === undefined || value === null) return { images: [] }
   if (!Array.isArray(value)) return { error: 'La lista de imágenes no es válida.' }
-  if (value.length > IMAGES_PER_PROBLEM) return { error: `Un problema puede tener como máximo ${IMAGES_PER_PROBLEM} imágenes.` }
+  if (value.length > IMAGES_PER_PROBLEM) return { error: `${communitySolution ? 'Una solución' : 'Un problema'} puede tener como máximo ${IMAGES_PER_PROBLEM} imágenes.` }
   const images = []
   for (const [index, entry] of value.entries()) {
     const id = typeof entry?.image === 'string' ? entry.image : null
@@ -107,8 +116,8 @@ export function parseImageList(value, { allowSolution = false } = {}) {
     // reviewers, as plain text in the alt attribute), checked like a statement.
     const [math] = mathFindings(alt)
     if (math) return { error: `Descripción de la imagen ${index + 1}: ${math.message[0].toLowerCase()}${math.message.slice(1)}` }
-    const placement = entry.placement ?? 'statement'
-    if (!PLACEMENTS.includes(placement) || (placement === 'solution' && !allowSolution)) return { error: 'Las imágenes de una propuesta van con el enunciado.' }
+    const placement = communitySolution ? 'solution' : entry.placement ?? 'statement'
+    if (!PLACEMENTS.includes(placement) || (placement === 'solution' && !allowSolution && !communitySolution)) return { error: 'Las imágenes de una propuesta van con el enunciado.' }
     images.push({ image: id, alt, placement })
   }
   return { images }
@@ -116,13 +125,13 @@ export function parseImageList(value, { allowSolution = false } = {}) {
 
 // Every image in `images` must exist, and be either already on this problem
 // (or its proposals) or uploaded by `userId`. Staff may reuse any image.
-export async function assertUsableImages(images, { userId, problemId = null, staff = false }) {
+export async function assertUsableImages(images, { userId, problemId = null, staff = false, existing = [] }) {
   if (!images.length) return
   const ids = images.map((entry) => entry.image)
   const found = await ProblemImage.find({ _id: { $in: ids } }).select('owner').lean()
   if (found.length !== ids.length) throw new ImageError('Una de las imágenes ya no existe. Súbela de nuevo.')
   if (staff) return
-  const known = new Set()
+  const known = new Set(existing.map((entry) => String(entry.image)))
   if (problemId) {
     const [problem, submissions] = await Promise.all([
       Problem.findById(problemId).select('images.image').lean(),

@@ -27,6 +27,7 @@ import User from '../../models/User.js'
 import { recordReview } from '../activity.js'
 import { recordRevision } from '../contentEdits.js'
 import { can } from '../permissions.js'
+import { assertUsableImages, ImageError, imageUrl, parseImageList } from '../images.js'
 import { ReviewError, assertReviewer, decision, messageForAuthor, notifyAuthor, refreshPoints } from './service.js'
 import { hasErrors, SOLUTION_MAX, solutionFindings } from './checks.js'
 
@@ -35,6 +36,40 @@ const problemLabel = (problem) => `${problem?.codigo ?? 'Problema'} «${problem?
 const problemLink = (problem) => `/entrenamiento/problemas/${problem._id}`
 
 export const publishedText = (proposal) => proposal.reviewedBody ?? proposal.body
+const imageViews = (images = []) => images.map(({ image, alt }) => ({
+  image: String(image), alt, placement: 'solution', url: imageUrl(image),
+}))
+export const publishedImages = (proposal) => imageViews(proposal.reviewedImages ?? proposal.images)
+const pendingImages = (proposal) => imageViews(proposal.pendingEdit?.images ?? proposal.reviewedImages ?? proposal.images)
+
+export function pendingSolutionEdit(proposal) {
+  if (!proposal.pendingEdit?.body) return null
+  return { body: proposal.pendingEdit.body, images: pendingImages(proposal), createdAt: proposal.pendingEdit.createdAt }
+}
+
+export async function checkedSolutionImages(input, options) {
+  const { images, error } = parseImageList(input, { communitySolution: true })
+  if (error) throw new SolutionEditError(error)
+  try {
+    await assertUsableImages(images, options)
+  } catch (error) {
+    if (error instanceof ImageError) throw new SolutionEditError(error.message, error.status)
+    throw error
+  }
+  return images
+}
+
+function reviewImages(images, removed) {
+  if (removed === undefined) return images
+  if (!Array.isArray(removed)
+    || removed.length > images.length
+    || removed.some((id) => !images.some((entry) => entry.image === id))) {
+    throw new ReviewError('La lista de imágenes para quitar no es válida.')
+  }
+  return images.filter((entry) => !removed.includes(entry.image))
+}
+
+const sameImages = (a, b) => a.length === b.length && a.every((entry, index) => entry.image === b[index].image && entry.alt === b[index].alt)
 const PENDING_EDIT = { status: 'approved', 'pendingEdit.body': { $exists: true } }
 
 // A new solution waiting in Revisión, or a published one with an author's
@@ -61,9 +96,11 @@ export async function listPendingSolutions() {
       author: row.author?.username ?? null,
       createdAt: edit ? row.pendingEdit.createdAt : row.createdAt,
       body,
+      images: edit ? pendingImages(row) : imageViews(row.images),
       ...(edit ? {
         version: row.pendingEdit.createdAt,
         current: publishedText(row),
+        currentImages: publishedImages(row),
         base: row.pendingEdit.baseBody || publishedText(row),
         conflict: Boolean(row.pendingEdit.conflict),
       } : {}),
@@ -97,13 +134,14 @@ async function saveDecision(proposal, reviewer, fields) {
 export const approveSolution = (options) => decision(options, approve)
 export const rejectSolution = (options) => decision(options, reject)
 
-async function approve({ ref, reviewer, input, message, version, apply = false }) {
+async function approve({ ref, reviewer, input, removeImages, message, version, apply = false }) {
   assertReviewer(reviewer, 'solutions:review')
   const proposal = await findPending(ref)
-  if (isEdit(proposal)) return approveEdit({ proposal, reviewer, input, message, version, apply })
+  if (isEdit(proposal)) return approveEdit({ proposal, reviewer, input, removeImages, message, version, apply })
   const problem = await Problem.findById(proposal.problem).select('codigo titulo deletedAt').lean()
   if (!problem || problem.deletedAt) throw new ReviewError('The problem was deleted; nothing to approve.')
   const body = input === undefined ? proposal.body : solutionText(input)
+  const images = reviewImages(imageViews(proposal.images), removeImages)
   const note = messageForAuthor(message ?? '')
   const findings = solutionFindings(body)
   if (hasErrors(findings)) throw new ReviewError('Fix the errors before approving.', findings)
@@ -111,7 +149,9 @@ async function approve({ ref, reviewer, input, message, version, apply = false }
   const changes = [`publish the solution of @${author?.username ?? 'cuenta eliminada'} on ${problemLabel(problem)} and notify them`]
   if (apply) {
     await saveDecision(proposal, reviewer, {
-      status: 'approved', authorMessage: note, ...(body !== proposal.body ? { reviewedBody: body } : {}),
+      status: 'approved', authorMessage: note,
+      ...(body !== proposal.body ? { reviewedBody: body } : {}),
+      ...(removeImages?.length ? { reviewedImages: images } : {}),
     })
     await notifyAuthor(proposal.author, 'solution-approved', problem._id,
       `¡Aceptamos tu solución de ${problemLabel(problem)}! Ya está publicada con tu nombre.`, { note, link: problemLink(problem) })
@@ -165,11 +205,12 @@ async function closeEdit(proposal, fields) {
   if (!result.matchedCount) throw new ReviewError(EDIT_CHANGED)
 }
 
-async function approveEdit({ proposal, reviewer, input, message, version, apply }) {
+async function approveEdit({ proposal, reviewer, input, removeImages, message, version, apply }) {
   checkEditVersion(proposal, version)
   const problem = await Problem.findById(proposal.problem).select('codigo titulo deletedAt').lean()
   if (!problem || problem.deletedAt) throw new ReviewError('The problem was deleted; nothing to approve.')
   const body = input === undefined ? proposal.pendingEdit.body : solutionText(input)
+  const images = reviewImages(pendingImages(proposal), removeImages)
   const note = messageForAuthor(message ?? '')
   const findings = solutionFindings(body)
   if (hasErrors(findings)) throw new ReviewError('Fix the errors before approving.', findings)
@@ -178,7 +219,7 @@ async function approveEdit({ proposal, reviewer, input, message, version, apply 
   const changes = [`replace the published solution of ${who} on ${problemLabel(problem)} with their edit and notify them`]
   if (apply) {
     await closeEdit(proposal, {
-      $set: { reviewedBody: body, editedAt: new Date() },
+      $set: { reviewedBody: body, reviewedImages: images, editedAt: new Date() },
       $unset: { pendingEdit: 1, editRejection: 1, editedBy: 1 },
     })
     await notifyAuthor(proposal.author, 'solution-approved', problem._id,
@@ -243,15 +284,18 @@ async function publishedSolution(id) {
 // editores». An author's edit waiting in Revisión stays and is flagged.
 export const editPublishedSolution = (options) => decision({ ...options, apply: true }, editInPlace)
 
-async function editInPlace({ id, editor, input }) {
+async function editInPlace({ id, editor, input, imageInput }) {
   const proposal = await publishedSolution(id)
   const body = checkedBody(input)
   const before = publishedText(proposal)
-  if (body === before) throw new SolutionEditError('No cambiaste nada.')
+  const beforeImages = publishedImages(proposal)
+  const images = imageInput === undefined ? beforeImages : await checkedSolutionImages(imageInput, { userId: editor._id, staff: true })
+  const imagesChanged = !sameImages(beforeImages, images)
+  if (body === before && !imagesChanged) throw new SolutionEditError('No cambiaste nada.')
   const problem = await Problem.findById(proposal.problem).select('codigo titulo').lean()
   const result = await SolutionProposal.updateOne(
     { _id: proposal._id, status: 'approved', updatedAt: proposal.updatedAt },
-    { $set: { reviewedBody: body, editedBy: editor._id, editedAt: new Date(), ...(proposal.pendingEdit?.body ? { 'pendingEdit.conflict': true } : {}) } },
+    { $set: { reviewedBody: body, ...(imagesChanged ? { reviewedImages: images } : {}), editedBy: editor._id, editedAt: new Date(), ...(proposal.pendingEdit?.body ? { 'pendingEdit.conflict': true } : {}) } },
     { runValidators: true },
   )
   if (!result.matchedCount) throw new SolutionEditError('Alguien más cambió esta solución mientras editabas. Recarga la página y vuelve a intentarlo.', 409)
@@ -263,20 +307,35 @@ async function editInPlace({ id, editor, input }) {
   }
   await recordRevision({
     targetType: 'problem', target: proposal.problem, targetLabel: label, editorId: editor._id,
-    changes: [{ field: 'communitySolution', label: `Solución de @${author?.username ?? 'cuenta eliminada'}`, before, after: body }],
+    changes: [
+      ...(body === before ? [] : [{ field: 'communitySolution', label: `Solución de @${author?.username ?? 'cuenta eliminada'}`, before, after: body }]),
+      ...(imagesChanged ? [{
+        field: 'communitySolutionImages', label: 'Imágenes de la solución',
+        before: beforeImages.map(({ alt, url }) => `${alt} (${url})`),
+        after: imageViews(images).map(({ alt, url }) => `${alt} (${url})`),
+      }] : []),
+    ],
   })
-  return { id: String(proposal._id), body, editedBy: editor.username, conflict: Boolean(proposal.pendingEdit?.body) }
+  return { id: String(proposal._id), body, images: imageViews(images), editedBy: editor.username, conflict: Boolean(proposal.pendingEdit?.body) }
 }
 
 // The author proposes a change to their own published solution. It waits in
 // Revisión; a second edit replaces the first.
-export async function proposeSolutionEdit({ id, userId, input }) {
+export async function proposeSolutionEdit({ id, userId, input, imageInput }) {
   const proposal = await publishedSolution(id)
   if (String(proposal.author) !== String(userId)) throw new SolutionEditError('Solo la persona autora puede editar esta solución.', 403)
   const body = checkedBody(input)
-  if (body === publishedText(proposal)) throw new SolutionEditError('Tu edición es igual a la versión publicada.')
-  const pendingEdit = { body, baseBody: publishedText(proposal), createdAt: new Date(), conflict: false }
-  await SolutionProposal.updateOne({ _id: proposal._id, status: 'approved' }, { $set: { pendingEdit }, $unset: { editRejection: 1 } }, { runValidators: true })
+  const current = publishedImages(proposal)
+  const draft = pendingImages(proposal)
+  const images = imageInput === undefined ? draft : await checkedSolutionImages(imageInput, { userId, existing: [...current, ...draft] })
+  if (body === publishedText(proposal) && sameImages(images, current)) throw new SolutionEditError('Tu edición es igual a la versión publicada.')
+  const createdAt = new Date(Math.max(Date.now(), (proposal.pendingEdit?.createdAt?.getTime() ?? 0) + 1))
+  const pendingEdit = { body, images, baseBody: publishedText(proposal), createdAt, conflict: false }
+  const result = await SolutionProposal.updateOne(
+    { _id: proposal._id, status: 'approved', updatedAt: proposal.updatedAt },
+    { $set: { pendingEdit }, $unset: { editRejection: 1 } }, { runValidators: true },
+  )
+  if (!result.matchedCount) throw new SolutionEditError('Alguien más cambió esta solución mientras editabas. Recarga la página y vuelve a intentarlo.', 409)
   return { id: String(proposal._id), editStatus: 'pending', createdAt: pendingEdit.createdAt, replaced: Boolean(proposal.pendingEdit?.body) }
 }
 

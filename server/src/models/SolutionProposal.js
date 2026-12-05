@@ -26,17 +26,26 @@
 // ---------------------------------------------------------------------------
 
 import mongoose from 'mongoose'
+import { imageReferenceSchema } from './ProblemImage.js'
 import { SOLUTION_MAX } from '../lib/review/checks.js'
 
 export const SOLUTION_PROPOSAL_MIN = 20
 export const SOLUTION_STATUSES = ['pending', 'approved', 'rejected', 'withdrawn', 'deleted']
 export const SOLUTION_REASON_MAX = 1000
 
+const imageList = {
+  type: [imageReferenceSchema],
+  default: undefined,
+  validate: [(list) => !list || list.length <= 4, 'Una solución puede tener como máximo 4 imágenes.'],
+}
+
 const solutionProposalSchema = new mongoose.Schema(
   {
     problem: { type: mongoose.Schema.Types.ObjectId, ref: 'Problem', required: true },
     author: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     body: { type: String, required: true, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX, immutable: true },
+    images: { ...imageList, immutable: true },
+    reviewedImages: imageList,
     reviewedBody: { type: String, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX },
     authorMessage: { type: String, maxlength: 500, default: '' },
     status: { type: String, enum: SOLUTION_STATUSES, default: 'pending' },
@@ -53,6 +62,7 @@ const solutionProposalSchema = new mongoose.Schema(
         body: { type: String, required: true, minlength: SOLUTION_PROPOSAL_MIN, maxlength: SOLUTION_MAX },
         // The published text when the author wrote the edit (for the diff).
         baseBody: { type: String, maxlength: SOLUTION_MAX, default: '' },
+        images: imageList,
         createdAt: { type: Date, required: true },
         conflict: { type: Boolean, default: false },
       }, { _id: false }),

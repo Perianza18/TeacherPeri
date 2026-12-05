@@ -57,7 +57,7 @@ export default function ConfirmSubmit({ onConfirm, onCancel, returnFocusRef }) {
     <div ref={boxRef} role="group" aria-labelledby={`${id}-q`} className="tp-card-quiet flex flex-col gap-3 bg-tp-surface p-4">
       <p id={`${id}-q`} className="text-[15px] font-semibold leading-6 text-tp-ink">¿Confirmas el envío? Lo revisará el equipo antes de publicarse.</p>
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-        <button ref={confirmRef} type="button" onClick={confirm} disabled={sending} aria-describedby={`${id}-q`} className="tp-button bg-tp-violet px-5 font-bold text-white disabled:opacity-60">
+        <button ref={confirmRef} type="button" onClick={confirm} disabled={sending} aria-describedby={`${id}-q`} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink disabled:opacity-60">
           {sending ? 'Enviando…' : 'Confirmar envío'}
         </button>
         <button type="button" onClick={cancel} disabled={sending} className="tp-button bg-tp-surface px-5 font-bold text-tp-ink disabled:opacity-60">Seguir editando</button>
