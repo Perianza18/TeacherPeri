@@ -6,9 +6,6 @@ export const profilePath = (username) => `/perfil/${encodeURIComponent(username)
 // A collection («Guardados» tab). The old /listas/ address still redirects.
 export const userListPath = (username, id) => `${profilePath(username)}/colecciones/${id}`
 
-const ROLE_NAMES = { user: 'Usuario', editor: 'Editor', admin: 'Admin' }
-export const roleName = (role) => ROLE_NAMES[role] ?? 'Usuario'
-
 // «hace 2 h», «ayer», «hace 3 días», then the date.
 export function relativeTime(value, now = Date.now()) {
   const date = new Date(value)

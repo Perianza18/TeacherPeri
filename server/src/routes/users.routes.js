@@ -9,7 +9,7 @@ import { decision } from '../lib/review/service.js'
 
 const router = Router()
 const isId = (value) => typeof value === 'string' && mongoose.isObjectIdOrHexString(value)
-const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\$&')
+const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const storedRoles = (role) => [role, ...Object.keys(LEGACY_ROLES).filter((value) => LEGACY_ROLES[value] === role)]
 const STAFF_ROLES = [...storedRoles('editor'), ...storedRoles('admin')]
 const ADMIN_ROLES = storedRoles('admin')
