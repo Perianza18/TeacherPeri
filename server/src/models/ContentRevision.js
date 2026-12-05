@@ -15,7 +15,7 @@
 
 import mongoose from 'mongoose'
 
-export const REVISION_TARGETS = ['problem', 'theory', 'folder', 'topic']
+export const REVISION_TARGETS = ['problem', 'theory', 'folder', 'topic', 'user']
 export const REVISION_KINDS = ['edit', 'review']
 export const REVIEW_ACTIONS = ['approved', 'rejected', 'renamed', 'applied', 'dismissed', 'merged', 'deleted', 'created', 'moved']
 

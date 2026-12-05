@@ -69,15 +69,16 @@ describe('can()', () => {
 })
 
 describe('canAssignRole()', () => {
-  it('un admin nombra editores o los regresa a user, pero no nombra admins', () => {
+  it('solo un admin puede asignar cualquiera de los tres roles', () => {
     expect(canAssignRole(as('admin'), 'editor')).toBe(true)
     expect(canAssignRole(as('admin'), 'user')).toBe(true)
-    expect(canAssignRole(as('admin'), 'admin')).toBe(false)
+    expect(canAssignRole(as('admin'), 'admin')).toBe(true)
     expect(canAssignRole(as('admin'), 'superusuario')).toBe(false)
   })
 
   it('un editor o un user no asignan roles', () => {
     expect(canAssignRole(as('editor'), 'editor')).toBe(false)
+    expect(canAssignRole(as('editor'), 'admin')).toBe(false)
     expect(canAssignRole(as('user'), 'user')).toBe(false)
   })
 })

@@ -1,8 +1,8 @@
 // Weekly rankings (/rankings): who contributed the most this week, in two
 // rankings — «Problemas» (published problems they proposed, by approval date)
 // and «Soluciones» (accepted solutions, by review date). Weeks run Monday to
-// Sunday in Mexico City time. The team (editors and admins) and anyone who
-// chose «No aparecer en los rankings» are left out.
+// Sunday in Mexico City time. Eligibility uses the account's current role
+// and the ranking preference that applies to it.
 //
 // When a week ends, its top 3 in each ranking win, for the following week, a
 // champion frame they may choose to wear (no points).
@@ -70,7 +70,10 @@ export function rankingValues(type, { from, to }) {
   return countBy(Problem, { author: { $ne: null }, ...publishedOrLegacyProblemQuery(), ...within('approvedAt') }, 'author')
 }
 
-const eligible = (user) => user && !user.hideFromRankings && !['editor', 'admin'].includes(roleOf(user))
+export function rankingExclusion(user) {
+  if (roleOf(user) !== 'user') return user?.teamRankingIncluded === false ? 'team' : null
+  return user?.hideFromRankings ? 'hidden' : null
+}
 
 const time = (date) => (date ? new Date(date).getTime() : Infinity)
 
@@ -84,17 +87,20 @@ export const compareRows = (a, b) => b.value - a.value
 // The ordered ranking: [{ rank, value, user }], biggest first; ties are broken
 // by compareRows, so places are 1, 2, 3, … and never shared.
 export async function ranking(type, range, { fields = 'username role' } = {}) {
-  const values = await rankingValues(type, range)
+  return rankingRows(await rankingValues(type, range), fields)
+}
+
+async function rankingRows(values, fields) {
   const ids = [...values.keys()]
-  const users = ids.length ? await User.find({ _id: { $in: ids } }).select(`${fields} hideFromRankings`).lean() : []
-  const rows = users.filter(eligible)
+  const users = ids.length ? await User.find({ _id: { $in: ids } }).select(`${fields} role hideFromRankings teamRankingIncluded`).lean() : []
+  const rows = users.filter((user) => !rankingExclusion(user))
     .map((user) => ({ user, ...values.get(String(user._id)) }))
     .filter((row) => row.value > 0)
     .sort(compareRows)
   return rows.map(({ user, value }, index) => ({ user, value, rank: index + 1 }))
 }
 
-// Rankings are recomputed at most once a minute; hiding yourself clears them.
+// Cache contribution counts. Read account eligibility live on every request.
 const CACHE_MS = 60 * 1000
 const cache = new Map()
 export const clearRankingCache = () => cache.clear()
@@ -103,10 +109,10 @@ export async function cachedRanking(type, period, fields, now = new Date()) {
   const range = periodRange(period, now)
   const key = `${type}|${range.from.toISOString()}`
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.rows
-  const rows = await ranking(type, range, { fields })
-  cache.set(key, { at: Date.now(), rows })
-  return rows
+  if (hit && Date.now() - hit.at < CACHE_MS) return rankingRows(hit.values, fields)
+  const values = await rankingValues(type, range)
+  cache.set(key, { at: Date.now(), values })
+  return rankingRows(values, fields)
 }
 
 const dayLabel = (date) => new Date(date.getTime() - 6 * 3600e3).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' })

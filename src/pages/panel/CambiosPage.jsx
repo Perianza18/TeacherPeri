@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import PanelShell, { LoadState } from '../../components/panel/PanelShell'
 import { PANEL, ROLE_NAMES, editLessonPath, editProblemPath, fechaHora, useApiData } from '../../lib/panel'
 
-const TARGET_NAMES = { problem: 'Problema', theory: 'Lección', folder: 'Carpeta', topic: 'Tema' }
+const TARGET_NAMES = { problem: 'Problema', theory: 'Lección', folder: 'Carpeta', topic: 'Tema', user: 'Cuenta' }
 const ACTION_LABELS = { approved: 'Aprobó', rejected: 'Rechazó', renamed: 'Renombró', applied: 'Sugerencia aplicada', dismissed: 'Sugerencia descartada', merged: 'Unió', deleted: 'Eliminó', created: 'Creó', moved: 'Movió' }
 const ACTION_VERBS = { approved: 'aprobó', rejected: 'rechazó', renamed: 'renombró', applied: 'marcó como aplicada', dismissed: 'descartó', merged: 'unió', deleted: 'eliminó', created: 'creó', moved: 'movió' }
 const ACTION_TONES = { approved: 'bg-tp-mint-soft', applied: 'bg-tp-mint-soft', rejected: 'bg-tp-coral-soft', dismissed: 'bg-tp-surface', renamed: 'bg-tp-sky-soft', merged: 'bg-tp-sky-soft', deleted: 'bg-tp-coral-soft', created: 'bg-tp-mint-soft', moved: 'bg-tp-sky-soft' }
