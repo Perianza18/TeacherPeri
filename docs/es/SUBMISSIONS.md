@@ -51,13 +51,13 @@ envío? Lo revisará el equipo antes de publicarse.», con «Confirmar envío» 
   duplicados, enlaces, caracteres repetidos y todo en mayúsculas. Los errores
   impiden guardar; las advertencias son para quien revisa.
 
-Con el enunciado pueden ir hasta 4 imágenes (ver [Imágenes en los problemas](#imágenes-en-los-problemas)).
+Se pueden adjuntar hasta 4 imágenes en total entre el enunciado y la solución opcional (ver [Imágenes en los problemas](#imágenes-en-los-problemas)).
 
 ## Tema y Subtema
 
 El formulario tiene cinco pasos numerados: 1 Enunciado, 2 Imágenes, 3 Solución
 o respuesta, 4 Tema y 5 Subtema; «Es un problema de examen» va después, sin
-número. El enunciado y las descripciones de imágenes muestran «Usa $...$ para
+número. Las imágenes de la solución opcional tienen su propio campo sin número. El enunciado y las descripciones de imágenes muestran «Usa $...$ para
 LaTeX, por ejemplo $x^2+1$.» como texto de ejemplo.
 
 «Tema» muestra las cuatro áreas (Geometría, Álgebra, Teoría de Números,
@@ -370,7 +370,7 @@ varias veces sin cambiar nada más.
 
 ## Imágenes en los problemas
 
-- **Quién las agrega:** quien propone un problema (debajo del enunciado), y editores
+- **Quién las agrega:** quien propone un problema (debajo del enunciado o dentro de la solución opcional), y editores
   y admins en `/panel/problemas/:id/editar` (debajo del enunciado o dentro de la
   solución). Hasta 4 por problema, cada una con una descripción obligatoria en
   español (texto alternativo, de 5 a 300 caracteres). Editores y admins las ven, con su

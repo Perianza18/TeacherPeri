@@ -38,6 +38,10 @@ async function mockApi(page, user) {
     }
     if (pathname.startsWith('/api/images/')) return route.fulfill({ body: PNG, contentType: 'image/png' })
     if (pathname === '/api/images' && method === 'POST') return route.fulfill({ json: { _id: 'img-new' } })
+    if (pathname === '/api/submissions' && method === 'POST') {
+      submissions.push(request.postDataJSON())
+      return route.fulfill({ status: 201, json: { _id: 'p1', codigo: 'TP-1' } })
+    }
     if (pathname === '/api/solutions' && method === 'POST') {
       submissions.push(request.postDataJSON())
       return route.fulfill({ status: 201, json: { id: 'submitted' } })
@@ -138,4 +142,29 @@ test('Editor quita imágenes en Revisión y Edición', async ({ page }) => {
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
   await expect.poll(() => edits).toEqual([{ body: BODY, images: [] }])
   expect(await fits(page)).toBe(true)
+})
+
+
+test('adjuntar una imagen a la solución opcional de un problema', async ({ page }) => {
+  const submissions = await mockApi(page, USER)
+  await page.goto('/entrenamiento/problemas/proponer')
+  await page.getByRole('textbox', { name: 'Enunciado' }).fill(PROBLEM.enunciado)
+  await expect(page.getByRole('button', { name: 'Agregar imagen', exact: true })).toHaveCount(1)
+  await page.getByRole('button', { name: 'Agregar solución' }).click()
+  const solution = page.locator('.tp-card-quiet').filter({
+    has: page.getByRole('textbox', { name: 'Solución o respuesta (opcional)', exact: true }),
+  })
+  await expect(solution.getByRole('button', { name: 'Agregar imagen', exact: true })).toBeVisible()
+  await expect(solution.getByText('Imágenes (opcional)', { exact: true })).toBeVisible()
+  await solution.locator('input[type=file]').setInputFiles({ name: 'figura.png', mimeType: 'image/png', buffer: PNG })
+  await solution.getByRole('textbox', { name: 'Descripción de la imagen 1' }).fill(ATTACHMENT.alt)
+  expect(await fits(page)).toBe(true)
+  await page.getByRole('button', { name: 'Enviar a revisión', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirmar envío', exact: true }).click()
+  await expect.poll(() => submissions).toMatchObject([{
+    enunciado: PROBLEM.enunciado,
+    solution: '',
+    images: [{ ...ATTACHMENT, image: 'img-new' }],
+    includesSolutionImages: true,
+  }])
 })

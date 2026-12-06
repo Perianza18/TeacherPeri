@@ -25,7 +25,7 @@ import { can, roleOf } from '../permissions.js'
 import { recordReview } from '../activity.js'
 import { awardBadges } from '../badges.js'
 import { folderPath, parseFolderName } from '../examFolders.js'
-import { parseProposal, derivedProblemFields, proposalFromProblem, statementImages, vocabulary } from '../submissions.js'
+import { parseProposal, derivedProblemFields, proposalFromProblem, proposalImages, submissionImages, vocabulary } from '../submissions.js'
 import { personView, PERSON_FIELDS } from '../personView.js'
 import { imageUrl } from '../images.js'
 import { examFolderMap, examFoldersOfProblem, folderAndDescendants, syncFolderExams, syncProblemExams } from '../examSync.js'
@@ -90,7 +90,7 @@ function describeProposal(proposal, ctx) {
     examFolder: proposal.examFolder ? folderPath(proposal.examFolder, ctx.foldersById).join(' › ') : null,
     examFolderStatus: proposal.examFolder ? ctx.foldersById.get(String(proposal.examFolder))?.reviewStatus ?? 'missing' : null,
     problemNumber: proposal.problemNumber ?? null,
-    images: statementImages(proposal.images).map((entry) => ({ ...entry, url: imageUrl(entry.image) })),
+    images: proposalImages(proposal.images).map((entry) => ({ ...entry, url: imageUrl(entry.image) })),
   }
 }
 
@@ -138,7 +138,10 @@ export async function showSubmission(ref) {
   const ctx = await reviewContext(problem?._id)
   const proposed = describeProposal(submission.proposed, ctx)
   const live = problem?.publicationStatus === 'published' ? describeProposal(proposalFromProblem(problem, ctx.foldersById), ctx) : null
-  const changedFields = live ? Object.keys(proposed).filter((key) => JSON.stringify(proposed[key]) !== JSON.stringify(live[key])) : []
+  const compared = live && !submission.proposed.includesSolutionImages
+    ? { ...live, images: live.images.filter((entry) => entry.placement === 'statement') }
+    : live
+  const changedFields = compared ? Object.keys(proposed).filter((key) => JSON.stringify(proposed[key]) !== JSON.stringify(compared[key])) : []
   return {
     id: String(submission._id),
     status: submission.status,
@@ -238,9 +241,9 @@ function checkVersion(submission, updatedAt) {
 
 function reviewProposal(input, submission, fixes, ctx) {
   if (!input) return applyFixes(submission.proposed.toObject(), fixes, ctx)
-  const parsed = parseProposal(input)
+  const parsed = parseProposal({ ...input, includesSolutionImages: submission.proposed.includesSolutionImages })
   if (parsed.error) throw new ReviewError(parsed.error)
-  const existing = statementImages(submission.proposed.images)
+  const existing = proposalImages(submission.proposed.images)
   const keep = new Set(parsed.proposal.images.map((entry) => entry.image))
   if (parsed.proposal.images.some((entry) => !existing.some((old) => old.image === entry.image))) {
     throw new ReviewError('Solo puedes conservar o quitar imágenes de este envío.')
@@ -317,9 +320,7 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
     ...(input || submission.originalSolution !== undefined || proposal.solution ? { solution: proposal.solution || undefined } : {}),
     topics: proposal.topics,
     tags: proposal.tags,
-    // The statement pictures come from the proposal; pictures an editor put in
-    // the solution stay.
-    images: [...statementImages(proposal.images), ...(problem.images || []).filter((entry) => entry.placement === 'solution').map((entry) => ({ image: entry.image, alt: entry.alt, placement: 'solution' }))],
+    images: submissionImages(proposal, problem.images),
     ...derived,
     ...(fixes.difficulty ? { difficulty: fixes.difficulty } : {}),
     sourceAttribution: fixes.attribution || (keepCredit ? problem.sourceAttribution : autoCredit),

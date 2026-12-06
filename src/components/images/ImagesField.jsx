@@ -8,12 +8,12 @@ import StepNumber from '../submissions/StepNumber'
 // `value` is [{ image, alt, placement }]. `allowSolution` (editors and admins)
 // lets a picture go inside the solution instead of under the statement.
 // `step` shows the numbered circle of «Proponer un problema».
-export default function ImagesField({ value, onChange, token, allowSolution = false, step = null, onUploading }) {
+export default function ImagesField({ value, onChange, token, allowSolution = false, step = null, onUploading, placement = 'statement', otherImageCount = 0, disabled = false }) {
   const id = useId()
   const fileInput = useRef(null)
   const replaceIndex = useRef(null)
   const [state, setState] = useState({ busy: false, error: null })
-  const full = value.length >= IMAGES_PER_PROBLEM
+  const full = value.length + otherImageCount >= IMAGES_PER_PROBLEM
 
   const pick = (index = null) => {
     replaceIndex.current = index
@@ -28,7 +28,7 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
     try {
       const uploaded = await uploadImage(file, token)
       const index = replaceIndex.current
-      if (index === null) onChange([...value, { image: uploaded._id, alt: '', placement: 'statement' }])
+      if (index === null) onChange([...value, { image: uploaded._id, alt: '', placement }])
       else onChange(value.map((entry, i) => (i === index ? { ...entry, image: uploaded._id } : entry)))
       setState({ busy: false, error: null })
     } catch (error) {
@@ -46,7 +46,7 @@ export default function ImagesField({ value, onChange, token, allowSolution = fa
   }
 
   return (
-    <fieldset disabled={state.busy} className="flex min-w-0 flex-col gap-3 text-tp-ink">
+    <fieldset disabled={disabled || state.busy} className="flex min-w-0 flex-col gap-3 text-tp-ink">
       <div>
         <p className="flex items-center gap-2 text-sm font-bold text-tp-ink">{step && <StepNumber n={step} />}Imágenes <span className="font-semibold text-tp-ink">(opcional)</span></p>
         <p id={`${id}-ayuda`} className="mt-1 text-sm text-tp-ink">Hasta {IMAGES_PER_PROBLEM} imágenes PNG, JPG o WebP, de máximo 5 MB cada una. Añade una descripción para quien no pueda verlas.</p>
