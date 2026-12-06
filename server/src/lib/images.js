@@ -99,7 +99,7 @@ export async function storeUpload(buffer, ownerId) {
 }
 
 // Reads the `images` list a browser sent: [{ image, alt, placement }].
-// `allowSolution` is for editors and admins; users only add images to the statement.
+// `allowSolution` also accepts attachments placed inside the solution.
 export function parseImageList(value, { allowSolution = false, communitySolution = false } = {}) {
   if (value === undefined || value === null) return { images: [] }
   if (!Array.isArray(value)) return { error: 'La lista de imágenes no es válida.' }

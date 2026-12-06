@@ -61,7 +61,7 @@ describe('Subir imágenes', () => {
 })
 
 describe('Imágenes en propuestas', () => {
-  it('cada imagen necesita su descripción; máximo 4; solo imágenes propias; solo en el enunciado', async () => {
+  it('cada imagen necesita su descripción; máximo 4; solo imágenes propias; los envíos antiguos solo aceptan imágenes en el enunciado', async () => {
     const { ana, beto, geometria } = await setup()
     const mine = (await upload(ana.token, await png(400, 300))).body._id
     const others = (await upload(beto.token, await png(400, 300))).body._id
@@ -89,6 +89,41 @@ describe('Imágenes en propuestas', () => {
     expect((await request(app).post(`/api/review/submissions/${submission._id}/approve`).set(as(admin.token)).send({})).status).toBe(200)
     const live = await request(app).get(`/api/problems/${sent.body._id}`)
     expect(live.body.images).toEqual([{ image: id, alt: 'Triángulo ABC.', placement: 'statement' }])
+  })
+
+  it('publica la imagen de una solución y conserva la versión publicada hasta aprobar una edición', async () => {
+    const { ana, admin, geometria } = await setup()
+    const image = (await upload(ana.token, await png(50, 50))).body._id
+    const figure = { image, alt: 'Ángulos marcados para calcular la solución.', placement: 'solution' }
+    const base = { enunciado: STATEMENT, topics: [String(geometria._id)] }
+    const propose = (body) => request(app).post('/api/submissions').set(as(ana.token)).send(body)
+    const initial = { ...base, includesSolutionImages: true, images: [figure] }
+    const sent = await propose(initial)
+    expect(sent.status).toBe(201)
+    expect(sent.body.proposal.images).toEqual([figure])
+
+    const approve = async (proposal) => {
+      const pending = await ProblemSubmission.findOne({ problem: sent.body._id, status: 'pending' }).lean()
+      return request(app).post(`/api/review/submissions/${pending._id}/approve`).set(as(admin.token)).send({ proposal })
+    }
+    const published = () => request(app).get(`/api/problems/${sent.body._id}`)
+    const revise = (body) => request(app).put(`/api/submissions/mine/${sent.body._id}`).set(as(ana.token)).send(body)
+    const queue = await request(app).get('/api/review').set(as(admin.token))
+    expect(queue.body.submissions[0].images).toEqual([{ ...figure, url: `/api/images/${image}` }])
+    expect((await approve(initial)).status).toBe(200)
+    expect((await published()).body.images).toEqual([figure])
+
+    // An older proposal made while the solution image was already public.
+    const legacyEdit = { ...base, solution: 'Cuenta los grados marcados en la figura.' }
+    expect((await revise(legacyEdit)).status).toBe(200)
+    expect((await approve(legacyEdit)).status).toBe(200)
+    expect((await published()).body.images).toEqual([figure])
+
+    const removal = { ...legacyEdit, includesSolutionImages: true, images: [] }
+    expect((await revise(removal)).status).toBe(200)
+    expect((await published()).body.images).toEqual([figure])
+    expect((await approve(removal)).status).toBe(200)
+    expect((await published()).body.images).toEqual([])
   })
 
   it('al quitar una imagen de un borrador, la imagen se borra', async () => {

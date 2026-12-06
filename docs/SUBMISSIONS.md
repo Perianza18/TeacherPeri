@@ -47,7 +47,7 @@ publicarse.», with «Confirmar envío» and «Seguir editando».
   folder, duplicates and near duplicates, links, repeated characters and all caps.
   Errors block saving; warnings are for the reviewer.
 
-Up to 4 images may go with the statement (see [Images in problems](#images-in-problems)).
+Up to 4 images in total may go with the statement or the optional solution (see [Images in problems](#images-in-problems)).
 
 ## Solution (optional)
 
@@ -60,7 +60,7 @@ problem's «Solución». A proposal without one leaves the live solution as it i
 
 The form has five numbered steps: 1 Enunciado, 2 Imágenes, 3 Solución o
 respuesta, 4 Tema and 5 Subtema; «Es un problema de examen» follows without a
-number. Statement and image descriptions show «Usa $...$ para LaTeX, por
+number. Optional solution images have their own unnumbered field. Statement and image descriptions show «Usa $...$ para LaTeX, por
 ejemplo $x^2+1$.» as placeholder.
 
 «Tema» shows the four áreas (Geometría, Álgebra, Teoría de Números,
@@ -361,7 +361,7 @@ It is additive and idempotent.
 
 ## Images in problems
 
-- **Who adds them:** anyone proposing a problem (under the statement), and editors
+- **Who adds them:** anyone proposing a problem (under the statement or inside the optional solution), and editors
   and admins on `/panel/problemas/:id/editar` (under the statement or inside the
   solution). Up to 4 per problem, each with a required Spanish description (alt
   text, 5–300 characters). Editors and admins see them, with their descriptions, in Revisión.
