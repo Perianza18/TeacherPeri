@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { usePageMeta } from '../../hooks/usePageMeta'
+import { copyFor, LANGS } from './eliasRecruiterContent'
 import periArmadura from '../../assets/equipo/peri-armadura.webp'
 import periVolando from '../../assets/equipo/peri-volando.webp'
 import periPlanos from '../../assets/equipo/peri-planos.webp'
@@ -9,29 +10,26 @@ import periJetPlanos from '../../assets/equipo/peri-jet-planos.webp'
 import piramide from '../../assets/equipo/tgz-pyramid.webp'
 import skyline from '../../assets/equipo/yyz-skyline.webp'
 import reactorPi from '../../assets/equipo/reactor-pi.webp'
-import fotoConCath from '../../assets/equipo/con-elias.webp'
-import fotoStella from '../../assets/equipo/stella.webp'
-import fotoMicrosoft from '../../assets/equipo/elias-microsoft.webp'
-import fotoMascara from '../../assets/equipo/elias-mascara.webp'
 
 // Elías's portfolio page at /equipo/elias/recruiter, without the site menu.
 // It is not in the navbar, the sitemap or any link on the site: Elías shares
 // the URL directly. /equipo/elias (EliasPage.jsx) is a separate page.
-// Everything on it lives in this file (plus its pictures in
-// src/assets/equipo/), so changes here don't touch anyone else's page.
+// Everything on it lives in this file, its words (Spanish and English, side by
+// side) in eliasRecruiterContent.js and its pictures in src/assets/equipo/, so
+// changes here don't touch anyone else's page.
+//
+// It is the only page of the site with an English version. The language comes
+// from ?lang=es or ?lang=en, then the visitor's last choice, then the browser.
 //
 // Its own look, not TeacherPeri's: Peri's workshop. Peri wears a red-and-gold
-// suit of armour, and the page is a lab seen through a helmet display: corner
-// brackets, a readout of the section you are in and an altitude gauge that
-// follows the scroll. One story runs down the page and ties it together: the
-// system boots, the armour is built from its blueprint as you scroll, we open
-// Elías's file, his missions (olympiads) and his training centre (teaching), a
-// jet made of bricks builds itself in the hangar and takes off with his
-// projects on board, then his flight log (school and jobs), and the page ends
-// in the sky.
-//
-// What is written about Elías comes from his CVs (2024 and 2026). Personal
-// details on them (phone, e-mail, address, grades) stay off the page.
+// suit of armour and the page is a calm dark lab: one card style, three fonts
+// (Chakra Petch for titles, JetBrains Mono for labels and numbers, Inter for
+// text) and a slim bar at the bottom with the section you are in. One story
+// runs down the page: the armour is built from its blueprint as you scroll, we
+// open Elías's file and his missions (olympiads), a jet made of bricks builds
+// itself in the hangar and takes off, and aboard it are his flight log (school
+// and jobs), his training centre (teaching), his projects and his tools. The
+// page ends in the sky.
 //
 // Pictures: peri-armadura.webp and peri-volando.webp are the armoured Peri
 // drawings cut out of their white background; peri-planos.webp is
@@ -49,6 +47,7 @@ const C = {
   red: '#d6282f',
   redInk: '#b01c23', // red text on the boarding pass's paper
   gold: '#ffb627',
+  coral: '#ff6b6b',
   ink: '#0b1020',
 }
 // The CV, served from public/cv/. null hides the button: set it to
@@ -58,193 +57,65 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;60
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 const BODY = "'Inter', ui-sans-serif, system-ui, sans-serif"
 
-// ---------- Content ----------
+// ---------- Language ----------
 
-// What I'm up to right now, a strip under the hero.
-const NOW = [
-  'Estudiando Computación en Toronto',
-  'Construyendo TeacherPeri con Catherine',
-  'Programando Stella, nuestro videojuego',
-  'Entrenando a la selección de Chiapas',
-  'Sobreviviendo a finales',
-]
+const CopyContext = createContext(copyFor('es'))
+const useCopy = () => useContext(CopyContext)
 
-// The armour's systems, in the order the assembly reaches them (it is built
-// from the feet up). `at`: how much of the armour must be built for it to say OK.
-const SYSTEMS = [
-  { name: 'Propulsores', ok: 'en línea', at: 0.12 },
-  { name: 'Aletas', ok: 'listas para escribir demostraciones', at: 0.4 },
-  { name: 'Reactor π', ok: 'carga completa', at: 0.62 },
-  { name: 'Casco', ok: 'modo concentración', at: 0.86 },
-  { name: 'Modo olimpiada', ok: 'desbloqueado', at: 0.96 },
-]
+const LANG_KEY = 'elias-recruiter-lang'
 
-// Elías's file.
-const DOSSIER = [
-  ['Nombre', 'Elías Perianza Robles'],
-  ['Alias', 'TeacherPeri'],
-  ['Origen', 'Chiapas, México'],
-  ['Base', 'Mississauga, Canadá'],
-  ['Estudia', 'Ciencias de la Computación · U of T Mississauga'],
-  ['Idiomas', 'Español, inglés y un poco de francés'],
-  ['Equipo', 'Con Catherine (TeacherCath)'],
-]
-
-const BIO = [
-  '¡Hola! Soy Elías, de Chiapas. Hoy estudio Ciencias de la Computación en la Universidad de Toronto Mississauga, en Canadá. Entrar ahí fue el resultado de años de preparación, sobre todo en las olimpiadas, y no habría sido posible sin mis amigos, mis profesores y, sobre todo, mi familia.',
-  'Empecé en las olimpiadas de matemáticas en primaria, con los campeonatos estatales de Chiapas en 2016, y llevo más de ocho años entre entrenamientos y competencias. En el camino pasé por la OMMEB, la ONMAPS, el GAU55 y la OMM, donde gané bronce en 2023 y plata en 2024, y di el discurso de la ceremonia de premiación.',
-  'Me interesa combinar el pensamiento lógico con la creatividad para crear cosas nuevas, sobre todo en computación y emprendimiento.',
-  'Desde 2023 también enseño. Entreno a estudiantes de Chiapas para la olimpiada y doy talleres a profes de matemáticas.',
-  'Junto con Catherine hago TeacherPeri, un lugar con los recursos que nos hubiera gustado tener cuando empezamos a prepararnos para las olimpiadas.',
-]
-
-// Scholarships and other honours, as chips under the file.
-const HONOURS = [
-  ['silver', 'Plata nacional en la 38.ª OMM (2024) y discurso de la premiación'],
-  ['gold', 'Reconocimiento René Descartes por el promedio más alto de la generación 2022–2025'],
-  ['gold', 'Reconocimiento Anáhuac a la Excelencia Académica (generación 2025)'],
-  ['gold', 'Beca UNAM al Mérito Académico'],
-  ['gold', 'President’s Scholar of Excellence · U of T'],
-  ['gold', 'U of T International Scholar Award'],
-  ['gold', 'Dean’s List Scholar · UTM (invierno 2026)'],
-  ['gold', 'UTM Entrance Award'],
-]
-
-// Olympiads, one card each: the two big ones, then the rest behind «ver
-// más». medals: [kind, text]. kind: 'gold' | 'silver' | 'bronze' (also used
-// for 1.º, 2.º and 3.er lugar), 'mention', or 'team' (selected for a team).
-// The tally below counts every text that starts with «Plata/Bronce/Oro
-// nacional», so write national medals that way.
-const MISSIONS = [
-  {
-    title: 'OMM', full: 'Olimpiada Mexicana de Matemáticas',
-    about: 'La olimpiada nacional de prepa, la más difícil del país.',
-    medals: [['silver', 'Plata nacional · 38.ª OMM (2024)'], ['bronze', 'Bronce nacional · 37.ª OMM (2023)'], ['team', 'Seleccionado por Chiapas · 36.ª OMM (2022)'], ['gold', 'Oro · Olimpiada Regional del Sureste (2024)'], ['silver', 'Plata · Olimpiada Regional del Sureste (2023)'], ['gold', 'Oro, plata y bronce estatales · Chiapas (2020–2024)']],
-    extra: 'Además, di el discurso de la ceremonia de premiación.',
-  },
-  {
-    title: 'OMMEB', full: 'Olimpiada Mexicana de Matemáticas para Educación Básica',
-    about: 'Aquí llegaron mis primeros nacionales.',
-    medals: [['silver', 'Plata nacional · 5.ª OMMEB (2021)'], ['bronze', 'Bronce nacional · 4.ª OMMEB (2020)'], ['bronze', 'Bronce nacional · 2.ª OMMEB (2018)'], ['gold', 'Oro estatal · OMMEB en Chiapas (2017–2021)']],
-  },
-]
-const MORE_MISSIONS = [
-  {
-    title: 'ONMAPS', full: 'Olimpiada Nacional de Matemáticas para Alumnos de Primaria y Secundaria',
-    medals: [['silver', 'Plata nacional · XX ONMAPS (2021)'], ['silver', 'Plata nacional · XXI ONMAPS (2021)'], ['bronze', 'Bronce nacional · XXII ONMAPS (2022)'], ['gold', 'Oro y plata estatales · Chiapas (2021–2022)']],
-  },
-  {
-    title: 'R³', full: 'Olimpiada Nacional de Matemáticas «Roberto Ramírez Ramírez»',
-    medals: [['bronze', 'Bronce nacional (2024–2025)'], ['gold', 'Oro estatal · Chiapas (2023–2024)'], ['team', 'Seleccionado por Chiapas · 1.ª edición (2023)']],
-  },
-  {
-    title: 'GAU55', full: 'Concurso Nacional de Matemáticas Carl Friedrich Gauss',
-    medals: [['silver', 'Plata nacional · VII GAU55 (2024)'], ['bronze', 'Bronce nacional · VI GAU55 (2023)'], ['silver', '2.º lugar nacional · II GAU55 (2019)'], ['bronze', '3.er lugar nacional · III GAU55 (2020)'], ['mention', 'Mención honorífica · IV GAU55 (2021)']],
-  },
-  {
-    title: 'Otoño', full: 'Olimpiada de Otoño (CARMA)',
-    medals: [['mention', 'Mención honorífica nacional · IX edición (2019)']],
-  },
-  {
-    title: 'Física', full: 'Olimpiada Nacional de Física y Concurso Mexicano de Física',
-    medals: [['bronze', 'Bronce · Olimpiada Nacional de Física en Chiapas (2024)'], ['team', 'Seleccionado por Chiapas · Concurso Mexicano de Física (2022)']],
-  },
-]
-const NATIONAL = [...MISSIONS, ...MORE_MISSIONS].flatMap((m) => m.medals).filter(([, text]) => /^(Oro|Plata|Bronce) nacional/.test(text))
-const count = (word) => String(NATIONAL.filter(([, text]) => text.startsWith(word)).length)
-const HERO_STATS = [[String(NATIONAL.length), 'Medallas nacionales'], ['100+', 'Estudiantes entrenados'], ['8+', 'Años compitiendo']]
-const TALLY = [['Medallas nacionales', String(NATIONAL.length)], ['Platas', count('Plata')], ['Bronces', count('Bronce')], ['Años compitiendo', '8+']]
-
-// Teaching. SQUADS: each number is drawn as that many little penguins (n).
-const SQUADS = [
-  { n: 100, big: '100+', label: 'estudiantes entrenados, de 3.º de primaria a prepa', color: C.cyan },
-  { n: 30, big: '30+', label: 'profes en mis talleres', color: C.gold },
-  { n: 5, big: '5+', label: 'doctores con quienes diseñé materiales', color: C.ice },
-  { n: 2, big: '2', label: 'alumnos que llevé a clasificar a la EMIC', color: '#ff6b6b' },
-]
-// Each role gets an embroidered badge on the badge board. icon: 'compass' | 'mic' | 'board' | 'globe'.
-const TRAINING = [
-  { icon: 'compass', when: '2023 – hoy', title: 'Entrenador de olimpiada', where: 'Selección de Chiapas de la OMM e instituciones aliadas', text: 'Preparo a estudiantes para las selecciones estatales y diseño materiales junto con profesores con doctorado.' },
-  { icon: 'mic', when: '2023', title: 'Ponente invitado', where: 'XIV Congreso Estatal de la Enseñanza de las Matemáticas', text: 'Di un taller de matemáticas por invitación de la Secretaría de Educación de Chiapas y la Asociación Nacional de Profesores de Matemáticas.' },
-  { icon: 'board', when: '2024', title: 'Profesor invitado', where: 'XXVIII OEMAPS y II OEMMS', text: 'Di los talleres de introducción a la olimpiada para profes de matemáticas.' },
-  { icon: 'globe', when: 'Voluntariado', title: 'Embajador', where: 'University of Wisconsin–Madison', text: 'Represento sus programas preuniversitarios.' },
-]
-
-// Projects. A project without a picture shows `visual` instead: 'bars' (a
-// small chart of `bars`) or 'flow' (the steps in `flow`). link: null while its
-// code is not public, which shows no button. stack: 4 at most.
-const PROJECTS = [
-  {
-    bay: 'Bahía 01',
-    name: 'TeacherPeri',
-    tag: 'con Catherine',
-    what: 'Una plataforma gratuita para aprender matemáticas y prepararse para las olimpiadas, con teoría, problemas, exámenes de práctica y rutas de estudio que guardan tu progreso.',
-    stack: ['React 19', 'Express 5', 'MongoDB', 'Playwright'],
-    link: { label: 'Ver plataforma', href: '/', primary: true },
-    image: { src: '/og-image.png', alt: 'Vista previa de TeacherPeri con Peri y Cath' },
-  },
-  {
-    bay: 'Bahía 02',
-    name: 'Stella',
-    tag: 'en desarrollo con Catherine',
-    what: 'Un videojuego de aventura en pixel art donde acompañas a una pequeña nutria espacial en un viaje lleno de acertijos y desafíos, para que niñas y niños aprendan a resolver problemas jugando.',
-    stack: ['Unity', 'C#', 'Python'],
-    link: { label: 'GitHub', href: 'https://github.com/Perianza18/Stella' },
-    image: { src: fotoStella, alt: 'Portada de Stella, la búsqueda de la piedra perfecta' },
-  },
-  {
-    bay: 'Bahía 03',
-    name: 'Clasificador de problemas',
-    tag: 'IA para olimpiadas',
-    what: 'Un modelo que lee un problema de olimpiada y adivina su tema. Lo entrené desde cero con 4 459 problemas y acierta el 88.3% de las veces, más que unas reglas por palabras clave y que un modelo de lenguaje pequeño.',
-    stack: ['Python', 'PyTorch', 'Hugging Face'],
-    link: null,
-    visual: 'bars',
-    bars: [['Mi modelo', 88.3], ['Palabras clave', 72.4], ['LLM pequeño', 26.3]],
-  },
-  {
-    bay: 'Bahía 04',
-    name: 'Agente de contacto',
-    tag: 'automatización con IA',
-    what: 'Un agente con un modelo de lenguaje que investiga a quién escribirle y redacta correos en español e inglés usando Gmail y Drive. Una persona revisa cada paso antes de enviar nada.',
-    stack: ['JavaScript', 'Apps Script', 'MCP'],
-    link: null,
-    visual: 'flow',
-    flow: ['Investigar', 'Redactar', 'Revisar', 'Enviar'],
-  },
-]
-
-// The flight from Chiapas to Toronto: the two airports (Tuxtla Gutiérrez and
-// Toronto Pearson, which is in Mississauga) and the great-circle distance
-// between them.
-const ROUTE = {
-  from: { code: 'TGZ', city: 'Tuxtla Gutiérrez, Chiapas', coord: '16.56° N · 93.02° O' },
-  to: { code: 'YYZ', city: 'Toronto, Ontario', coord: '43.68° N · 79.62° O' },
-  km: 3269,
+// Without ?lang in the address: the visitor's last choice, then the browser's
+// language (Spanish gets Spanish, everyone else English).
+function defaultLang() {
+  try {
+    const saved = window.localStorage.getItem(LANG_KEY)
+    if (LANGS.includes(saved)) return saved
+  } catch { /* storage may be blocked */ }
+  return /^es\b/i.test(window.navigator.language ?? '') ? 'es' : 'en'
 }
 
-// School and jobs, oldest first: the itinerary on the boarding pass.
-const LOG = [
-  { when: '2022 – 2025', place: 'Chiapas', where: 'Universidad de Ciencia y Tecnología Descartes', what: 'La prepa. Terminé con promedio de 10, el más alto de mi generación, y me llevé el Reconocimiento René Descartes, el Reconocimiento Anáhuac a la Excelencia Académica y la beca UNAM al Mérito Académico.' },
-  { when: 'Sept. 2025 – 2030', place: 'Mississauga', where: 'University of Toronto Mississauga', what: 'Ciencias de la Computación (Specialist), con minor en Negocios, Ciencia y Emprendimiento. En el programa Co-op de prácticas desde agosto de 2026.' },
-  { when: 'Jun. – ago. 2026', place: 'Oakville', where: 'Appleby College', what: 'Staff del programa internacional de verano. Me encargaba de la seguridad, las actividades y las excursiones durante ocho semanas.' },
-  { when: 'Ago. 2026 – hoy', place: 'Mississauga', where: 'Residencias de UTM', what: 'Facilitador de comunidad. Organizo sesiones académicas y de repaso para exámenes en una residencia de primer año.' },
-]
+// The page's language and a function to switch it. Switching rewrites ?lang in
+// the address without reloading, and keeps what you were reading where it was:
+// the two languages have different lengths, so after the switch the page
+// scrolls by however much that moved.
+function useLang() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [fallback] = useState(defaultLang)
+  const asked = new URLSearchParams(location.search).get('lang')
+  const lang = LANGS.includes(asked) ? asked : fallback
+  const anchor = useRef(null)
 
-const ALBUM = [
-  // pos: which part of the photo stays in the frame (the selfie is square and
-  // Catherine is at its left edge, so it keeps the left side)
-  { src: fotoConCath, pos: 'left center', alt: 'Selfie de Elías con Catherine en la OMM 2024, los dos con playeras de «homotecia positiva»', caption: 'TeacherPeri y TeacherCath · OMM 2024' },
-  { src: fotoMicrosoft, pos: 'center 40%', alt: 'Elías de traje, sonriendo frente al logo de Microsoft en una oficina', caption: 'En las oficinas de Microsoft' },
-  { src: fotoMascara, pos: 'center 35%', alt: 'Elías con una máscara roja de Spider-Man y una sudadera de la Universidad de Toronto', caption: 'Identidad secreta · Toronto' },
-]
+  const switchTo = (next) => {
+    if (next === lang) return
+    try { window.localStorage.setItem(LANG_KEY, next) } catch { /* storage may be blocked */ }
+    const inView = [...document.querySelectorAll('.peri-page [data-hud]')].filter((el) => el.getBoundingClientRect().top <= window.innerHeight / 2).pop()
+    if (inView) {
+      const box = inView.getBoundingClientRect()
+      // How far through the section the middle of the screen is.
+      anchor.current = { el: inView, at: (window.innerHeight / 2 - box.top) / box.height }
+    }
+    const search = new URLSearchParams(location.search)
+    search.set('lang', next)
+    navigate({ search: `?${search}`, hash: location.hash }, { replace: true })
+  }
 
-const LINKS = [
-  { label: 'Entrar a TeacherPeri', to: '/', primary: true },
-  { label: 'Visitar a TeacherCath', to: '/equipo/catherine' },
-  { label: 'Equipo', to: '/equipo' },
-  { label: 'GitHub', href: 'https://github.com/Perianza18' },
-]
+  useLayoutEffect(() => {
+    const kept = anchor.current
+    anchor.current = null
+    if (!kept || window.scrollY === 0) return
+    const box = kept.el.getBoundingClientRect()
+    window.scrollTo({ top: window.scrollY + box.top + kept.at * box.height - window.innerHeight / 2, behavior: 'instant' })
+  }, [lang])
+
+  useEffect(() => {
+    const before = document.documentElement.lang
+    document.documentElement.lang = lang
+    return () => { document.documentElement.lang = before }
+  }, [lang])
+
+  return [lang, switchTo]
+}
 
 // ---------- Motion helpers ----------
 
@@ -298,12 +169,13 @@ function Kicker({ children, className = '', color = C.cyan }) {
   return <p className={`peri-mono text-[13px] ${className}`} style={{ color }}><span aria-hidden="true">// </span>{keepPi(children)}</p>
 }
 
-// room: a little smaller on phones, to fit inside a room of the ship.
-function SectionHead({ id, kicker, title, children, center = false, room = false }) {
+// room: a little smaller on phones, to fit inside a room of the ship. half:
+// smaller on wide screens, for a title that only has half the width.
+function SectionHead({ id, kicker, title, children, center = false, room = false, half = false }) {
   return (
     <div className={center ? 'text-center' : ''}>
       <Kicker>{kicker}</Kicker>
-      <h2 id={id} className={`peri-display peri-glow mt-2 text-balance font-bold uppercase leading-[.95] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
+      <h2 id={id} className={`peri-display peri-glow mt-2 text-balance font-bold uppercase leading-[.95] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : half ? 'text-[clamp(38px,5.6vw,70px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
       {children && <p className={`mt-4 max-w-[620px] text-[16px] leading-7 ${center ? 'mx-auto' : ''}`} style={{ color: C.muted }}>{children}</p>}
     </div>
   )
@@ -328,11 +200,12 @@ function Chip({ dot, className = '', children }) {
 
 // A line of light that carries the story from one section to the next.
 function Conduit({ to }) {
+  const { transfer } = useCopy()
   return (
     <div aria-hidden="true" className="relative mx-auto mb-5 flex h-24 w-full flex-col items-center">
       <span className="absolute left-1/2 top-0 h-16 w-px -translate-x-1/2" style={{ background: `linear-gradient(transparent, ${C.cyan}88, transparent)` }} />
       <span className="absolute left-1/2 top-0 h-6 w-[3px] -translate-x-1/2 rounded-full motion-safe:animate-[peri-flow_2.4s_linear_infinite]" style={{ background: C.ice, boxShadow: `0 0 12px 2px ${C.cyan}` }} />
-      <span className="peri-mono absolute bottom-0 whitespace-nowrap text-[13px]" style={{ color: `${C.cyan}cc` }}>▼ transfiriendo a {to}</span>
+      <span className="peri-mono absolute bottom-0 whitespace-nowrap text-[13px]" style={{ color: `${C.cyan}cc` }}>▼ {transfer.to} {transfer[to]}</span>
     </div>
   )
 }
@@ -392,8 +265,9 @@ function MedalHex({ kind, className = 'h-6 w-6' }) {
 // A slim bar along the bottom (hidden on phones): the section you are in and
 // how far down the page you are.
 function Hud() {
+  const copy = useCopy()
   const pct = useRef(null)
-  const [where, setWhere] = useState('Arranque')
+  const [where, setWhere] = useState(null)
   const measure = useCallback(() => {
     const max = document.documentElement.scrollHeight - window.innerHeight
     const p = max > 0 ? clamp01(window.scrollY / max) : 0
@@ -409,7 +283,7 @@ function Hud() {
   }, [])
   return (
     <div aria-hidden="true" className="peri-mono pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-9 items-center justify-between border-t px-6 text-[12px] md:flex" style={{ borderColor: 'rgba(6,182,212,.2)', background: 'rgba(4,7,15,.94)', color: C.text }}>
-      <span className="flex items-center gap-2.5"><span className="size-2 rounded-full" style={{ background: C.gold }} />{where}</span>
+      <span className="flex items-center gap-2.5"><span className="size-2 rounded-full" style={{ background: C.gold }} />{copy[where ?? 'hero'].hud}</span>
       <span><span ref={pct}>000</span>%</span>
     </div>
   )
@@ -420,7 +294,8 @@ function Hud() {
 // The quick-access pill, fixed at the top right of the whole page. On phones it
 // slides away while you scroll down, so it never sits on a title, and comes
 // back as soon as you scroll up.
-function QuickAccess() {
+function QuickAccess({ lang, onSwitch }) {
+  const { pill } = useCopy()
   const last = useRef(0)
   const [hidden, setHidden] = useState(false)
   const measure = useCallback(() => {
@@ -430,12 +305,19 @@ function QuickAccess() {
     last.current = y
   }, [])
   useOnScroll(measure)
-  if (!CV_URL) return null
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
       <div className="mx-auto flex max-w-[1180px] justify-end px-5 pt-4 sm:px-8">
         <div className={`pointer-events-auto mr-2 mt-[7px] flex h-[46px] items-center rounded-full border px-1 transition-transform duration-300 focus-within:translate-y-0 sm:translate-y-0 ${hidden ? '-translate-y-24' : ''}`} style={{ borderColor: 'rgba(6,182,212,.3)', background: 'rgba(7,11,20,.92)' }}>
-          <a href={CV_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-bold" style={{ fontFamily: MONO, color: C.ice }}>CV ↗</a>
+          <div role="group" aria-label={pill.language} className="flex items-center text-[14px] font-bold" style={{ fontFamily: MONO }}>
+            {LANGS.map((code, i) => (
+              <span key={code} className="flex items-center">
+                {i > 0 && <span aria-hidden="true" style={{ color: C.muted }}>|</span>}
+                <button type="button" lang={code} aria-label={code === 'es' ? 'Español' : 'English'} aria-pressed={lang === code} onClick={() => onSwitch(code)} className={`min-h-11 min-w-11 cursor-pointer rounded-full ${lang === code ? '' : 'hover:underline'}`} style={{ color: lang === code ? C.gold : C.muted }}>{code.toUpperCase()}</button>
+              </span>
+            ))}
+          </div>
+          {CV_URL && <a href={CV_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-bold" style={{ fontFamily: MONO, color: C.ice }}>CV ↗</a>}
         </div>
       </div>
     </div>
@@ -445,9 +327,8 @@ function QuickAccess() {
 // The first screen: who Elías is, where to go and three numbers. The row at the
 // top leaves room on the right for the quick-access pill, which stays fixed
 // there (see QuickAccess).
-const SECTIONS = [['#misiones', 'Misiones'], ['#hangar', 'Hangar'], ['#carga', 'Proyectos']]
-
 function Hero() {
+  const { hero } = useCopy()
   const ref = useRef(null)
   // The rig tilts a little towards the pointer, like a hologram.
   useEffect(() => {
@@ -467,27 +348,27 @@ function Hero() {
     return () => { el.removeEventListener('pointermove', move); cancelAnimationFrame(frame) }
   }, [])
   return (
-    <header ref={ref} data-hud="Arranque" className="relative overflow-hidden">
+    <header ref={ref} data-hud="hero" className="relative overflow-hidden">
       <div className="mx-auto max-w-[1180px] px-5 pb-8 pt-4 sm:px-8">
         <div className="flex h-[60px] items-center gap-8 rounded-2xl border px-5" style={{ borderColor: 'rgba(6,182,212,.15)', background: 'rgba(7,11,20,.85)' }}>
           <Link to="/" className="peri-display inline-flex min-h-11 items-center text-[19px] font-bold" style={{ color: C.ice }}>TeacherPeri</Link>
-          <nav aria-label="Secciones" className="hidden flex-1 justify-center gap-6 pr-24 md:flex">
-            {SECTIONS.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center px-2 text-[15px] hover:underline" style={{ color: C.muted }}>{label}</a>)}
+          <nav aria-label={hero.navLabel} className="hidden flex-1 justify-center gap-6 pr-24 md:flex">
+            {hero.nav.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center px-2 text-[15px] hover:underline" style={{ color: C.muted }}>{label}</a>)}
           </nav>
         </div>
 
         <div className="mt-10 grid items-center gap-12 md:mt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
           <div>
-            <Chip dot="#34d399">U of T Mississauga · CS</Chip>
+            <Chip dot="#34d399">{hero.status}</Chip>
             <h1 className="peri-display peri-glow mt-8 text-[clamp(76px,11.5vw,150px)] font-bold uppercase leading-[.9] tracking-[-.01em]" style={{ color: C.ice }}>Elías</h1>
-            <p className="mt-4 text-[20px] font-semibold sm:text-[22px]" style={{ color: C.ice }}>pero aquí me dicen <span style={{ color: C.gold }}>TeacherPeri</span></p>
-            <p className="mt-4 max-w-[500px] text-[17px] leading-8" style={{ color: C.muted }}>De Chiapas a Toronto. Estudio Computación, entreno para la olimpiada y construyo proyectos con Catherine.</p>
+            <p className="mt-4 text-[20px] font-semibold sm:text-[22px]" style={{ color: C.ice }}>{hero.alias} <span style={{ color: C.gold }}>TeacherPeri</span></p>
+            <p className="mt-4 max-w-[500px] text-[17px] leading-8" style={{ color: C.muted }}>{hero.text}</p>
             <div className="mt-7 flex flex-wrap gap-2.5 sm:gap-3">
-              <a href="#carga" className={BTN} style={BTN_GOLD}>Ver proyectos →</a>
-              <a href="#ensamblaje" className={BTN} style={BTN_LINE}>Iniciar recorrido ↓</a>
+              <a href="#carga" className={BTN} style={BTN_GOLD}>{hero.projects} →</a>
+              <a href="#ensamblaje" className={BTN} style={BTN_LINE}>{hero.tour} ↓</a>
             </div>
             <dl className="mt-8 grid max-w-[520px] grid-cols-3 gap-4 border-t pt-6" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
-              {HERO_STATS.map(([value, label]) => (
+              {hero.stats.map(([value, label]) => (
                 <div key={label} className="flex flex-col-reverse justify-end gap-1.5">
                   <dt className="text-[13px] leading-5" style={{ color: C.muted }}>{label}</dt>
                   <dd className="text-[26px] font-bold leading-none sm:text-[30px]" style={{ fontFamily: MONO, color: C.ice }}>{value}</dd>
@@ -500,9 +381,9 @@ function Hero() {
             <div className="relative mx-auto aspect-square w-full max-w-[470px]">
               <div aria-hidden="true" className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.13), transparent)' }} />
               <Reticle className="absolute inset-0" />
-              <img data-peri src={periArmadura} alt="Peri, el pingüino de TeacherPeri, con su armadura roja y dorada" className="absolute inset-x-0 top-[10%] mx-auto h-[80%] w-auto motion-safe:animate-[peri-bob_6s_ease-in-out_infinite]" />
+              <img data-peri src={periArmadura} alt={hero.periAlt} className="absolute inset-x-0 top-[10%] mx-auto h-[80%] w-auto motion-safe:animate-[peri-bob_6s_ease-in-out_infinite]" />
             </div>
-            <Chip dot={C.cyan} className="mt-4">Reactor π · 100%</Chip>
+            <Chip dot={C.cyan} className="mt-4">{hero.reactor}</Chip>
           </div>
         </div>
       </div>
@@ -511,11 +392,12 @@ function Hero() {
 }
 
 function Now() {
+  const { now } = useCopy()
   return (
-    <section data-hud="Estado" aria-labelledby="ahora" className="relative mx-auto max-w-[1180px] px-5 pt-4 sm:px-8">
-      <h2 id="ahora" className="peri-mono text-center text-[12px]" style={{ color: C.cyan }}>// Estado actual</h2>
+    <section data-hud="now" aria-labelledby="ahora" className="relative mx-auto max-w-[1180px] px-5 pt-4 sm:px-8">
+      <h2 id="ahora" className="peri-mono text-center text-[12px]" style={{ color: C.cyan }}>// {now.title}</h2>
       <ul className="mt-4 flex flex-wrap justify-center gap-3">
-        {NOW.map((t) => (
+        {now.items.map((t) => (
           <li key={t} className="rounded-lg flex items-center gap-2.5 border px-4 py-2 text-[15px]" style={{ borderColor: 'rgba(95,216,255,.18)', background: 'rgba(7,11,20,.85)' }}>
             <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: C.gold }} />{t}
           </li>
@@ -526,6 +408,7 @@ function Now() {
 }
 
 function Assembly() {
+  const { assembly } = useCopy()
   const ref = useRef(null)
   const pct = useRef(null)
   const onChange = useCallback((p) => {
@@ -533,21 +416,21 @@ function Assembly() {
   }, [])
   useStageProgress(ref, 1, onChange)
   return (
-    <section ref={ref} id="ensamblaje" data-hud="Ensamblaje" aria-labelledby="ensamblaje-titulo" className="peri-assembly peri-stage-wrap relative h-[215vh]" style={{ '--p': 0 }}>
+    <section ref={ref} id="ensamblaje" data-hud="assembly" aria-labelledby="ensamblaje-titulo" className="peri-assembly peri-stage-wrap relative h-[215vh]" style={{ '--p': 0 }}>
       <div className="peri-stage sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 50% 60% at 70% 50%, ${C.cyan}14, transparent 70%)` }} />
         <div className="relative mx-auto grid w-full max-w-[1180px] items-center gap-4 px-5 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
           <div>
-            <SectionHead id="ensamblaje-titulo" kicker="Protocolo Mk-π" title="Ensamblando a Peri">
-              <span className="hidden sm:inline">Toda buena armadura empieza como un plano. Baja despacio y mira cómo se arma pieza por pieza.</span>
+            <SectionHead id="ensamblaje-titulo" kicker={assembly.kicker} title={assembly.title} half>
+              <span className="hidden sm:inline">{assembly.text}</span>
             </SectionHead>
-            <p className="peri-mono mt-4 flex items-baseline gap-4 text-[13px] md:mt-7 md:text-[15px]" style={{ color: C.muted }}>Armadura <span className="font-bold tracking-normal" style={{ color: C.ice }}><span ref={pct} className="text-[28px] md:text-[40px]">000</span>%</span></p>
-            <ul className="mt-2 md:mt-4" aria-label="Sistemas de la armadura">
-              {SYSTEMS.map((s) => (
+            <p className="peri-mono mt-4 flex items-baseline gap-4 text-[13px] md:mt-7 md:text-[15px]" style={{ color: C.muted }}>{assembly.armour} <span className="font-bold tracking-normal" style={{ color: C.ice }}><span ref={pct} className="text-[28px] md:text-[40px]">000</span>%</span></p>
+            <ul className="mt-2 md:mt-4" aria-label={assembly.systemsLabel}>
+              {assembly.systems.map((s) => (
                 <li key={s.name} className="flex items-center justify-between gap-4 border-b py-1.5 md:py-2.5" style={{ borderColor: 'rgba(95,216,255,.15)', '--t': s.at }}>
                   <span className="peri-mono shrink-0 text-[12px] font-bold md:text-[14px]" style={{ color: C.ice }}>{keepPi(s.name)}</span>
                   <span className="inline-grid items-center text-right">
-                    <span className="peri-sys-wait peri-mono [grid-area:1/1] text-[12px] md:text-[14px]" style={{ color: C.muted }}>esperando…</span>
+                    <span className="peri-sys-wait peri-mono [grid-area:1/1] text-[12px] md:text-[14px]" style={{ color: C.muted }}>{assembly.waiting}</span>
                     <span className="peri-sys-ok [grid-area:1/1] text-[15px] leading-5" style={{ color: C.text }}><span style={{ color: C.gold }}>✓</span> {s.ok}</span>
                   </span>
                 </li>
@@ -558,11 +441,11 @@ function Assembly() {
             <Reticle className="absolute left-1/2 top-1/2 w-[190%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-45" />
             <Platform className="absolute -bottom-[6%] left-1/2 h-[14%] w-[130%] -translate-x-1/2" />
             <img src={periPlanos} alt="" className="peri-blueprint absolute inset-0 h-full w-full motion-safe:animate-[peri-glitch_5s_linear_infinite]" />
-            <img data-peri src={periArmadura} alt="Peri con la armadura completa" className="peri-armour absolute inset-0 h-full w-full" />
+            <img data-peri src={periArmadura} alt={assembly.alt} className="peri-armour absolute inset-0 h-full w-full" />
             <div aria-hidden="true" className="peri-head absolute inset-0">
               <span className="absolute -inset-x-[18%] top-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${C.gold}, #fff, ${C.gold}, transparent)`, boxShadow: `0 0 18px 4px ${C.gold}66` }} />
             </div>
-            <p aria-hidden="true" className="peri-ready peri-display absolute -bottom-[16%] left-1/2 w-max -translate-x-1/2 rounded-lg border px-4 py-1.5 text-[14px] font-bold uppercase tracking-[.12em]" style={{ borderColor: C.gold, color: C.gold, background: `${C.void}cc` }}>Armadura lista</p>
+            <p aria-hidden="true" className="peri-ready peri-display absolute -bottom-[16%] left-1/2 w-max -translate-x-1/2 rounded-lg border px-4 py-1.5 text-[14px] font-bold uppercase tracking-[.12em]" style={{ borderColor: C.gold, color: C.gold, background: `${C.void}cc` }}>{assembly.ready}</p>
           </div>
         </div>
       </div>
@@ -571,9 +454,10 @@ function Assembly() {
 }
 
 function Dossier() {
+  const { file, route, thousands } = useCopy()
   return (
-    <section id="expediente" data-hud="Expediente" aria-labelledby="expediente-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="expediente-titulo" kicker="Archivo 001 · acceso concedido" title="Expediente" />
+    <section id="expediente" data-hud="file" aria-labelledby="expediente-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
+      <SectionHead id="expediente-titulo" kicker={file.kicker} title={file.title} />
       <div className="mt-10 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="peri-panel p-6">
           <div className="flex items-center gap-4">
@@ -581,13 +465,13 @@ function Dossier() {
               <img data-peri src={periPlanos} alt="" loading="lazy" className="max-w-none" style={{ height: '290%', marginLeft: '-46%', marginTop: '-2%' }} />
             </div>
             <div>
-              <p className="peri-mono text-[13px]" style={{ color: C.cyan }}>Identificación</p>
+              <p className="peri-mono text-[13px]" style={{ color: C.cyan }}>{file.id}</p>
               <p className="peri-display text-[34px] font-bold uppercase leading-none" style={{ color: C.ice }}>Elías</p>
               <p className="peri-display text-[16px] font-semibold" style={{ color: C.gold }}>TeacherPeri</p>
             </div>
           </div>
           <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-[15px]">
-            {DOSSIER.map(([k, v]) => (
+            {file.facts.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="peri-mono pt-0.5 text-[13px]" style={{ color: C.muted }}>{k}</dt>
                 <dd className="font-semibold" style={{ color: C.ice }}>{v}</dd>
@@ -595,24 +479,24 @@ function Dossier() {
             ))}
           </dl>
           <dl className="peri-mono mt-6 flex flex-wrap justify-between gap-x-4 gap-y-3 border-t pt-4 text-[12px]" style={{ borderColor: `${C.cyan}22` }}>
-            {[['Ruta', `${ROUTE.from.code} → ${ROUTE.to.code}`], ['Distancia', `${spaced(ROUTE.km)} km`], ['Olimpiadas', 'desde 2016']].map(([k, v]) => (
+            {[[file.route, `${route.from.code} → ${route.to.code}`], [file.distance, `${grouped(route.km, thousands)} km`], file.olympiads].map(([k, v]) => (
               <div key={k}><dt style={{ color: C.muted }}>{k}</dt><dd className="mt-0.5" style={{ color: C.cyan }}>{v}</dd></div>
             ))}
           </dl>
         </div>
         <div className="peri-panel p-6 sm:p-8">
           <p className="peri-mono flex items-center gap-2 text-[13px]" style={{ color: C.gold }}>
-            <span aria-hidden="true" className="size-1.5 rounded-full motion-safe:animate-[peri-pulse_1.2s_ease-in-out_infinite]" style={{ background: C.red }} />Transmisión entrante
+            <span aria-hidden="true" className="size-1.5 rounded-full motion-safe:animate-[peri-pulse_1.2s_ease-in-out_infinite]" style={{ background: C.red }} />{file.incoming}
           </p>
           <div className="mt-4 flex flex-col gap-5 text-[16px] leading-7 sm:text-[17px] sm:leading-8">
-            {BIO.map((text, i) => <p key={i}>{text}</p>)}
+            {file.bio.map((text, i) => <p key={i}>{text}</p>)}
           </div>
-          <p className="peri-mono mt-6 text-[12px]" style={{ color: C.muted }}>Fin del mensaje<span aria-hidden="true" className="ml-1 inline-block h-3.5 w-2 align-[-2px] motion-safe:animate-[peri-caret_1s_steps(1)_infinite]" style={{ background: C.cyan }} /></p>
+          <p className="peri-mono mt-6 text-[12px]" style={{ color: C.muted }}>{file.end}<span aria-hidden="true" className="ml-1 inline-block h-3.5 w-2 align-[-2px] motion-safe:animate-[peri-caret_1s_steps(1)_infinite]" style={{ background: C.cyan }} /></p>
         </div>
       </div>
-      <h3 className="peri-mono mt-10 text-center text-[12px]" style={{ color: C.gold }}>// Condecoraciones</h3>
+      <h3 className="peri-mono mt-10 text-center text-[12px]" style={{ color: C.gold }}>// {file.honoursTitle}</h3>
       <ul className="mt-5 grid gap-3 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-4">
-        {HONOURS.map(([kind, text]) => (
+        {file.honours.map(([kind, text]) => (
           <li key={text} className="flex items-center gap-3 rounded-[10px] border p-4 text-[15px] leading-6" style={{ borderColor: kind === 'gold' ? 'rgba(255,182,39,.3)' : 'rgba(95,216,255,.4)', background: 'rgba(7,11,20,.85)' }}>
             <MedalHex kind={kind} className="h-6 w-6" />{text}
           </li>
@@ -625,11 +509,12 @@ function Dossier() {
 // The two parts of a card share their rows with the card beside it, so the
 // medal lists start on the same line.
 function MissionCard({ m, compact = false }) {
+  const { missions } = useCopy()
   return (
     <li className={`peri-panel row-span-2 grid grid-rows-subgrid gap-0 ${compact ? 'p-5' : 'p-6'}`}>
       <div>
         <div className="peri-mono flex justify-between gap-3 text-[13px]" style={{ color: C.cyan }}>
-          <span>Misión</span><span>{m.medals.length} {m.medals.length === 1 ? 'registro' : 'registros'}</span>
+          <span>{missions.mission}</span><span>{m.medals.length} {m.medals.length === 1 ? missions.entry : missions.entries}</span>
         </div>
         <h3 className={`peri-display mt-3 font-bold uppercase leading-none ${compact ? 'text-[24px]' : 'text-[34px]'}`} style={{ color: C.ice }}>{m.title}</h3>
         <p className="mt-2 text-[15px] leading-6" style={{ color: C.muted }}>{m.full}</p>
@@ -650,25 +535,26 @@ function MissionCard({ m, compact = false }) {
 }
 
 function Missions() {
+  const { missions } = useCopy()
   return (
-    <section id="misiones" data-hud="Misiones" aria-labelledby="misiones-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="misiones-titulo" kicker="Olimpiadas" title="Registro de misiones" center>
-        Desde 2016, con mi primer campeonato estatal en Chiapas, las olimpiadas fueron más de ocho años de entrenar, viajar a nacionales y pelearme con problemas. Estas son las principales.
+    <section id="misiones" data-hud="missions" aria-labelledby="misiones-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
+      <SectionHead id="misiones-titulo" kicker={missions.kicker} title={missions.title} center>
+        {missions.text}
       </SectionHead>
       <ul className="mx-auto mt-9 grid max-w-[940px] items-stretch gap-6 md:grid-cols-2">
-        {MISSIONS.map((m) => <MissionCard key={m.title} m={m} />)}
+        {missions.main.map((m) => <MissionCard key={m.title} m={m} />)}
       </ul>
       <details className="peri-more group mt-8">
         <summary className="peri-display rounded-lg mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 px-5 text-[15px] font-bold" style={BTN_LINE}>
-          <span className="group-open:hidden">Ver más misiones</span><span className="hidden group-open:inline">Ver menos</span>
+          <span className="group-open:hidden">{missions.more}</span><span className="hidden group-open:inline">{missions.less}</span>
           <span aria-hidden="true" className="transition-transform group-open:rotate-180">▾</span>
         </summary>
         <ul className="mt-6 grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {MORE_MISSIONS.map((m) => <MissionCard key={m.title} m={m} compact />)}
+          {missions.others.map((m) => <MissionCard key={m.title} m={m} compact />)}
         </ul>
       </details>
       <dl className="peri-panel mx-auto mt-8 grid max-w-[760px] grid-cols-2 text-center sm:grid-cols-4">
-        {TALLY.map(([k, v]) => (
+        {missions.tally.map(([k, v]) => (
           <div key={k} className="flex flex-col-reverse gap-1.5 border-[#5fd8ff22] px-2 py-4 sm:[&:not(:first-child)]:border-l">
             <dt className="peri-mono text-[12px] sm:text-[13px]" style={{ color: C.muted }}>{k}</dt>
             <dd className="peri-display text-[34px] font-bold leading-none" style={{ color: C.ice }}>{v}</dd>
@@ -707,11 +593,12 @@ function useReveal(ref) {
 // r = area / s, and each bisector ends where it divides the opposite side in
 // the ratio of the adjacent sides.
 function Holotable({ className = '' }) {
+  const { training } = useCopy()
   const draw = (dl) => ({ className: 'peri-draw', pathLength: 1, style: { '--dl': `${dl}s` } })
   const pop = (dl) => ({ className: 'peri-pop', style: { '--dl': `${dl}s` } })
   const label = { fontFamily: MONO, fontSize: 20 }
   return (
-    <svg viewBox="0 0 560 600" role="img" aria-label="Holograma de un triángulo con su circuncírculo, sus tres bisectrices que se cortan en el incentro I, y su incírculo" className={className}>
+    <svg viewBox="0 0 560 600" role="img" aria-label={training.diagram} className={className}>
       <defs>
         <linearGradient id="peri-beam" x1="0" y1="1" x2="0" y2="0">
           <stop offset="0" stopColor={C.cyan} stopOpacity=".3" />
@@ -782,11 +669,12 @@ function Patch({ icon, className = '' }) {
 }
 
 function Training() {
+  const { training } = useCopy()
   const ref = useRef(null)
   useReveal(ref)
-  const [students, ...others] = SQUADS
+  const [students, ...others] = training.squads
   return (
-    <Room ref={ref} id="entrenamiento" hud="Sala de entrenamiento" labelledBy="entrenamiento-titulo" floor="hex">
+    <Room ref={ref} id="entrenamiento" hud="training" labelledBy="entrenamiento-titulo" floor="hex">
       <svg aria-hidden="true" className="absolute h-0 w-0">
         <symbol id="peri-cadet" viewBox="0 0 12 16">
           <path d="M6 .8 C 9 .8 10.6 3.4 10.6 6.6 L 11.2 12.4 C 11.2 14.4 9 15.4 6 15.4 C 3 15.4 .8 14.4 .8 12.4 L 1.4 6.6 C 1.4 3.4 3 .8 6 .8 Z" fill="currentColor" />
@@ -795,25 +683,25 @@ function Training() {
           <path d="M10.3 4.6 L12 5.4 L10.3 6.2 Z" fill={C.gold} />
         </symbol>
       </svg>
-      <SectionHead id="entrenamiento-titulo" kicker="Sala 02 · Enseñar" title="Centro de entrenamiento" room>
-        Después de tantos años compitiendo, ahora me toca estar del otro lado y preparar a quienes vienen detrás.
+      <SectionHead id="entrenamiento-titulo" kicker={training.kicker} title={training.title} room>
+        {training.text}
       </SectionHead>
 
       <div className="mt-6 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
         <Holotable className="mx-auto w-full max-w-[500px]" />
         <div>
-          <p className="peri-mono text-[12px]" style={{ color: C.gold }}>// Escuadrón Chiapas</p>
+          <p className="peri-mono text-[12px]" style={{ color: C.gold }}>// {training.squadTitle}</p>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-4">
             <span className="peri-display peri-glow text-[clamp(64px,8vw,96px)] font-bold leading-none" style={{ color: C.ice }}>{students.big}</span>
             <span className="max-w-[260px] text-[16px] leading-6" style={{ color: C.text }}>{students.label}</span>
           </p>
-          <Cadets n={students.n} color={students.color} className="mt-4 max-w-[360px]" />
+          <Cadets n={students.n} color={C[students.color]} className="mt-4 max-w-[360px]" />
           <ul className="mt-9 grid gap-7 border-t pt-7 sm:grid-cols-3 sm:gap-5" style={{ borderColor: `${C.cyan}22` }}>
             {others.map((s, k) => (
               <li key={s.label}>
-                <p className="peri-display text-[44px] font-bold leading-none" style={{ color: s.color }}>{s.big}</p>
+                <p className="peri-display text-[44px] font-bold leading-none" style={{ color: C[s.color] }}>{s.big}</p>
                 <p className="mt-1.5 text-[15px] leading-6" style={{ color: C.muted }}>{s.label}</p>
-                <Cadets n={s.n} color={s.color} delay={1.2 + k * 0.4} className="mt-3" />
+                <Cadets n={s.n} color={C[s.color]} delay={1.2 + k * 0.4} className="mt-3" />
               </li>
             ))}
           </ul>
@@ -822,9 +710,9 @@ function Training() {
 
       {/* the roles: a board of badges, two columns, each badge beside its text */}
       <div className="peri-panel mt-12 p-6 sm:p-8">
-        <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>Insignias</h3>
+        <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>{training.badges}</h3>
         <ul className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
-          {TRAINING.map((t) => (
+          {training.roles.map((t) => (
             <li key={t.title} className="flex flex-col items-start gap-3 sm:flex-row sm:gap-5">
               <Patch icon={t.icon} className="w-[52px] shrink-0 sm:w-[68px]" />
               <div className="min-w-0">
@@ -847,6 +735,7 @@ const BUILT = 0.56
 const LAMPS = [8, 22, 36, 50, 64, 78, 92]
 
 function Hangar() {
+  const { hangar } = useCopy()
   const ref = useRef(null)
   const pieces = useRef(null)
   const onChange = useCallback((p) => {
@@ -855,7 +744,7 @@ function Hangar() {
   // With reduced motion: the jet stands built in the hangar.
   useStageProgress(ref, 0.62, onChange)
   return (
-    <section ref={ref} id="hangar" data-hud="Hangar" aria-labelledby="hangar-titulo" className="peri-hangar peri-stage-wrap relative h-[245vh]" style={{ '--p': 0 }}>
+    <section ref={ref} id="hangar" data-hud="hangar" aria-labelledby="hangar-titulo" className="peri-hangar peri-stage-wrap relative h-[245vh]" style={{ '--p': 0 }}>
       <div className="peri-stage sticky top-0 h-[100svh] overflow-hidden" style={{ background: 'linear-gradient(#070a12, #0b0f19 60%, #0e1320)' }}>
         {/* ceiling lamps */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[60%]">
@@ -882,15 +771,15 @@ function Hangar() {
 
         <div className="relative mx-auto max-w-[1180px] px-5 pt-[9vh] sm:px-8 md:pt-[12vh]">
           <div className="max-w-[460px]">
-            <Kicker color={C.gold}>Hangar 02</Kicker>
-            <h2 id="hangar-titulo" className="peri-display peri-glow mt-2 text-[clamp(40px,6.4vw,76px)] font-bold uppercase leading-[.92]" style={{ color: C.ice }}>El Peri-Jet</h2>
-            <p className="mt-3 text-[16px] leading-7" style={{ color: C.muted }}>Modelo armable de 1 024 piezas. Sigue bajando y verás cómo se arma solo y despega.</p>
+            <Kicker color={C.gold}>{hangar.kicker}</Kicker>
+            <h2 id="hangar-titulo" className="peri-display peri-glow mt-2 text-[clamp(40px,6.4vw,76px)] font-bold uppercase leading-[.92]" style={{ color: C.ice }}>{hangar.title}</h2>
+            <p className="mt-3 text-[16px] leading-7" style={{ color: C.muted }}>{hangar.text}</p>
             <dl aria-hidden="true" className="peri-mono mt-4 grid w-max grid-cols-[auto_auto] gap-x-4 gap-y-1 text-[13px] md:text-[12px]" style={{ color: C.muted }}>
-              <dt>Piezas</dt><dd style={{ color: C.ice }}><span ref={pieces}>0000</span>/1024</dd>
-              <dt>Compuerta</dt>
-              <dd className="inline-grid" style={{ color: C.ice }}><span className="peri-s1 [grid-area:1/1]">cerrada</span><span className="peri-s23 [grid-area:1/1]" style={{ color: C.gold }}>abierta</span></dd>
-              <dt>Estado</dt>
-              <dd className="inline-grid" style={{ color: C.ice }}><span className="peri-s1 [grid-area:1/1]">ensamblando…</span><span className="peri-s2 [grid-area:1/1]">listo para despegar</span><span className="peri-s3 [grid-area:1/1]" style={{ color: C.gold }}>¡despegue! ✓</span></dd>
+              <dt>{hangar.pieces}</dt><dd style={{ color: C.ice }}><span ref={pieces}>0000</span>/1024</dd>
+              <dt>{hangar.door}</dt>
+              <dd className="inline-grid" style={{ color: C.ice }}><span className="peri-s1 [grid-area:1/1]">{hangar.closed}</span><span className="peri-s23 [grid-area:1/1]" style={{ color: C.gold }}>{hangar.open}</span></dd>
+              <dt>{hangar.state}</dt>
+              <dd className="inline-grid" style={{ color: C.ice }}><span className="peri-s1 [grid-area:1/1]">{hangar.building}</span><span className="peri-s2 [grid-area:1/1]">{hangar.ready}</span><span className="peri-s3 [grid-area:1/1]" style={{ color: C.gold }}>{hangar.takeoff}</span></dd>
             </dl>
           </div>
         </div>
@@ -903,7 +792,7 @@ function Hangar() {
               <div className="peri-flame h-full w-full origin-right motion-safe:animate-[peri-flicker_.14s_steps(2)_infinite]" />
             </div>
             <img src={periJetPlanos} alt="" width="1600" height="464" loading="lazy" className="block h-auto w-full" style={{ filter: 'drop-shadow(0 0 2px rgba(95,216,255,.7)) drop-shadow(0 0 16px rgba(34,211,238,.35))' }} />
-            <img src={periJet} alt="El Peri-Jet, un avión rojo y dorado armado con bloques" width="1600" height="464" loading="lazy" className="peri-jet-done absolute inset-0 h-full w-full" />
+            <img src={periJet} alt={hangar.alt} width="1600" height="464" loading="lazy" className="peri-jet-done absolute inset-0 h-full w-full" />
             <div aria-hidden="true" className="peri-jet-scan absolute inset-0">
               <span className="absolute -inset-y-[14%] left-0 w-[3px] -translate-x-1/2 rounded-full" style={{ background: `linear-gradient(transparent, ${C.cyan}, #fff, ${C.cyan}, transparent)`, boxShadow: `0 0 18px 4px ${C.cyan}88` }} />
             </div>
@@ -916,11 +805,12 @@ function Hangar() {
 }
 
 function Cargo() {
+  const { cargo } = useCopy()
   return (
-    <Room id="carga" hud="Bodega de carga" labelledBy="carga-titulo" floor="mesh">
-      <SectionHead id="carga-titulo" kicker="Sala 03 · Proyectos" title="Bodega de carga" room>Lo que llevo a bordo.</SectionHead>
+    <Room id="carga" hud="cargo" labelledBy="carga-titulo" floor="mesh">
+      <SectionHead id="carga-titulo" kicker={cargo.kicker} title={cargo.title} room>{cargo.text}</SectionHead>
       <ul className="mt-9 grid gap-6 lg:auto-rows-fr lg:grid-cols-2">
-        {PROJECTS.map((p) => (
+        {cargo.projects.map((p) => (
           <li key={p.name} className="peri-panel flex flex-col p-5 sm:p-6">
             <p className="peri-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12px]" style={{ color: C.muted }}><span>{p.bay}</span><span style={{ color: C.gold }}>{p.tag}</span></p>
             <h3 className="peri-display mt-2 text-[24px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{p.name}</h3>
@@ -949,7 +839,7 @@ function ProjectVisual({ p }) {
   if (p.visual === 'bars') {
     return (
       <figure className={frame}>
-        <figcaption className="text-[13px] sm:text-[15px]" style={{ color: C.muted }}>Aciertos al adivinar el tema</figcaption>
+        <figcaption className="text-[13px] sm:text-[15px]" style={{ color: C.muted }}>{p.caption}</figcaption>
         {p.bars.map(([label, value], i) => (
           <div key={label} className="grid grid-cols-[6.6rem_minmax(0,1fr)_3.2rem] items-center gap-2 text-[13px] sm:grid-cols-[8rem_minmax(0,1fr)_3.8rem] sm:gap-4 sm:text-[15px]">
             <span style={{ color: i ? C.text : C.ice }}>{label}</span>
@@ -969,7 +859,7 @@ function ProjectVisual({ p }) {
           <li key={step} className="grid min-h-11 place-items-center rounded-md border text-[12px] sm:text-[14px]" style={{ fontFamily: MONO, ...(i === 2 ? { borderColor: C.gold, color: C.gold } : { borderColor: 'rgba(95,216,255,.3)', color: C.ice }) }}>{i + 1}. {step}</li>
         ))}
       </ol>
-      <figcaption className="text-[13px] leading-5 sm:text-[15px]" style={{ color: C.muted }}>Una persona aprueba cada paso · 80+ registros · 14 estados</figcaption>
+      <figcaption className="text-[13px] leading-5 sm:text-[15px]" style={{ color: C.muted }}>{p.caption}</figcaption>
     </figure>
   )
 }
@@ -994,7 +884,8 @@ function usePassProgress(ref, onChange) {
   useOnScroll(measure)
 }
 
-const spaced = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+// 3269 → «3 269» in Spanish, «3,269» in English.
+const grouped = (n, separator) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, separator)
 
 // The two landmarks, as fractions of their pictures: x is the point the route
 // touches (the top of the shrine, the tip of the CN Tower) and base, the line
@@ -1033,6 +924,7 @@ function MapLabel({ x, label, place }) {
 // is never repainted: the gold route is uncovered with a clip (it only ever
 // goes to the right) and Peri and the two pins are moved by the compositor.
 function RouteMap({ map }) {
+  const { flight, route: trip, thousands } = useCopy()
   const wrap = useRef(null)
   const route = useRef(null)
   const trail = useRef(null)
@@ -1052,25 +944,25 @@ function RouteMap({ map }) {
     const k = box.offsetWidth / map.w
     plane.current.style.transform = `translate(${(at.x * k).toFixed(1)}px, ${(at.y * k).toFixed(1)}px) translate(-50%, -60%) rotate(${turn.toFixed(1)}deg)`
     trail.current.style.clipPath = p >= 0.995 ? 'none' : `inset(-20% ${(100 - (at.x / map.w) * 100).toFixed(2)}% 0 0)`
-    if (km.current) km.current.textContent = spaced(Math.round(p * ROUTE.km))
-    if (state.current) state.current.textContent = p >= 0.995 ? 'aterrizado ✓' : p > 0.01 ? 'en vuelo' : 'listo para despegar'
-  }, [map.w])
+    if (km.current) km.current.textContent = grouped(Math.round(p * trip.km), thousands)
+    if (state.current) state.current.textContent = p >= 0.995 ? flight.landed : p > 0.01 ? flight.flying : flight.waiting
+  }, [map.w, flight, trip.km, thousands])
   usePassProgress(wrap, onChange)
   const box = `0 0 ${map.w} ${map.h}`
   const pct = ([x, y]) => ({ left: `${(x / map.w) * 100}%`, top: `${(y / map.h) * 100}%` })
   return (
     <div className={map.className}>
       <dl aria-hidden="true" className="peri-mono mx-auto grid w-fit grid-cols-[auto_auto] gap-x-4 gap-y-1 text-[12px] lg:w-full lg:max-w-[900px] lg:grid-cols-3 lg:text-[13px]" style={{ color: C.muted }}>
-        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>Ruta</dt><dd style={{ color: C.ice }}>{ROUTE.from.code} → {ROUTE.to.code}</dd></div>
-        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>Distancia</dt><dd style={{ color: C.ice }}><span ref={km} className="inline-block min-w-[5ch] lg:text-right">0</span> / {spaced(ROUTE.km)} km</dd></div>
-        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>Estado</dt><dd ref={state} className="min-w-[19ch] lg:min-w-0" style={{ color: C.gold }}>listo para despegar</dd></div>
+        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>{flight.route}</dt><dd style={{ color: C.ice }}>{trip.from.code} → {trip.to.code}</dd></div>
+        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>{flight.distance}</dt><dd style={{ color: C.ice }}><span ref={km} className="inline-block min-w-[5ch] lg:text-right">0</span> / {grouped(trip.km, thousands)} km</dd></div>
+        <div className="contents lg:flex lg:justify-center lg:gap-3"><dt>{flight.state}</dt><dd ref={state} className="min-w-[19ch] lg:min-w-0" style={{ color: C.gold }}>{flight.waiting}</dd></div>
       </dl>
       <div ref={wrap} className="relative mt-8 sm:mt-12" style={{ '--p': 0 }}>
         <Landmark map={map} at={map.from} pic={PYRAMID} />
         <Landmark map={map} at={map.to} pic={TORONTO} />
-        <svg viewBox={box} role="img" aria-label={`Ruta de vuelo de ${ROUTE.from.city} a ${ROUTE.to.city}, ${spaced(ROUTE.km)} km`} className="relative block w-full">
-          <MapLabel x={map.from[0]} label={map.label} place={ROUTE.from} />
-          <MapLabel x={map.to[0]} label={map.label} place={ROUTE.to} />
+        <svg viewBox={box} role="img" aria-label={flight.mapLabel.replace('{km}', grouped(trip.km, thousands))} className="relative block w-full">
+          <MapLabel x={map.from[0]} label={map.label} place={trip.from} />
+          <MapLabel x={map.to[0]} label={map.label} place={trip.to} />
           {/* the whole route, dotted */}
           <path ref={route} d={map.route} fill="none" stroke={C.cyan} strokeOpacity=".5" strokeWidth="2" strokeDasharray="2 10" strokeLinecap="round" />
         </svg>
@@ -1094,36 +986,37 @@ function RouteMap({ map }) {
 // The boarding pass: the only paper on the page. The left part has the route
 // and the itinerary (school and jobs); the stub on the right, the passenger.
 function BoardingPass() {
+  const { pass, route, thousands } = useCopy()
   const paper = '#f4efe4'
   const notch = 'absolute size-7 rounded-full'
   return (
-    <article aria-label="Pase de abordar de Chiapas a Toronto" className="relative mx-auto mt-6 grid max-w-[1020px] overflow-hidden rounded-[18px] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] md:grid-cols-[minmax(0,1fr)_250px]" style={{ background: paper, color: C.ink }}>
+    <article aria-label={pass.label} className="relative mx-auto mt-6 grid max-w-[1020px] overflow-hidden rounded-[18px] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] md:grid-cols-[minmax(0,1fr)_250px]" style={{ background: paper, color: C.ink }}>
       <div className="relative">
         <img src={periPlanos} alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 bottom-0 h-[85%] opacity-[.07] invert" />
         <div className="flex items-center justify-between gap-4 px-6 py-3 text-white" style={{ background: C.red }}>
-          <span className="peri-mono text-[12px]">Pase de abordar</span>
-          <span className="peri-mono text-[13px] opacity-90">Peri-Jet · vuelo PE-2025</span>
+          <span className="peri-mono text-[12px]">{pass.title}</span>
+          <span className="peri-mono text-[13px] opacity-90">{pass.flight}</span>
         </div>
         <div className="relative px-6 pb-7 pt-5 sm:px-8">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <p className="peri-mono text-[12px] opacity-75">Origen</p>
-              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{ROUTE.from.code}</p>
-              <p className="text-[15px] font-semibold leading-5">{ROUTE.from.city}</p>
+              <p className="peri-mono text-[12px] opacity-75">{pass.from}</p>
+              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{route.from.code}</p>
+              <p className="text-[15px] font-semibold leading-5">{route.from.city}</p>
             </div>
             <svg aria-hidden="true" viewBox="0 0 160 30" className="mb-6 w-[28%] max-w-[180px]">
               <path d="M2 15 H150" stroke={C.ink} strokeWidth="2" strokeDasharray="4 5" />
               <path d="M140 7 L158 15 L140 23 L144 15 Z" fill={C.red} />
             </svg>
             <div className="text-right">
-              <p className="peri-mono text-[12px] opacity-75">Destino</p>
-              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{ROUTE.to.code}</p>
-              <p className="text-[15px] font-semibold leading-5">{ROUTE.to.city}</p>
+              <p className="peri-mono text-[12px] opacity-75">{pass.to}</p>
+              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{route.to.code}</p>
+              <p className="text-[15px] font-semibold leading-5">{route.to.city}</p>
             </div>
           </div>
-          <p className="peri-mono mt-6 border-t-2 border-dashed pt-4 text-[13px]" style={{ borderColor: `${C.ink}33`, color: C.redInk }}>Itinerario</p>
+          <p className="peri-mono mt-6 border-t-2 border-dashed pt-4 text-[13px]" style={{ borderColor: `${C.ink}33`, color: C.redInk }}>{pass.itinerary}</p>
           <ol className="mt-3 grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            {LOG.map((e, i) => (
+            {pass.log.map((e, i) => (
               <li key={e.where + e.when} className="flex gap-3">
                 <span className="peri-display grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: C.ink }}>{i + 1}</span>
                 <div>
@@ -1144,7 +1037,7 @@ function BoardingPass() {
         <span aria-hidden="true" className={`${notch} -left-3.5 -top-3.5 hidden md:block`} style={{ background: C.void }} />
         <span aria-hidden="true" className={`${notch} -bottom-3.5 -left-3.5 hidden md:block`} style={{ background: C.void }} />
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-1">
-          {[['Pasajero', 'Elías Perianza Robles'], ['Alias', 'TeacherPeri'], ['Distancia', `${spaced(ROUTE.km)} km`], ['Clase', 'Computación']].map(([k, v]) => (
+          {[...pass.stub, [pass.distance, `${grouped(route.km, thousands)} km`], pass.travelClass].map(([k, v]) => (
             <div key={k}>
               <dt className="peri-mono text-[12px] opacity-75">{k}</dt>
               <dd className="font-bold leading-5">{v}</dd>
@@ -1177,14 +1070,6 @@ const FLOORS = {
   mesh: { backgroundColor: '#080c16', backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 18px), repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 18px)' },
   grate: { backgroundColor: '#070b14', backgroundImage: 'repeating-linear-gradient(0deg, rgba(95,216,255,.03) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(95,216,255,.03) 0 1px, transparent 1px 16px)' },
 }
-
-// The tools on the CV, as the modules that keep the reactor running.
-const ENGINE = [
-  { name: 'Lenguajes', items: ['Python', 'JavaScript', 'Java', 'C#', 'HTML/CSS', 'LaTeX'] },
-  { name: 'Frameworks', items: ['React', 'React Router', 'Vite', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB', 'Mongoose', 'PyTorch', 'KaTeX'] },
-  { name: 'Pruebas y despliegue', items: ['Vitest', 'Playwright', 'GitHub Actions', 'Git', 'GitHub', 'Vercel', 'Render', 'MongoDB Atlas', 'ESLint', 'npm', 'Unix/Linux'] },
-]
-const CONCEPTS = ['Estructuras de datos y algoritmos', 'Diseño orientado a objetos', 'APIs REST', 'Autenticación con JWT', 'Roles y permisos', 'Pruebas automáticas', 'CI/CD', 'Agile/Scrum', 'Agentes con LLM (MCP)']
 
 // One room of the ship, seen from above: walls round it, its own floor and the
 // door onto the corridor in its left wall.
@@ -1256,15 +1141,16 @@ function Console() {
 // The bridge, in the nose: the flight route shows on the windshield, with the
 // dashboard below and the boarding pass left on top of it.
 function Cockpit() {
+  const { flight, route, thousands } = useCopy()
   return (
-    <section id="bitacora" data-hud="Puente de mando" aria-labelledby="bitacora-titulo" className="peri-bridge relative px-3 pb-12 pt-4 sm:px-10 sm:pt-6" style={FLOORS.carpet}>
+    <section id="bitacora" data-hud="flight" aria-labelledby="bitacora-titulo" className="peri-bridge relative px-3 pb-12 pt-4 sm:px-10 sm:pt-6" style={FLOORS.carpet}>
       <span aria-hidden="true" className="peri-hatch-h" />
       <div className="peri-windshield relative px-1 pb-2 sm:px-10">
         <div aria-hidden="true" className="absolute inset-0 rounded-[inherit] opacity-40" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.85) 1px, transparent 1.6px), radial-gradient(rgba(169,236,255,.6) 1px, transparent 1.6px)', backgroundSize: '80px 80px, 130px 130px', backgroundPosition: '0 0, 40px 60px' }} />
         <div aria-hidden="true" className="absolute inset-0 rounded-[inherit]" style={{ background: 'linear-gradient(115deg, transparent 28%, rgba(255,255,255,.05) 36%, transparent 44%)' }} />
         <div className="relative">
-          <SectionHead id="bitacora-titulo" kicker="Sala 01 · Puente de mando" title="Bitácora de vuelo" center room>
-            De Chiapas a Toronto hay {spaced(ROUTE.km)} km en línea recta. Baja y acompaña a Peri.
+          <SectionHead id="bitacora-titulo" kicker={flight.kicker} title={flight.title} center room>
+            {flight.text.replace('{km}', grouped(route.km, thousands))}
           </SectionHead>
           <div className="mt-8">
             <RouteMap map={MAPS.wide} />
@@ -1299,18 +1185,19 @@ function Reactor({ className = '' }) {
 }
 
 function EngineRoom() {
+  const { engine } = useCopy()
   return (
-    <Room id="maquinas" hud="Sala de máquinas" labelledBy="maquinas-titulo" floor="grate">
-      <SectionHead id="maquinas-titulo" kicker="Sala 04 · Tecnologías" title="Sala de máquinas" room>
-        Aquí están los lenguajes y herramientas con los que construyo, lo que hace funcionar la nave.
+    <Room id="maquinas" hud="engine" labelledBy="maquinas-titulo" floor="grate">
+      <SectionHead id="maquinas-titulo" kicker={engine.kicker} title={engine.title} room>
+        {engine.text}
       </SectionHead>
       <div className="mt-9 grid items-center gap-9 xl:grid-cols-[290px_minmax(0,1fr)] xl:gap-10">
         <div className="text-center">
           <Reactor className="mx-auto w-full max-w-[290px]" />
-          <p className="peri-mono mt-4 text-[13px]" style={{ color: C.cyan }}>{keepPi('Reactor Mk-π')} · <span style={{ color: C.gold }}>estable</span></p>
+          <p className="peri-mono mt-4 text-[13px]" style={{ color: C.cyan }}>{keepPi(engine.reactor)} · <span style={{ color: C.gold }}>{engine.stable}</span></p>
         </div>
         <div className="grid gap-5 lg:grid-cols-3">
-          {ENGINE.map((m) => (
+          {engine.modules.map((m) => (
             <div key={m.name} className="peri-panel p-5">
               <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>{m.name}</h3>
               <ul className="mt-4 flex flex-wrap gap-2">
@@ -1321,9 +1208,9 @@ function EngineRoom() {
         </div>
       </div>
       <div className="mt-9 border-t pt-6" style={{ borderColor: 'rgba(95,216,255,.13)' }}>
-        <h3 className="peri-mono text-[13px]" style={{ color: C.muted }}>Manual de operación</h3>
+        <h3 className="peri-mono text-[13px]" style={{ color: C.muted }}>{engine.manual}</h3>
         <ul className="mt-4 flex flex-wrap gap-2">
-          {CONCEPTS.map((c) => <li key={c} className={PILL} style={{ ...PILL_STYLE, borderColor: 'rgba(255,182,39,.28)' }}>{c}</li>)}
+          {engine.concepts.map((c) => <li key={c} className={PILL} style={{ ...PILL_STYLE, borderColor: 'rgba(255,182,39,.28)' }}>{c}</li>)}
         </ul>
       </div>
     </Room>
@@ -1345,9 +1232,10 @@ function Thrusters() {
 }
 
 function Ship() {
+  const { aboard } = useCopy()
   return (
     <div className="relative px-2 sm:px-6">
-      <p className="peri-mono text-center text-[12px]" style={{ color: C.gold }}>// A bordo del Peri-Jet</p>
+      <p className="peri-mono text-center text-[12px]" style={{ color: C.gold }}>// {aboard}</p>
       <div className="relative mx-auto mt-6 max-w-[1240px]">
         <div className="peri-hull">
           <Cockpit />
@@ -1367,11 +1255,12 @@ function Ship() {
 }
 
 function Album() {
+  const { album } = useCopy()
   return (
-    <section id="archivos" data-hud="Archivos" aria-labelledby="archivos-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="archivos-titulo" kicker="Registro visual" title="Archivos" center />
+    <section id="archivos" data-hud="album" aria-labelledby="archivos-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
+      <SectionHead id="archivos-titulo" kicker={album.kicker} title={album.title} center />
       <div className="mx-auto mt-9 grid max-w-[340px] gap-6 sm:max-w-[1000px] sm:grid-cols-3">
-        {ALBUM.map((a) => (
+        {album.photos.map((a) => (
           <figure key={a.caption}>
             <div className="peri-panel aspect-[4/5] overflow-hidden">
               <img src={a.src} alt={a.alt} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: a.pos }} />
@@ -1385,18 +1274,19 @@ function Album() {
 }
 
 function Sky() {
+  const { sky } = useCopy()
   return (
-    <footer data-hud="Transmisión" className="relative mt-16 overflow-hidden" style={{ background: 'linear-gradient(transparent, #0a1538 45%, #1b1652)' }}>
+    <footer data-hud="sky" className="relative mt-16 overflow-hidden" style={{ background: 'linear-gradient(transparent, #0a1538 45%, #1b1652)' }}>
       <div aria-hidden="true" className="absolute inset-0 opacity-70" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.6px), radial-gradient(rgba(169,236,255,.7) 1px, transparent 1.6px), radial-gradient(rgba(255,214,140,.6) 1.2px, transparent 2px)', backgroundSize: '90px 90px, 140px 140px, 230px 230px', backgroundPosition: '0 0, 45px 70px, 120px 30px', maskImage: 'linear-gradient(transparent, black 35%)', WebkitMaskImage: 'linear-gradient(transparent, black 35%)' }} />
       {/* the edge of the planet */}
       <div aria-hidden="true" className="absolute left-1/2 aspect-square w-[max(180%,1400px)] -translate-x-1/2 rounded-full" style={{ top: 'calc(100% - 120px)', background: '#070d22', boxShadow: `0 0 0 2px ${C.cyan}66, 0 -12px 90px 10px ${C.cyan}40` }} />
       <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 pb-32 pt-20 sm:px-8 md:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <Kicker color={C.gold}>Fin de la transmisión</Kicker>
-          <p className="peri-display peri-glow mt-3 text-[clamp(44px,7vw,84px)] font-bold uppercase leading-[.9]" style={{ color: C.ice }}>Nos vemos<br />allá arriba</p>
-          <p className="mt-5 max-w-[460px] text-[17px] leading-7" style={{ color: C.text }}>¿Te preparas para la olimpiada? Entrena gratis con nosotros en TeacherPeri, con teoría, problemas y rutas de estudio.</p>
-          <nav aria-label="Enlaces" className="mt-8 flex flex-wrap gap-3">
-            {LINKS.map((l) => {
+          <Kicker color={C.gold}>{sky.kicker}</Kicker>
+          <p className="peri-display peri-glow mt-3 text-[clamp(44px,7vw,84px)] font-bold uppercase leading-[.9]" style={{ color: C.ice }}>{sky.title[0]}<br />{sky.title[1]}</p>
+          <p className="mt-5 max-w-[460px] text-[17px] leading-7" style={{ color: C.text }}>{sky.text}</p>
+          <nav aria-label={sky.linksLabel} className="mt-8 flex flex-wrap gap-3">
+            {sky.links.map((l) => {
               const style = l.primary ? BTN_GOLD : BTN_LINE
               if (l.href) return <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className={BTN} style={style}>{l.label} ↗</a>
               return <Link key={l.to} to={l.to} className={BTN} style={style}>{l.label}</Link>
@@ -1414,6 +1304,7 @@ function Sky() {
 // shows an arrow instead, so there are never two; on the first screen, where
 // it would do nothing, it hides.
 function BackToTop() {
+  const { backToTop } = useCopy()
   const [launch, setLaunch] = useState(false)
   const [away, setAway] = useState(false)
   const [periNearby, setPeriNearby] = useState(true)
@@ -1444,7 +1335,7 @@ function BackToTop() {
       {periNearby
         ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke={C.ice} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-5"><path d="M12 19 V5 M5.5 11.5 L12 5 L18.5 11.5" /></svg>
         : <img src={periVolando} alt="" className={`h-10 w-auto -rotate-[38deg] transition-[transform,opacity] duration-700 ${flying}`} />}
-      <span className="sr-only">Volver arriba</span>
+      <span className="sr-only">{backToTop}</span>
     </a>
   )
 }
@@ -1452,8 +1343,11 @@ function BackToTop() {
 // ---------- Page ----------
 
 export default function EliasRecruiterPage() {
-  usePageMeta({ title: 'Elías Perianza | TeacherPeri', fullTitle: true, description: '¡Hola! Soy Elías, de Chiapas. Estudio Computación en la Universidad de Toronto, gané plata en la OMM y hago TeacherPeri con Catherine. Pásale a mi taller.' })
+  const [lang, switchTo] = useLang()
+  const copy = copyFor(lang)
+  usePageMeta({ ...copy.meta, fullTitle: true })
   return (
+    <CopyContext value={copy}>
     <div id="arriba" className="peri-page relative min-h-screen overflow-x-clip" style={{ fontFamily: BODY, backgroundColor: C.void, backgroundImage: `linear-gradient(${C.cyan}09 1px, transparent 1px), linear-gradient(90deg, ${C.cyan}09 1px, transparent 1px)`, backgroundSize: '56px 56px', color: C.text }}>
       <link rel="stylesheet" precedence="default" href={FONTS} />
       <style>{`
@@ -1581,26 +1475,27 @@ export default function EliasRecruiterPage() {
       `}</style>
 
       <Hud />
-      <QuickAccess />
+      <QuickAccess lang={lang} onSwitch={switchTo} />
       <Hero />
-      <Conduit to="estado actual" />
+      <Conduit to="now" />
       <main>
         <Now />
-        <Conduit to="ensamblaje" />
+        <Conduit to="assembly" />
         <Assembly />
-        <Conduit to="expediente" />
+        <Conduit to="file" />
         <Dossier />
-        <Conduit to="misiones" />
+        <Conduit to="missions" />
         <Missions />
         <Conduit to="hangar" />
         <Hangar />
-        <Conduit to="la nave" />
+        <Conduit to="ship" />
         <Ship />
-        <Conduit to="archivos" />
+        <Conduit to="album" />
         <Album />
       </main>
       <Sky />
       <BackToTop />
     </div>
+    </CopyContext>
   )
 }
