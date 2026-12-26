@@ -14,7 +14,6 @@ const ExperienciasPage = lazy(() => import('./pages/ExperienciasPage'))
 const EquipoPage = lazy(() => import('./pages/EquipoPage'))
 const EliasPage = lazy(() => import('./pages/equipo/EliasPage'))
 const EliasRecruiterPage = lazy(() => import('./pages/equipo/EliasRecruiterPage'))
-const EliasRecruiterV3Page = lazy(() => import('./pages/equipo/EliasRecruiterV3Page'))
 const CatherinePage = lazy(() => import('./pages/equipo/CatherinePage'))
 const EstudiaExtranjeroPage = lazy(() => import('./pages/EstudiaExtranjeroPage'))
 const ContactoPage = lazy(() => import('./pages/ContactoPage'))
@@ -104,7 +103,6 @@ function App() {
           <Route path="/equipo/elias" element={<EliasPage />} />
           {/* Portfolio link Elías shares directly; not linked from the site. */}
           <Route path="/equipo/elias/recruiter" element={<EliasRecruiterPage />} />
-          <Route path="/equipo/elias/recruiter/v3" element={<EliasRecruiterV3Page />} />
           <Route path="/equipo/catherine" element={<CatherinePage />} />
           <Route path="/estudia-en-el-extranjero" element={<EstudiaExtranjeroPage />} />
           <Route path="/contacto" element={<ContactoPage />} />

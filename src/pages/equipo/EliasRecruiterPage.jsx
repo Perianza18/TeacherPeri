@@ -5,43 +5,38 @@ import { copyFor, LANGS } from './eliasRecruiterContent'
 import periArmadura from '../../assets/equipo/peri-armadura.webp'
 import periVolando from '../../assets/equipo/peri-volando.webp'
 import periTrazos from '../../assets/equipo/peri-trazos.webp'
-import periJet from '../../assets/equipo/peri-jet.webp'
-import jetPiezas from '../../assets/equipo/peri-jet-piezas.webp'
-import BRICKS from '../../assets/equipo/peri-jet-piezas.json'
-import periJetPlanos from '../../assets/equipo/peri-jet-planos.webp'
+import jetWhole from '../../assets/equipo/peri-jet.webp'
+import jetPlan from '../../assets/equipo/peri-jet-planos.webp'
+import jetParts from '../../assets/equipo/peri-jet-piezas.webp'
+import jetLoose from '../../assets/equipo/peri-jet-sueltas.webp'
+import PARTS from '../../assets/equipo/peri-jet-piezas.json'
 import piramide from '../../assets/equipo/tgz-pyramid.webp'
 import skyline from '../../assets/equipo/yyz-skyline.webp'
-import reactorPi from '../../assets/equipo/reactor-pi.webp'
+import reactor from '../../assets/equipo/reactor.webp'
 
 // Elías's portfolio page at /equipo/elias/recruiter, without the site menu.
 // It is not in the navbar, the sitemap or any link on the site: Elías shares
-// the URL directly. EliasRecruiterV3Page.jsx, at /equipo/elias/recruiter/v3, is a
-// proposal with another layout: once he picks one, delete the other.
+// the URL directly. /equipo/elias (EliasPage.jsx) is a separate page.
 // Everything on it lives in this file, its words (Spanish and English, side by
 // side) in eliasRecruiterContent.js and its pictures in src/assets/equipo/.
 //
 // The language comes from ?lang=es or ?lang=en, then the visitor's last choice,
 // then the browser.
 //
-// Its own look, not TeacherPeri's: Peri's workshop. Peri wears a red-and-gold
-// suit of armour and the page is a calm dark lab: one card style, three fonts
-// (Chakra Petch for titles, JetBrains Mono for labels and numbers, Inter for
-// text) and a slim bar at the bottom with the section you are in. One story
-// runs down the page: the armour is built from its blueprint as you scroll, we
-// open Elías's file and his missions (olympiads), a jet made of bricks builds
-// itself in the hangar and takes off, and aboard it are his flight log (school
-// and jobs), his training centre (teaching), his projects and his tools. The
-// page ends in the sky.
+// Six sections with one title each. The first screen loads them: Peri's armour
+// is built from its blueprint as you scroll, and each section becomes a link
+// when it is ready. «Estudios» is the hangar: the jet is built part by part, the
+// boarding pass (his two schools) comes up, and the jet leaves through the
+// window for the flight from Chiapas to Toronto.
 //
-// Pictures: peri-armadura.webp and peri-volando.webp are the armoured Peri
-// drawings cut out of their white background; peri-trazos.webp is the same Peri
-// in light-blue lines, fitted to peri-armadura.webp so one can be built over the
-// other. peri-jet-piezas.webp holds every brick of peri-jet.webp cut out on its
-// own, and peri-jet-piezas.json says where each goes: [x, y, width, height] in
-// that picture, then [x, y] on the jet, in the order they are placed.
-// peri-jet-planos.webp is the jet's blueprint, made from
-// peri-jet.webp, pixel for pixel, so the two line up. Redo these if the
-// drawings change.
+// Pictures: peri-trazos.webp is peri-armadura.webp in light-blue lines, fitted
+// to it so one can be built over the other. peri-jet-planos.webp is the jet's
+// blueprint. The jet's parts come twice, laid out the same way in two pictures:
+// «sueltas» are whole parts with their own outline and thickness, for the pile
+// and the air; «piezas» are the same parts exactly as they show on the jet, for
+// when they are in place. peri-jet-piezas.json says where each goes: [x, y,
+// width, height] in those pictures, then [x, y] on the jet, in building order.
+// Redo them all if the jet's drawing changes.
 
 const C = {
   void: '#04070f',
@@ -167,23 +162,18 @@ function useStageProgress(ref, still, onChange) {
 
 // ---------- Small pieces ----------
 
-// The mono labels are in capitals, but a capital π is Π: this keeps it small.
-const keepPi = (text) => String(text).split('π').flatMap((part, i) => (i ? [<span key={i} className="normal-case">π</span>, part] : [part]))
-
-// The «// …» line over a title, or on its own as a small heading (as="h3").
-function Kicker({ children, className = '', color = C.cyan, as: Tag = 'p' }) {
-  return <Tag className={`peri-mono text-[17px] font-bold leading-6 sm:text-[20px] ${className}`} style={{ color }}><span aria-hidden="true">// </span>{keepPi(children)}</Tag>
+function Title({ id, children, className = '' }) {
+  return <h2 id={id} className={`peri-display peri-glow text-balance text-[clamp(38px,6.4vw,76px)] font-bold uppercase leading-[.95] ${className}`} style={{ color: C.ice }}>{children}</h2>
 }
 
-// room: a little smaller on phones, to fit inside a room of the ship. half:
-// smaller on wide screens, for a title that only has half the width.
-function SectionHead({ id, kicker, title, children, center = false, room = false, half = false }) {
+// A section with its title, named in copy.sections.
+function Section({ id, children, className = '' }) {
+  const { sections } = useCopy()
   return (
-    <div className={center ? 'text-center' : ''}>
-      {kicker && <Kicker>{kicker}</Kicker>}
-      <h2 id={id} className={`peri-display peri-glow mt-2 text-balance font-bold uppercase leading-[.95] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : half ? 'text-[clamp(38px,5.6vw,70px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
-      {children && <p className={`mt-4 max-w-[620px] text-[16px] leading-7 ${center ? 'mx-auto text-balance' : 'text-pretty'}`} style={{ color: C.muted }}>{children}</p>}
-    </div>
+    <section id={id} data-hud={id} aria-labelledby={`${id}-titulo`} className={`mx-auto max-w-[1180px] px-5 pt-28 sm:px-8 md:pt-36 ${className}`}>
+      <Title id={`${id}-titulo`}>{sections.find(([key]) => key === id)[1]}</Title>
+      {children}
+    </section>
   )
 }
 
@@ -199,16 +189,6 @@ function OutArrow() {
 // Small tags: tools, stacks, concepts.
 const PILL = 'rounded-md border px-2.5 py-1 text-[13px]'
 const PILL_STYLE = { fontFamily: MONO, borderColor: 'rgba(95,216,255,.2)', background: 'rgba(95,216,255,.05)', color: C.text }
-
-// A line of light that carries the story from one section to the next.
-function Conduit() {
-  return (
-    <div aria-hidden="true" className="relative mx-auto my-8 h-16 w-full">
-      <span className="absolute left-1/2 top-0 h-16 w-px -translate-x-1/2" style={{ background: `linear-gradient(transparent, ${C.cyan}88, transparent)` }} />
-      <span className="absolute left-1/2 top-0 h-6 w-[3px] -translate-x-1/2 rounded-full motion-safe:animate-[peri-flow_2.4s_linear_infinite]" style={{ background: C.ice, boxShadow: `0 0 12px 2px ${C.cyan}` }} />
-    </div>
-  )
-}
 
 // A targeting ring, drawn behind Peri. The two rings that turn are separate
 // <svg>s, so the browser just rotates them (no repainting every frame).
@@ -265,7 +245,7 @@ function MedalHex({ kind, className = 'h-6 w-6' }) {
 // A slim bar along the bottom (hidden on phones): the section you are in and
 // how far down the page you are.
 function Hud() {
-  const copy = useCopy()
+  const { hero, sections } = useCopy()
   const pct = useRef(null)
   const [where, setWhere] = useState(null)
   const measure = useCallback(() => {
@@ -283,7 +263,7 @@ function Hud() {
   }, [])
   return (
     <div aria-hidden="true" className="peri-mono pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-9 items-center justify-between border-t px-6 text-[12px] md:flex" style={{ borderColor: 'rgba(6,182,212,.2)', background: 'rgba(4,7,15,.94)', color: C.text }}>
-      <span className="flex items-center gap-2.5"><span className="size-2 rounded-full" style={{ background: C.gold }} />{copy[where ?? 'hero'].hud}</span>
+      <span className="flex items-center gap-2.5"><span className="size-2 rounded-full" style={{ background: C.gold }} />{sections.find(([key]) => key === where)?.[1] ?? hero.home}</span>
       <span><span ref={pct}>000</span>%</span>
     </div>
   )
@@ -324,131 +304,83 @@ function QuickAccess({ lang, onSwitch }) {
   )
 }
 
-// The first screen: who Elías is, where to go and three numbers. The row at the
-// top leaves room on the right for the quick-access pill, which stays fixed
-// there (see QuickAccess).
+// How much of the armour is built at `p` of the first screen's scroll; the CSS
+// has the same formula (--a). Section i is ready once READY[i] of it is built.
+const built = (p) => clamp01((p - 0.04) / 0.8)
+const READY = [0.14, 0.3, 0.46, 0.62, 0.78, 0.94]
+
+// The first screen: the armour is built over its blueprint as you scroll, and
+// the page's sections load with it. A section is a link only once it is ready.
 function Hero() {
-  const { hero } = useCopy()
-  const ref = useRef(null)
-  // The rig tilts a little towards the pointer, like a hologram.
-  useEffect(() => {
-    const el = ref.current
-    if (!el || prefersStill() || !window.matchMedia('(pointer: fine)').matches) return undefined
-    let frame = 0
-    const move = (e) => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        const r = el.getBoundingClientRect()
-        el.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3))
-        el.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3))
-      })
-    }
-    el.addEventListener('pointermove', move)
-    return () => { el.removeEventListener('pointermove', move); cancelAnimationFrame(frame) }
-  }, [])
-  return (
-    <header ref={ref} data-hud="hero" className="relative overflow-hidden">
-      <div className="mx-auto max-w-[1180px] px-5 pb-8 pt-4 sm:px-8">
-        <div className="flex h-[60px] items-center gap-8 rounded-2xl border px-5" style={{ borderColor: 'rgba(6,182,212,.15)', background: 'rgba(7,11,20,.85)' }}>
-          <Link to="/" className="peri-display inline-flex min-h-11 items-center text-[19px] font-bold" style={{ color: C.ice }}>TeacherPeri</Link>
-          <nav aria-label={hero.navLabel} className="hidden flex-1 justify-center gap-6 pr-24 md:flex">
-            {hero.nav.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center px-2 text-[15px] hover:underline" style={{ color: C.muted }}>{label}</a>)}
-          </nav>
-        </div>
-
-        <div className="mt-14 grid items-center gap-12 md:mt-16 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-          <div>
-            <h1 className="peri-display peri-glow text-[clamp(76px,11.5vw,150px)] font-bold uppercase leading-[.9] tracking-[-.01em]" style={{ color: C.ice }}>Elías</h1>
-            <p className="mt-5 max-w-[500px] text-balance text-[20px] font-semibold leading-8 sm:text-[22px]" style={{ color: C.ice }}>{hero.lead}</p>
-            <p className="mt-4 max-w-[500px] text-pretty text-[17px] leading-8" style={{ color: C.muted }}>{hero.text}</p>
-            <div className="mt-7 flex flex-wrap gap-2.5 sm:gap-3">
-              <a href="#carga" className={BTN} style={BTN_GOLD}>{hero.projects}</a>
-              <a href="#bitacora" className={BTN} style={BTN_LINE}>{hero.experience}</a>
-            </div>
-            <dl className="mt-8 grid max-w-[520px] grid-cols-3 gap-4 border-t pt-6" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
-              {hero.stats.map(([value, label]) => (
-                <div key={label} className="flex flex-col-reverse justify-end gap-1.5">
-                  <dt className="text-[13px] leading-5" style={{ color: C.muted }}>{label}</dt>
-                  <dd className="text-[26px] font-bold leading-none sm:text-[30px]" style={{ fontFamily: MONO, color: C.ice }}>{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          <div className="text-center" style={{ transform: 'perspective(1000px) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -4deg))', transition: 'transform .3s ease-out' }}>
-            <div className="relative mx-auto aspect-square w-full max-w-[470px]">
-              <div aria-hidden="true" className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.13), transparent)' }} />
-              <Reticle className="absolute inset-0" />
-              <img data-peri src={periArmadura} alt={hero.periAlt} className="absolute inset-x-0 top-[10%] mx-auto h-[80%] w-auto motion-safe:animate-[peri-bob_6s_ease-in-out_infinite]" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </header>
-  )
-}
-
-function Assembly() {
-  const { assembly } = useCopy()
+  const { hero, sections } = useCopy()
   const ref = useRef(null)
   const pct = useRef(null)
+  const [ready, setReady] = useState(0)
   const onChange = useCallback((p) => {
-    if (pct.current) pct.current.textContent = String(Math.round(clamp01((p - 0.06) / 0.78) * 100)).padStart(3, '0')
+    const a = built(p)
+    if (pct.current) pct.current.textContent = String(Math.round(a * 100)).padStart(3, '0')
+    setReady(READY.filter((at) => a >= at).length)
   }, [])
   useStageProgress(ref, 1, onChange)
   return (
-    <section ref={ref} id="ensamblaje" data-hud="assembly" aria-labelledby="ensamblaje-titulo" className="peri-assembly peri-stage-wrap relative h-[215vh]" style={{ '--p': 0 }}>
+    <header ref={ref} data-hud="hero" className="peri-hero peri-stage-wrap relative h-[290vh]" style={{ '--p': 0 }}>
       <div className="peri-stage sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ background: `radial-gradient(ellipse 50% 60% at 70% 50%, ${C.cyan}14, transparent 70%)` }} />
-        <div className="relative mx-auto grid w-full max-w-[1180px] items-center gap-4 px-5 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+        <div className="absolute inset-x-0 top-0 mx-auto flex max-w-[1180px] px-5 pt-4 sm:px-8">
+          <Link to="/" className="peri-display mt-[8px] inline-flex min-h-11 items-center text-[19px] font-bold" style={{ color: C.ice }}>TeacherPeri</Link>
+        </div>
+        <div className="relative mx-auto grid w-full max-w-[1180px] items-center gap-3 px-5 pt-16 sm:px-8 md:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] md:gap-14 md:pt-8">
           <div>
-            <SectionHead id="ensamblaje-titulo" kicker={assembly.kicker} title={assembly.title} half />
-            <p className="peri-mono mt-4 flex items-baseline gap-4 text-[13px] md:mt-7 md:text-[15px]" style={{ color: C.muted }}>{assembly.armour} <span className="font-bold tracking-normal" style={{ color: C.ice }}><span ref={pct} className="text-[28px] md:text-[40px]">000</span>%</span></p>
-            <ul className="mt-2 md:mt-4" aria-label={assembly.systemsLabel}>
-              {assembly.systems.map((s) => (
-                <li key={s.name} className="flex items-center justify-between gap-4 border-b py-1.5 md:py-2.5" style={{ borderColor: 'rgba(95,216,255,.15)', '--t': s.at }}>
-                  <span className="peri-mono shrink-0 text-[12px] font-bold md:text-[14px]" style={{ color: C.ice }}>{keepPi(s.name)}</span>
-                  <span className="inline-grid items-center text-right">
-                    <span className="peri-sys-wait peri-mono [grid-area:1/1] text-[12px] md:text-[14px]" style={{ color: C.muted }}>{assembly.waiting}</span>
-                    <span className="peri-sys-ok peri-mono [grid-area:1/1] text-[12px] md:text-[14px]" style={{ color: C.ice }}><span style={{ color: C.gold }}>✓</span> {assembly.ok}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <h1 className="peri-display peri-glow text-[clamp(64px,min(12vw,21svh),160px)] font-bold uppercase leading-[.95] tracking-[-.01em]" style={{ color: C.ice }}>Elías</h1>
+            <p aria-hidden="true" className="peri-mono mt-1 flex items-baseline gap-4 text-[13px] md:mt-4 md:text-[15px]" style={{ color: C.muted }}>{hero.armour} <span className="font-bold tracking-normal" style={{ color: C.ice }}><span ref={pct} className="text-[26px] md:text-[38px]">000</span>%</span></p>
+            <nav aria-label={hero.navLabel} className="mt-1 md:mt-3">
+              <ul>
+                {sections.map(([id, name], i) => {
+                  const on = i < ready
+                  return (
+                    <li key={id} className="border-b" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
+                      <a href={on ? `#${id}` : undefined} aria-disabled={!on || undefined} className={`peri-mono group flex min-h-11 items-center justify-between gap-4 text-[13px] transition-colors duration-200 md:text-[15px] ${on ? 'hover:bg-[#5fd8ff14]' : 'cursor-default'}`} style={{ color: on ? C.ice : C.muted }}>
+                        <span className={`font-bold transition-transform duration-200 ${on ? 'group-hover:translate-x-2' : ''}`}>{name}</span>
+                        {on
+                          ? <span className="flex items-center gap-2"><span style={{ color: C.gold }}>✓</span>{hero.ready}</span>
+                          : <span>{hero.waiting}</span>}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
           </div>
           <div className="peri-rig relative mx-auto">
             <Reticle className="absolute left-1/2 top-1/2 w-[190%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-45" />
             <Platform className="absolute -bottom-[6%] left-1/2 h-[14%] w-[130%] -translate-x-1/2" />
-            <img src={periTrazos} alt="" className="peri-blueprint absolute inset-0 h-full w-full motion-safe:animate-[peri-glitch_5s_linear_infinite]" />
-            <img data-peri src={periArmadura} alt={assembly.alt} className="peri-armour absolute inset-0 h-full w-full" />
+            <img src={periTrazos} alt="" className="peri-blueprint absolute inset-0 h-full w-full" />
+            <img data-peri src={periArmadura} alt={hero.periAlt} className="peri-armour absolute inset-0 h-full w-full" />
             <div aria-hidden="true" className="peri-head absolute inset-0">
               <span className="absolute -inset-x-[18%] top-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${C.gold}, #fff, ${C.gold}, transparent)`, boxShadow: `0 0 18px 4px ${C.gold}66` }} />
             </div>
           </div>
         </div>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke={C.cyan} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="peri-cue absolute bottom-11 left-1/2 hidden size-7 md:[@media(min-height:700px)]:block motion-safe:animate-[peri-nudge_1.8s_ease-in-out_infinite]"><path d="M5 9 L12 16 L19 9" /></svg>
       </div>
-    </section>
+    </header>
   )
 }
 
-function Dossier() {
-  const { file } = useCopy()
+function About() {
+  const { about } = useCopy()
   return (
-    <section id="expediente" data-hud="file" aria-labelledby="expediente-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="expediente-titulo" kicker={file.kicker} title={file.title} />
+    <Section id="sobre-mi">
       <div className="mt-10 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="peri-panel p-6">
           <div className="flex items-center gap-4">
             <div className="size-20 shrink-0 overflow-hidden" style={{ clipPath: 'polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%)', background: '#0b2238' }}>
               <img data-peri src={periTrazos} alt="" loading="lazy" className="max-w-none" style={{ height: '290%', marginLeft: '-46%', marginTop: '-2%' }} />
             </div>
-            <div>
-              <p className="peri-display text-[24px] font-bold uppercase leading-[1.1]" style={{ color: C.ice }}>{file.name}</p>
-            </div>
+            <p className="peri-display text-[24px] font-bold uppercase leading-[1.1]" style={{ color: C.ice }}>{about.name}</p>
           </div>
           <dl className="mt-6 grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2.5 text-[15px]">
-            {file.facts.map(([k, v]) => (
+            {about.facts.map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="peri-mono pt-0.5 text-[13px]" style={{ color: C.muted }}>{k}</dt>
                 <dd className="font-semibold" style={{ color: C.ice }}>{v}</dd>
@@ -456,244 +388,88 @@ function Dossier() {
             ))}
           </dl>
         </div>
-        <div className="peri-panel p-6 sm:p-8">
-          <div className="flex flex-col gap-5 text-[16px] leading-7 sm:text-[17px] sm:leading-8">
-            {file.bio.map((text, i) => <p key={i}>{text}</p>)}
-          </div>
+        <div className="peri-panel flex flex-col justify-center gap-5 p-6 text-[16px] leading-7 sm:p-8 sm:text-[17px] sm:leading-8">
+          {about.bio.map((text) => <p key={text}>{text}</p>)}
         </div>
       </div>
-      <Kicker as="h3" color={C.gold} className="mt-12">{file.honoursTitle}</Kicker>
+      <h3 className="peri-mono mt-12 text-[17px] font-bold leading-6 sm:text-[20px]" style={{ color: C.gold }}><span aria-hidden="true">// </span>{about.honoursTitle}</h3>
       <ul className="mt-5 grid gap-3 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-4">
-        {file.honours.map(([kind, text]) => (
+        {about.honours.map(([kind, text]) => (
           <li key={text} className="flex items-center gap-3 rounded-[10px] border p-4 text-[15px] leading-6" style={{ borderColor: kind === 'gold' ? 'rgba(255,182,39,.3)' : 'rgba(95,216,255,.4)', background: 'rgba(7,11,20,.85)' }}>
             <MedalHex kind={kind} className="h-6 w-6" />{text}
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   )
 }
 
-// The two parts of a card share their rows with the card beside it, so the
-// medal lists start on the same line.
-function MissionCard({ m, compact = false }) {
+// The olympiads on the left, with a hexagon per medal; the one you pick opens
+// on the right. All of them share the same cell, so the page never jumps.
+function Olympiads() {
+  const { olympiads } = useCopy()
+  const [picked, setPicked] = useState(0)
   return (
-    <li className={`peri-panel row-span-2 grid grid-rows-subgrid gap-0 ${compact ? 'p-5' : 'p-6'}`}>
-      <div>
-        <h3 className={`peri-display font-bold uppercase leading-none ${compact ? 'text-[24px]' : 'text-[34px]'}`} style={{ color: C.ice }}>{m.title}</h3>
-        <p className="mt-2 text-[15px] leading-6" style={{ color: C.muted }}>{m.full}</p>
-        {m.about && <p className="mt-3 text-[16px] leading-7">{m.about}</p>}
-      </div>
-      <div className="mt-4">
-        <ul className="flex flex-col gap-2">
-          {m.medals.map(([kind, text]) => (
-            <li key={text} className="flex items-center gap-3 rounded-md px-3 py-2 text-[15px] leading-6" style={{ background: 'rgba(95,216,255,.05)' }}>
-              <MedalHex kind={kind} />{text}
+    <Section id="olimpiadas">
+      <div className="mt-10 grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)]">
+        <ul className="grid grid-cols-2 content-start gap-2 lg:grid-cols-1">
+          {olympiads.map((o, i) => (
+            <li key={o.title}>
+              <button type="button" aria-pressed={i === picked} aria-controls="olimpiada" onClick={() => setPicked(i)} className="flex min-h-14 w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] border px-4 py-2 text-left transition-colors duration-200 hover:border-[#5fd8ff88]" style={i === picked ? { borderColor: C.gold, background: 'rgba(255,182,39,.09)' } : { borderColor: 'rgba(95,216,255,.18)', background: 'rgba(7,11,20,.85)' }}>
+                <span className="peri-display text-[19px] font-bold uppercase sm:text-[22px]" style={{ color: i === picked ? C.gold : C.ice }}>{o.title}</span>
+                <span className="flex gap-1">{o.medals.map(([kind, text]) => <MedalHex key={text} kind={kind} className="size-[15px] sm:size-5" />)}</span>
+              </button>
             </li>
           ))}
         </ul>
-        {m.extra && <p className="mt-3 text-[15px] leading-6" style={{ color: C.gold }}>{m.extra}</p>}
-      </div>
-    </li>
-  )
-}
-
-function Missions() {
-  const { missions } = useCopy()
-  return (
-    <section id="misiones" data-hud="missions" aria-labelledby="misiones-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="misiones-titulo" kicker={missions.kicker} title={missions.title} center>
-        {missions.text}
-      </SectionHead>
-      <ul className="mx-auto mt-9 grid max-w-[940px] items-stretch gap-6 md:grid-cols-2">
-        {missions.main.map((m) => <MissionCard key={m.title} m={m} />)}
-      </ul>
-      <details className="peri-more group mt-8">
-        <summary className="peri-display rounded-lg mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 px-5 text-[15px] font-bold" style={BTN_LINE}>
-          <span className="group-open:hidden">{missions.more}</span><span className="hidden group-open:inline">{missions.less}</span>
-          <span aria-hidden="true" className="transition-transform group-open:rotate-180">▾</span>
-        </summary>
-        <ul className="mt-6 grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {missions.others.map((m) => <MissionCard key={m.title} m={m} compact />)}
-        </ul>
-      </details>
-    </section>
-  )
-}
-
-// Adds `is-on` to the element the first time its top rises past 70% of the
-// screen;
-// the CSS hangs its entrance on that class (lines that draw themselves,
-// penguins that light up). With reduced motion it is on from the start.
-function useReveal(ref) {
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return undefined
-    if (prefersStill()) {
-      el.classList.add('is-on')
-      return undefined
-    }
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      el.classList.add('is-on')
-      io.disconnect()
-    }, { rootMargin: '0px 0px -30% 0px' })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [ref])
-}
-
-// A geometry hologram rising from a glowing table: a triangle with its
-// circumcircle, its three angle bisectors meeting at the incentre I, and the
-// incircle. The points are computed, not eyeballed: I = (aA + bB + cC)/(a+b+c),
-// r = area / s, and each bisector ends where it divides the opposite side in
-// the ratio of the adjacent sides.
-function Holotable({ className = '' }) {
-  const { training } = useCopy()
-  const draw = (dl) => ({ className: 'peri-draw', pathLength: 1, style: { '--dl': `${dl}s` } })
-  const pop = (dl) => ({ className: 'peri-pop', style: { '--dl': `${dl}s` } })
-  const label = { fontFamily: MONO, fontSize: 20 }
-  return (
-    <svg viewBox="0 0 560 600" role="img" aria-label={training.diagram} className={className}>
-      <defs>
-        <linearGradient id="peri-beam" x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor={C.cyan} stopOpacity=".3" />
-          <stop offset="1" stopColor={C.cyan} stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="peri-table">
-          <stop offset="0" stopColor={C.cyan} stopOpacity=".55" />
-          <stop offset=".6" stopColor={C.cyan} stopOpacity=".12" />
-          <stop offset="1" stopColor={C.cyan} stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <path d="M200 512 L360 512 L548 14 L12 14 Z" fill="url(#peri-beam)" />
-      <ellipse cx="280" cy="520" rx="250" ry="52" fill="url(#peri-table)" className="motion-safe:animate-[peri-soft_4s_ease-in-out_infinite]" />
-      <g fill="none" stroke={C.cyan}>
-        <ellipse cx="280" cy="520" rx="200" ry="38" strokeOpacity=".5" strokeWidth="1.5" />
-        <ellipse cx="280" cy="520" rx="120" ry="22" strokeOpacity=".28" />
-      </g>
-      <g transform="translate(0 -46)">
-        <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="270" cy="260.6" r="192.9" stroke={C.cyan} strokeOpacity=".55" strokeWidth="1.5" {...draw(0)} />
-          <path d="M90 330 L450 330 L300 70 Z" stroke={C.ice} strokeWidth="3" {...draw(0.35)} />
-          <path d="M90 330 L372.2 195.2 M450 330 L204.5 188.2 M300 70 L279.7 330" stroke={C.gold} strokeWidth="1.8" strokeOpacity=".9" {...draw(1)} />
-          <circle cx="287" cy="235.9" r="94.1" stroke={C.gold} strokeWidth="2.5" {...draw(1.5)} />
-          {/* the two equal halves of the angle at A */}
-          <path d="M130 330 A40 40 0 0 0 126.1 312.8 M126.1 312.8 A40 40 0 0 0 115.1 298.9 M123.2 322.5 L134.9 319.8 M116.7 308.9 L126.1 301.5" stroke={C.cyan} strokeWidth="1.6" {...draw(1.9)} />
-          {[[368.6, 188.8], [213.8, 176.7], [287, 330]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.5" fill={C.gold} {...pop(2)} />)}
-          {[[90, 330], [450, 330], [300, 70]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill={C.ice} {...pop(0.9)} />)}
-          <circle cx="287" cy="235.9" r="6" fill={C.gold} stroke={C.void} strokeWidth="2" {...pop(1.7)} />
-          <g fill={C.ice} style={label}>
-            <text x="64" y="356" {...pop(0.9)}>A</text>
-            <text x="462" y="356" {...pop(0.9)}>B</text>
-            <text x="316" y="78" {...pop(0.9)}>C</text>
-            <text x="298" y="230" fill={C.gold} {...pop(1.7)}>I</text>
-          </g>
-        </g>
-      </g>
-    </svg>
-  )
-}
-
-// Little penguins, one per person, that light up in turn.
-function Cadets({ n, color, delay = 0, className = '' }) {
-  return (
-    <div aria-hidden="true" className={`flex flex-wrap gap-x-[5px] gap-y-1.5 ${className}`}>
-      {Array.from({ length: n }, (_, i) => (
-        <svg key={i} viewBox="0 0 12 16" className="peri-cadet h-[17px] w-[13px]" style={{ color, '--i': i, '--sd': `${delay}s` }}><use href="#peri-cadet" /></svg>
-      ))}
-    </div>
-  )
-}
-
-const PATCH_ICONS = {
-  globe: <><circle cx="24" cy="22" r="17" /><path d="M7 22 H41 M24 5 C 15 13, 15 31, 24 39 M24 5 C 33 13, 33 31, 24 39" /><path d="M12 12 C 18 15, 30 15, 36 12 M12 32 C 18 29, 30 29, 36 32" stroke={C.gold} /></>,
-  compass: <><circle cx="24" cy="8" r="4.5" /><path d="M21.5 12 L10 42 M26.5 12 L38 42" /><path d="M8 33 C 16 43, 32 43, 40 33" stroke={C.gold} /></>,
-  mic: <><rect x="17" y="3" width="14" height="23" rx="7" /><path d="M10 20 C 10 33, 38 33, 38 20 M24 32 V42 M16 42 H32" /></>,
-  board: <><rect x="4" y="5" width="40" height="28" rx="2" /><path d="M14 44 L19 33 M34 44 L29 33" /><path d="M14 14 H34 M19 14 V27 M29 14 V25 C 29 27.5, 31 28, 33 26.5" stroke={C.gold} /></>,
-}
-
-// An embroidered badge: a hexagon with stitches round the edge.
-function Patch({ icon, className = '' }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 120 132" className={className}>
-      <path d="M60 4 L114 35 V97 L60 128 L6 97 V35 Z" fill="#0b1b30" stroke={C.gold} strokeWidth="5" strokeLinejoin="round" />
-      <path d="M60 15 L104 40 V92 L60 117 L16 92 V40 Z" fill="none" stroke={C.cyan} strokeWidth="1.8" strokeDasharray="4 4" strokeOpacity=".85" />
-      <g transform="translate(36 42)" fill="none" stroke={C.ice} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">{PATCH_ICONS[icon]}</g>
-    </svg>
-  )
-}
-
-function Training() {
-  const { training } = useCopy()
-  const ref = useRef(null)
-  useReveal(ref)
-  const [students, ...others] = training.squads
-  return (
-    <Room ref={ref} id="entrenamiento" hud="training" labelledBy="entrenamiento-titulo" floor="hex">
-      <svg aria-hidden="true" className="absolute h-0 w-0">
-        <symbol id="peri-cadet" viewBox="0 0 12 16">
-          <path d="M6 .8 C 9 .8 10.6 3.4 10.6 6.6 L 11.2 12.4 C 11.2 14.4 9 15.4 6 15.4 C 3 15.4 .8 14.4 .8 12.4 L 1.4 6.6 C 1.4 3.4 3 .8 6 .8 Z" fill="currentColor" />
-          <path d="M6 6.6 C 8.3 6.6 9.1 8.7 9.1 10.6 C 9.1 12.9 7.7 13.9 6 13.9 C 4.3 13.9 2.9 12.9 2.9 10.6 C 2.9 8.7 3.7 6.6 6 6.6 Z" fill={C.void} fillOpacity=".45" />
-          <circle cx="7.6" cy="4.2" r=".95" fill={C.void} />
-          <path d="M10.3 4.6 L12 5.4 L10.3 6.2 Z" fill={C.gold} />
-        </symbol>
-      </svg>
-      <SectionHead id="entrenamiento-titulo" kicker={training.kicker} title={training.title} room />
-
-      <div className="mt-6 grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
-        <Holotable className="mx-auto w-full max-w-[500px]" />
-        <div>
-          <p className="flex flex-wrap items-baseline gap-x-4">
-            <span className="peri-display peri-glow text-[clamp(64px,8vw,96px)] font-bold leading-none" style={{ color: C.ice }}>{students.big}</span>
-            <span className="max-w-[260px] text-[16px] leading-6" style={{ color: C.text }}>{students.label}</span>
-          </p>
-          <Cadets n={students.n} color={C[students.color]} className="mt-4 max-w-[360px]" />
-          <ul className="mt-9 grid gap-7 border-t pt-7 sm:grid-cols-3 sm:gap-5" style={{ borderColor: `${C.cyan}22` }}>
-            {others.map((s, k) => (
-              <li key={s.label}>
-                <p className="peri-display text-[44px] font-bold leading-none" style={{ color: C[s.color] }}>{s.big}</p>
-                <p className="mt-1.5 text-[15px] leading-6" style={{ color: C.muted }}>{s.label}</p>
-                <Cadets n={s.n} color={C[s.color]} delay={1.2 + k * 0.4} className="mt-3" />
-              </li>
-            ))}
-          </ul>
+        <div id="olimpiada" className="peri-panel grid p-6 sm:p-8">
+          {olympiads.map((o, i) => (
+            <div key={o.title} className={`[grid-area:1/1] transition-opacity duration-300 ${i === picked ? '' : 'invisible opacity-0'}`}>
+              <h3 className="peri-display text-balance text-[24px] font-bold leading-tight sm:text-[28px]" style={{ color: C.ice }}>{o.full}</h3>
+              {o.about && <p className="mt-3 text-[16px] leading-7">{o.about}</p>}
+              <ul className="mt-5 flex flex-col gap-2">
+                {o.medals.map(([kind, text]) => (
+                  <li key={text} className="flex items-center gap-3 rounded-md px-3 py-2 text-[15px] leading-6 sm:text-[16px]" style={{ background: 'rgba(95,216,255,.05)' }}>
+                    <MedalHex kind={kind} />{text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
       </div>
-
-      {/* the roles: a board of badges, two columns, each badge beside its text */}
-      <div className="peri-panel mt-12 p-6 sm:p-8">
-        <ul className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-          {training.roles.map((t) => (
-            <li key={t.title} className="flex flex-col items-start gap-3 sm:flex-row sm:gap-5">
-              <Patch icon={t.icon} className="w-[52px] shrink-0 sm:w-[68px]" />
-              <div className="min-w-0">
-                <p className="peri-mono text-[13px]" style={{ color: C.gold }}>{t.when}</p>
-                <h3 className="peri-display mt-1 text-[20px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{t.title}</h3>
-                <p className="mt-1 text-[15px] leading-6" style={{ color: C.cyan }}>{t.where}</p>
-                <p className="mt-2 text-[16px] leading-7">{t.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Room>
+    </Section>
   )
 }
 
-// How far into the hangar's scroll the jet is finished. The CSS below uses the
-// same number: the last brick is in place and the door starts to open.
-const BUILT = 0.7
+// ---------- Studies: the hangar, the jet and the flight ----------
+
+// When each thing happens, as fractions of the hangar's scroll. The CSS below
+// uses `door` and `pass` too.
+const SHOW = {
+  build: [0.02, 0.44],
+  door: [0.44, 0.52],
+  pass: [0.65, 0.72],
+  // from the floor to the middle of the window, getting smaller as it goes away
+  toWindow: [0.52, 0.76],
+  // through it and out of sight, always behind the frame
+  through: [0.76, 0.95],
+}
+const HANGAR = 620 // height of the hangar's scroll, in vh: more is slower
 const LAMPS = [8, 22, 36, 50, 64, 78, 92]
-
-// Fixed «random» numbers from 0 to 1, so the bricks always lie in the same pile.
+const within = (p, [from, to]) => clamp01((p - from) / (to - from))
+const smooth = (t) => t * t * (3 - 2 * t)
+const mix = (a, b, t) => a + (b - a) * t
+// Fixed «random» numbers from 0 to 1, so the parts always lie in the same pile.
 const chance = (i, salt) => { const v = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453; return v - Math.floor(v) }
-const FLIGHT = 0.2 // how much of the build one brick spends in the air
-const JET_W = 1600 // width of the picture the bricks were cut from
+const AIR = 0.26 // how much of the build one part spends in the air
+const JET = { w: 1600, h: 467 } // size of the picture the parts were cut from
 
-// Draws the jet `b` built (0 to 1). Every brick starts in the pile on the
-// hangar floor, rises, turns and clicks into its place. Returns how many are in.
-function drawBricks(canvas, sheet, jet, b) {
+const loaded = (img) => img?.complete && img.naturalWidth > 0
+
+// Draws the hangar's moment `p` on the canvas. `spot` is where the jet stands
+// and `hole` the inside of the window, both as { x, y, w, h } in the stage.
+function drawJet(canvas, { whole, plan, parts, loose, peri }, spot, hole, p) {
   const w = canvas.clientWidth
   const h = canvas.clientHeight
   const dpr = Math.min(2, window.devicePixelRatio || 1)
@@ -702,90 +478,146 @@ function drawBricks(canvas, sheet, jet, b) {
     canvas.height = Math.round(h * dpr)
   }
   const g = canvas.getContext('2d')
-  g.setTransform(1, 0, 0, 1, 0, 0)
-  g.clearRect(0, 0, canvas.width, canvas.height)
-  const k = jet.offsetWidth / JET_W
-  let placed = 0
-  // In place first, so the ones in the air pass in front.
-  for (const flying of [false, true]) {
-    BRICKS.forEach(([sx, sy, bw, bh, x, y], i) => {
-      const t = clamp01((b - (i / BRICKS.length) * (1 - FLIGHT)) / FLIGHT)
-      if ((t < 1) !== flying) return
-      const left = 1 - t
-      const stay = left * left * (1 + 2 * t) // eases out of the pile and into place
-      const pileX = w * (0.03 + 0.94 * chance(i, 1))
-      const pileY = h * (0.83 + 0.13 * chance(i, 2))
-      const endX = jet.offsetLeft + (x + bw / 2) * k
-      const endY = jet.offsetTop + (y + bh / 2) * k
-      const cx = endX + (pileX - endX) * stay
-      const cy = endY + (pileY - endY) * stay - Math.sin(Math.PI * t) * h * (0.06 + 0.12 * chance(i, 3))
-      const turn = (chance(i, 4) - 0.5) * 5 * stay
-      const c = Math.cos(turn) * dpr
-      const s = Math.sin(turn) * dpr
-      g.setTransform(c, s, -s, c, cx * dpr, cy * dpr)
-      g.drawImage(sheet, sx, sy, bw, bh, (-bw / 2) * k, (-bh / 2) * k, bw * k, bh * k)
-      if (!flying) placed += 1
+  g.setTransform(dpr, 0, 0, dpr, 0, 0)
+  g.globalAlpha = 1
+  g.clearRect(0, 0, w, h)
+  const k = spot.w / JET.w
+  const b = within(p, SHOW.build)
+
+  if (b < 1) {
+    if (loaded(plan)) g.drawImage(plan, spot.x, spot.y, spot.w, spot.h)
+    if (!loaded(parts) || !loaded(loose)) return
+    const inPlace = ([sx, sy, pw, ph, x, y]) => g.drawImage(parts, sx, sy, pw, ph, spot.x + x * k, spot.y + y * k, pw * k, ph * k)
+    const when = (i) => clamp01((b - (i / PARTS.length) * (1 - AIR)) / AIR)
+    PARTS.forEach((part, i) => { if (when(i) >= 1) inPlace(part) })
+    PARTS.forEach((part, i) => {
+      const t = when(i)
+      if (t >= 1) return
+      const [sx, sy, pw, ph, x, y] = part
+      // Lifts off the floor, crosses over and settles down into place.
+      const go = smooth(clamp01(t / 0.9))
+      const endX = spot.x + (x + pw / 2) * k
+      const endY = spot.y + (y + ph / 2) * k
+      const cx = mix(w * (0.05 + 0.9 * chance(i, 1)), endX, go)
+      const cy = mix(h * (0.82 + 0.11 * chance(i, 2)), endY, go) - Math.sin(Math.PI * go) * h * (0.07 + 0.1 * chance(i, 3))
+      const turn = (chance(i, 4) - 0.5) * 1.5 * (1 - smooth(clamp01(t / 0.75)))
+      g.save()
+      g.translate(cx, cy)
+      g.rotate(turn)
+      g.drawImage(loose, sx, sy, pw, ph, (-pw / 2) * k, (-ph / 2) * k, pw * k, ph * k)
+      g.restore()
+      if (t > 0.9) {
+        g.globalAlpha = (t - 0.9) / 0.1
+        inPlace(part)
+        g.globalAlpha = 1
+      }
     })
+    return
   }
-  return placed
+
+  if (!loaded(whole)) return
+  const a = smooth(within(p, SHOW.toWindow))
+  const o = within(p, SHOW.through)
+  if (o >= 1) return
+  // The middle of the window, where the jet already fits inside it.
+  const small = Math.min((hole.w * 0.66) / spot.w, (hole.h * 0.5) / spot.h)
+  const start = [spot.x + spot.w / 2, spot.y + spot.h / 2]
+  const mid = [hole.x + hole.w * 0.47, hole.y + hole.h * 0.48]
+  const out = [hole.x + hole.w + spot.w * small * 0.4, hole.y + hole.h * 0.2]
+  const away = o * o * 0.5 + o * 0.5
+  const cx = o ? mix(mid[0], out[0], away) : mix(start[0], mid[0], a)
+  const cy = o ? mix(mid[1], out[1], away) : mix(start[1], mid[1], a) - Math.sin(Math.PI * a) * h * 0.03
+  const size = o ? mix(small, small * 0.6, away) : mix(1, small, a)
+  g.save()
+  if (o) {
+    g.beginPath()
+    g.rect(hole.x, hole.y, hole.w, hole.h)
+    g.clip()
+  }
+  g.translate(cx, cy)
+  g.rotate(-0.14 * a)
+  g.scale(size * k, size * k)
+  const flame = within(p, [SHOW.door[0], SHOW.toWindow[0] + 0.06])
+  if (flame) {
+    const long = JET.w * 0.24 * (0.4 + 0.6 * flame)
+    g.save()
+    g.translate(-JET.w * 0.488, JET.h * 0.1)
+    g.scale(1, 0.22)
+    const light = g.createRadialGradient(0, 0, 0, 0, 0, long)
+    light.addColorStop(0, '#f4fdff')
+    light.addColorStop(0.3, '#a9ecff')
+    light.addColorStop(0.55, 'rgba(95,216,255,.65)')
+    light.addColorStop(1, 'rgba(95,216,255,0)')
+    g.globalAlpha = flame
+    g.fillStyle = light
+    g.fillRect(-long, -long, long, long * 2)
+    g.restore()
+  }
+  g.drawImage(whole, -JET.w / 2, -JET.h / 2, JET.w, JET.h)
+  if (loaded(peri) && a > 0) {
+    // Peri flies beside the tail.
+    const ph = JET.h * 0.62
+    g.globalAlpha = clamp01(a * 4)
+    g.drawImage(peri, -JET.w * 0.44, JET.h * 0.34, (ph * peri.naturalWidth) / peri.naturalHeight, ph)
+  }
+  g.restore()
 }
 
 function Hangar() {
-  const { hangar } = useCopy()
+  const { sections, studies } = useCopy()
   const ref = useRef(null)
-  const pieces = useRef(null)
   const canvas = useRef(null)
-  const sheet = useRef(null)
-  const jet = useRef(null)
-  const done = useRef(null)
-  const build = useRef({ now: null, goal: 0, frame: 0 })
-  // The bricks follow the scroll with a little delay, so they glide even with a
-  // mouse wheel that jumps. By take-off the jet is always whole.
-  const step = useCallback(() => {
-    const s = build.current
+  const spot = useRef(null)
+  const hole = useRef(null)
+  const pictures = useRef({})
+  const scene = useRef({ now: null, goal: 0, frame: 0 })
+  // The scene follows the scroll with a little delay, so it glides even with a
+  // mouse wheel that jumps.
+  const play = useCallback(() => {
+    const s = scene.current
     const tick = () => {
       s.frame = 0
-      if (!canvas.current || !jet.current) return
+      if (!canvas.current || !spot.current || !hole.current || s.now === null) return
       const gap = s.goal - s.now
-      s.now = Math.abs(gap) < 0.0015 || s.skip ? s.goal : s.now + gap * 0.2
-      const whole = s.now >= 1
-      done.current.style.opacity = whole ? 1 : 0
-      canvas.current.style.visibility = whole ? 'hidden' : 'visible'
-      let placed = whole ? BRICKS.length : 0
-      if (!whole && sheet.current?.naturalWidth) placed = drawBricks(canvas.current, sheet.current, jet.current, s.now)
-      pieces.current.textContent = String(placed).padStart(3, '0')
+      s.now = Math.abs(gap) < 0.0006 ? s.goal : s.now + gap * 0.14
+      const box = (el, edge = 0) => ({ x: el.offsetLeft + edge, y: el.offsetTop + edge, w: el.offsetWidth - edge * 2, h: el.offsetHeight - edge * 2 })
+      drawJet(canvas.current, pictures.current, box(spot.current), box(hole.current, 6), s.now)
+      ref.current.style.setProperty('--s', s.now.toFixed(4))
       if (s.now !== s.goal) s.frame = requestAnimationFrame(tick)
     }
     if (!s.frame) s.frame = requestAnimationFrame(tick)
   }, [])
   const onChange = useCallback((p) => {
-    const s = build.current
-    s.goal = clamp01((p - 0.04) / (BUILT - 0.04))
-    s.skip = s.now === null || p > BUILT + 0.03
-    if (s.now === null) s.now = s.goal
-    step()
-  }, [step])
+    const s = scene.current
+    s.goal = p
+    if (s.now === null) s.now = p
+    play()
+  }, [play])
+  // With reduced motion: the jet in the window and the pass beside it.
+  useStageProgress(ref, SHOW.through[0], onChange)
   useEffect(() => {
-    const s = build.current
-    step()
+    const s = scene.current
+    play()
     return () => { cancelAnimationFrame(s.frame); s.frame = 0 }
-  }, [step])
-  // With reduced motion: the jet stands built in the hangar.
-  useStageProgress(ref, 0.72, onChange)
+  }, [play])
+  const picture = (name) => (el) => { pictures.current[name] = el }
   return (
-    <section ref={ref} id="hangar" data-hud="hangar" aria-labelledby="hangar-titulo" className="peri-hangar peri-stage-wrap relative h-[380vh]" style={{ '--p': 0 }}>
+    <section ref={ref} id="hangar" data-hud="estudios" aria-labelledby="estudios-titulo" className="peri-hangar peri-stage-wrap relative mt-28 md:mt-36" style={{ '--h': `${HANGAR}vh`, '--p': 0, '--s': 0 }}>
+      {/* links to «Estudios» land here, once the boarding pass is up; the jet is
+          built on the way */}
+      <span id="estudios" className="peri-landing absolute left-0" style={{ top: `${SHOW.toWindow[1] * (HANGAR - 100)}vh` }} />
       <div className="peri-stage sticky top-0 h-[100svh] overflow-hidden" style={{ background: 'linear-gradient(#070a12, #0b0f19 60%, #0e1320)' }}>
         {/* ceiling lamps */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-[60%]">
           {LAMPS.map((x, i) => (
-            <div key={x} className={`absolute top-[5%] -translate-x-1/2 ${i % 2 ? 'hidden sm:block' : ''}`} style={{ left: `${x}%` }}>
+            <div key={x} className={`absolute top-[4%] -translate-x-1/2 ${i % 2 ? 'hidden sm:block' : ''}`} style={{ left: `${x}%` }}>
               <div className="h-1.5 w-14 rounded-full" style={{ background: '#ffe3b0', boxShadow: '0 0 24px 6px rgba(255,182,39,.45)' }} />
               <div className="absolute left-1/2 top-1 h-[42vh] w-[22vw] -translate-x-1/2" style={{ background: 'linear-gradient(rgba(255,196,90,.10), transparent)', clipPath: 'polygon(45% 0, 55% 0, 100% 100%, 0 100%)' }} />
             </div>
           ))}
         </div>
-        {/* the hangar door, opening onto the sky */}
-        <div aria-hidden="true" className="absolute right-[3%] top-[45%] h-[29%] w-[34%] overflow-hidden border-x-4 border-t-4 md:top-[16%] md:h-[58%] md:w-[30%]" style={{ borderColor: '#2a3140' }}>
+        {/* the window, with its shutter */}
+        <div ref={hole} aria-hidden="true" className="absolute left-[7%] top-[21%] h-[29%] w-[86%] overflow-hidden rounded-lg border-[6px] md:left-[55%] md:top-[14%] md:h-[54%] md:w-[41%]" style={{ borderColor: '#2f3849', boxShadow: '0 0 0 1px #0a0e17, 0 0 50px rgba(95,216,255,.1)' }}>
           <div className="absolute inset-0" style={{ background: 'linear-gradient(#0a1b44, #1d2f6e 60%, #5a3f8a)' }} />
           <div className="absolute inset-0 opacity-80" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.6px), radial-gradient(rgba(169,236,255,.7) 1px, transparent 1.6px)', backgroundSize: '70px 70px, 110px 110px', backgroundPosition: '0 0, 35px 50px' }} />
           <div className="peri-door absolute inset-0" style={{ background: 'repeating-linear-gradient(#3a4252 0 18px, #2b313d 18px 22px)' }}>
@@ -798,91 +630,46 @@ function Hangar() {
           <div className="absolute -inset-x-1/2 bottom-0 h-[260%] origin-bottom" style={{ transform: 'rotateX(72deg)', backgroundImage: `linear-gradient(${C.cyan}2a 1px, transparent 1px), linear-gradient(90deg, ${C.cyan}2a 1px, transparent 1px)`, backgroundSize: '70px 70px', maskImage: 'linear-gradient(to top, black, transparent 80%)', WebkitMaskImage: 'linear-gradient(to top, black, transparent 80%)' }} />
         </div>
 
-        <div className="relative z-10 mx-auto max-w-[1180px] px-5 pt-[9vh] sm:px-8">
-          <div className="max-w-[460px]">
-            <Kicker color={C.gold}>{hangar.kicker}</Kicker>
-            <h2 id="hangar-titulo" className="peri-display peri-glow mt-2 whitespace-nowrap text-[clamp(40px,6.4vw,76px)] font-bold uppercase leading-[.92]" style={{ color: C.ice }}>{hangar.title}</h2>
-            <p aria-hidden="true" className="peri-mono mt-4 text-[15px] sm:text-[17px]" style={{ color: C.muted }}>{hangar.pieces} <span ref={pieces} className="ml-2 font-bold" style={{ color: C.ice }}>000</span> / {BRICKS.length}</p>
-          </div>
-        </div>
+        {/* where the jet is built: only its box is used, the canvas draws it */}
+        <div ref={spot} className="invisible absolute left-[5%] top-[55%] aspect-[1600/467] w-[90vw] md:left-[14%] md:top-[56%] md:w-[min(900px,66vw,108svh)]" />
+        <canvas data-peri ref={canvas} role="img" aria-label={studies.jetAlt} className="pointer-events-none absolute inset-0 h-full w-full" />
+        {[['plan', jetPlan], ['loose', jetLoose], ['parts', jetParts], ['whole', jetWhole], ['peri', periVolando]].map(([name, src]) => (
+          <img key={name} ref={picture(name)} src={src} alt="" onLoad={play} className="pointer-events-none absolute left-0 top-0 size-px opacity-0" />
+        ))}
 
-        {/* The bricks land on the blueprint; once the last one is in, the whole
-            picture of the jet takes their place and flies off. */}
-        <div ref={jet} className="absolute left-[8%] top-[56%] w-[86vw] md:left-[9%] md:top-[56%] md:w-[min(780px,58vw,95svh)]">
-          <div className="peri-jet relative">
-            <div aria-hidden="true" className="peri-flame-on absolute right-[98%] top-[58.5%] h-[20%] w-[24%] -translate-y-1/2">
-              <div className="peri-flame h-full w-full origin-right motion-safe:animate-[peri-flicker_.14s_steps(2)_infinite]" />
-            </div>
-            <img src={periJetPlanos} alt="" width="1600" height="464" loading="lazy" className="block h-auto w-full" style={{ filter: 'drop-shadow(0 0 2px rgba(95,216,255,.7)) drop-shadow(0 0 16px rgba(34,211,238,.35))' }} />
-            <img ref={done} src={periJet} alt={hangar.alt} width="1600" height="464" loading="lazy" className="absolute inset-0 h-full w-full opacity-0" />
-          </div>
+        <div className="pointer-events-none absolute inset-0 mx-auto flex max-w-[1180px] flex-col px-5 pb-6 pt-[8vh] sm:px-8 md:pb-14">
+          <Title id="estudios-titulo">{sections.find(([key]) => key === 'estudios')[1]}</Title>
+          <div className="peri-pass mt-auto md:my-auto md:w-[49%] md:max-w-[540px]"><BoardingPass /></div>
         </div>
-        <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
-        <img ref={sheet} src={jetPiezas} alt="" onLoad={step} className="pointer-events-none absolute left-0 top-0 size-px opacity-0" />
-        <img data-peri src={periVolando} alt="" loading="lazy" className="peri-escort absolute bottom-[4%] left-[6%] w-[90px] md:w-[130px]" />
       </div>
     </section>
   )
 }
 
-function Cargo() {
-  const { cargo } = useCopy()
+// The boarding pass: the only paper on the page, with his two schools.
+function BoardingPass() {
+  const { route, studies } = useCopy()
   return (
-    <Room id="carga" hud="cargo" labelledBy="carga-titulo" floor="mesh">
-      <SectionHead id="carga-titulo" kicker={cargo.kicker} title={cargo.title} room />
-      <ul className="mt-9 grid gap-6 lg:grid-cols-2">
-        {cargo.projects.map((p) => (
-          <li key={p.name} className="peri-panel flex flex-col p-5 sm:p-6">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h3 className="peri-display text-[24px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{p.name}</h3>
-              {p.tag && <p className="text-[14px]" style={{ color: C.gold }}>{p.tag}</p>}
-            </div>
-            <div className="mt-4 overflow-hidden rounded-lg border" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
-              {p.image
-                ? <img src={p.image.src} alt={p.image.alt} loading="lazy" className="aspect-[1200/630] w-full object-cover object-top" />
-                : <ProjectVisual p={p} />}
-            </div>
-            <p className="mt-5 leading-7">{p.what}</p>
-            <div className="mt-auto pt-5">
-              <ul className="flex flex-wrap gap-2">
-                {p.stack.map((s) => <li key={s} className={PILL} style={PILL_STYLE}>{s}</li>)}
-              </ul>
-              {p.link && <a href={p.link.href} target="_blank" rel="noreferrer" className={`${BTN} mt-5`} style={p.link.primary ? BTN_GOLD : BTN_LINE}>{p.link.label}<OutArrow /></a>}
-            </div>
+    <article aria-label={studies.pass} className="pointer-events-auto overflow-hidden rounded-[16px] shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)] md:-rotate-1" style={{ background: '#f4efe4', color: C.ink }}>
+      <p className="peri-mono flex flex-wrap justify-between gap-x-4 px-5 py-2.5 text-[13px] font-bold text-white sm:px-6" style={{ background: C.red }}><span>{studies.pass}</span><span className="hidden sm:inline">{studies.passenger}</span></p>
+      <div className="flex items-center justify-between gap-3 px-5 pt-3 sm:px-6 sm:pt-4">
+        <p className="peri-display text-[clamp(30px,4.4vw,52px)] font-bold leading-none">{route.from.code}</p>
+        <svg aria-hidden="true" viewBox="0 0 160 30" className="w-[34%] max-w-[180px]">
+          <path d="M2 15 H150" stroke={C.ink} strokeWidth="2" strokeDasharray="4 5" />
+          <path d="M140 7 L158 15 L140 23 L144 15 Z" fill={C.red} />
+        </svg>
+        <p className="peri-display text-[clamp(30px,4.4vw,52px)] font-bold leading-none">{route.to.code}</p>
+      </div>
+      <ol className="mx-5 mt-3 grid gap-3 border-t-2 border-dashed pb-4 pt-3 sm:mx-6 sm:mt-4 sm:gap-4 sm:pb-6 sm:pt-4" style={{ borderColor: `${C.ink}33` }}>
+        {studies.log.map((e) => (
+          <li key={e.where}>
+            <p className="peri-mono text-[12px]" style={{ color: C.redInk }}>{e.when} · {e.place}</p>
+            <h3 className="peri-display mt-0.5 text-[16px] font-bold uppercase leading-tight sm:text-[18px]">{e.where}</h3>
+            <p className="mt-1 text-[14px] leading-5 opacity-85 sm:text-[15px] sm:leading-6">{e.what}</p>
           </li>
         ))}
-      </ul>
-    </Room>
-  )
-}
-
-// The picture of a project that has none: a small holographic chart or flow.
-function ProjectVisual({ p }) {
-  const frame = 'flex w-full flex-col justify-center gap-3 bg-[#5fd8ff08] px-[6%] py-5 sm:aspect-[1200/630] sm:gap-4 sm:py-0'
-  if (p.visual === 'bars') {
-    return (
-      <figure className={frame}>
-        <figcaption className="text-[13px] sm:text-[15px]" style={{ color: C.muted }}>{p.caption}</figcaption>
-        {p.bars.map(([label, value], i) => (
-          <div key={label} className="grid grid-cols-[6.6rem_minmax(0,1fr)_3.2rem] items-center gap-2 text-[13px] sm:grid-cols-[8rem_minmax(0,1fr)_3.8rem] sm:gap-4 sm:text-[15px]">
-            <span style={{ color: i ? C.text : C.ice }}>{label}</span>
-            <span className="h-2 overflow-hidden rounded-full sm:h-2.5" style={{ background: 'rgba(95,216,255,.1)' }}>
-              <span className="block h-full rounded-full" style={{ width: `${value}%`, background: i ? 'rgba(95,216,255,.4)' : C.gold }} />
-            </span>
-            <span className="text-right font-bold" style={{ fontFamily: MONO, color: i ? C.text : C.gold }}>{value}%</span>
-          </div>
-        ))}
-      </figure>
-    )
-  }
-  return (
-    <figure className={`${frame} text-center`}>
-      <ol className="grid grid-cols-2 gap-2 sm:gap-3">
-        {p.flow.map((step, i) => (
-          <li key={step} className="grid min-h-11 place-items-center rounded-md border text-[12px] sm:text-[14px]" style={{ fontFamily: MONO, ...(i === 2 ? { borderColor: C.gold, color: C.gold } : { borderColor: 'rgba(95,216,255,.3)', color: C.ice }) }}>{i + 1}. {step}</li>
-        ))}
       </ol>
-    </figure>
+    </article>
   )
 }
 
@@ -905,9 +692,6 @@ function usePassProgress(ref, onChange) {
   }, [ref, onChange])
   useOnScroll(measure)
 }
-
-// 3269 → «3 269» in Spanish, «3,269» in English.
-const grouped = (n, separator) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, separator)
 
 // The two landmarks, as fractions of their pictures: x is the point the route
 // touches (the top of the shrine, the tip of the CN Tower) and base, the line
@@ -946,12 +730,11 @@ function MapLabel({ x, label, place }) {
 // is never repainted: the gold route is uncovered with a clip (it only ever
 // goes to the right) and Peri and the two pins are moved by the compositor.
 function RouteMap({ map }) {
-  const { flight, route: trip, thousands } = useCopy()
+  const { route: trip } = useCopy()
   const wrap = useRef(null)
   const route = useRef(null)
   const trail = useRef(null)
   const plane = useRef(null)
-  const km = useRef(null)
   const onChange = useCallback((p) => {
     const path = route.current
     const box = wrap.current
@@ -965,18 +748,16 @@ function RouteMap({ map }) {
     const k = box.offsetWidth / map.w
     plane.current.style.transform = `translate(${(at.x * k).toFixed(1)}px, ${(at.y * k).toFixed(1)}px) translate(-50%, -60%) rotate(${turn.toFixed(1)}deg)`
     trail.current.style.clipPath = p >= 0.995 ? 'none' : `inset(-20% ${(100 - (at.x / map.w) * 100).toFixed(2)}% 0 0)`
-    if (km.current) km.current.textContent = grouped(Math.round(p * trip.km), thousands)
-  }, [map.w, trip.km, thousands])
+  }, [map.w])
   usePassProgress(wrap, onChange)
   const box = `0 0 ${map.w} ${map.h}`
   const pct = ([x, y]) => ({ left: `${(x / map.w) * 100}%`, top: `${(y / map.h) * 100}%` })
   return (
     <div className={map.className}>
-      <p aria-hidden="true" className="peri-mono text-center text-[15px] sm:text-[17px]" style={{ color: C.muted }}><span ref={km} className="inline-block min-w-[5ch] text-right font-bold" style={{ color: C.ice }}>0</span> / {grouped(trip.km, thousands)} km</p>
-      <div ref={wrap} className="relative mt-8 sm:mt-12" style={{ '--p': 0 }}>
+      <div ref={wrap} className="relative" style={{ '--p': 0 }}>
         <Landmark map={map} at={map.from} pic={PYRAMID} />
         <Landmark map={map} at={map.to} pic={TORONTO} />
-        <svg viewBox={box} role="img" aria-label={flight.mapLabel.replace('{km}', grouped(trip.km, thousands))} className="relative block w-full">
+        <svg viewBox={box} role="img" aria-label={trip.label} className="relative block w-full">
           <MapLabel x={map.from[0]} label={map.label} place={trip.from} />
           <MapLabel x={map.to[0]} label={map.label} place={trip.to} />
           {/* the whole route, dotted */}
@@ -999,276 +780,202 @@ function RouteMap({ map }) {
   )
 }
 
-// The boarding pass: the only paper on the page. The left part has the route
-// and the itinerary (school and jobs); the stub on the right, the passenger.
-function BoardingPass() {
-  const { pass, route } = useCopy()
-  const paper = '#f4efe4'
-  const notch = 'absolute size-7 rounded-full'
+const PATCH_ICONS = {
+  home: <><path d="M5 24 L24 7 L43 24" /><path d="M10 21 V42 H38 V21" /><path d="M20 42 V30 H28 V42" stroke={C.gold} /></>,
+  sun: <><circle cx="24" cy="24" r="9" stroke={C.gold} /><path d="M24 4 V9 M24 39 V44 M4 24 H9 M39 24 H44 M10 10 L13.5 13.5 M34.5 34.5 L38 38 M38 10 L34.5 13.5 M13.5 34.5 L10 38" /></>,
+  globe: <><circle cx="24" cy="22" r="17" /><path d="M7 22 H41 M24 5 C 15 13, 15 31, 24 39 M24 5 C 33 13, 33 31, 24 39" /><path d="M12 12 C 18 15, 30 15, 36 12 M12 32 C 18 29, 30 29, 36 32" stroke={C.gold} /></>,
+  compass: <><circle cx="24" cy="8" r="4.5" /><path d="M21.5 12 L10 42 M26.5 12 L38 42" /><path d="M8 33 C 16 43, 32 43, 40 33" stroke={C.gold} /></>,
+  mic: <><rect x="17" y="3" width="14" height="23" rx="7" /><path d="M10 20 C 10 33, 38 33, 38 20 M24 32 V42 M16 42 H32" /></>,
+  board: <><rect x="4" y="5" width="40" height="28" rx="2" /><path d="M14 44 L19 33 M34 44 L29 33" /><path d="M14 14 H34 M19 14 V27 M29 14 V25 C 29 27.5, 31 28, 33 26.5" stroke={C.gold} /></>,
+}
+
+// An embroidered badge: a hexagon with stitches round the edge.
+function Patch({ icon, className = '' }) {
   return (
-    <article aria-label={pass.label} className="relative mx-auto mt-6 grid max-w-[1020px] overflow-hidden rounded-[18px] shadow-[0_30px_80px_-30px_rgba(0,0,0,.9)] md:grid-cols-[minmax(0,1fr)_250px]" style={{ background: paper, color: C.ink }}>
-      <div className="relative">
-        <img src={periTrazos} alt="" aria-hidden="true" className="pointer-events-none absolute -right-6 bottom-0 h-[85%] opacity-[.07] invert" />
-        <p className="peri-mono px-6 py-3 text-[14px] font-bold text-white sm:px-8" style={{ background: C.red }}>{pass.title}</p>
-        <div className="relative px-6 pb-7 pt-5 sm:px-8">
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="peri-mono text-[12px] opacity-75">{pass.from}</p>
-              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{route.from.code}</p>
-              <p className="text-[15px] font-semibold leading-5">{route.from.city}</p>
+    <svg aria-hidden="true" viewBox="0 0 120 132" className={className}>
+      <path d="M60 4 L114 35 V97 L60 128 L6 97 V35 Z" fill="#0b1b30" stroke={C.gold} strokeWidth="5" strokeLinejoin="round" />
+      <path d="M60 15 L104 40 V92 L60 117 L16 92 V40 Z" fill="none" stroke={C.cyan} strokeWidth="1.8" strokeDasharray="4 4" strokeOpacity=".85" />
+      <g transform="translate(36 42)" fill="none" stroke={C.ice} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">{PATCH_ICONS[icon]}</g>
+    </svg>
+  )
+}
+
+// The jobs as a line of badges, newest first: when, what and where, and what it
+// was about.
+function Jobs() {
+  const { jobs } = useCopy()
+  return (
+    <Section id="experiencia">
+      <ol className="relative mt-10">
+        <span aria-hidden="true" className="absolute bottom-10 left-[25px] top-6 w-px md:left-[219px]" style={{ background: `linear-gradient(${C.gold}, ${C.cyan}66 30%, ${C.cyan}22)` }} />
+        {jobs.map((j) => (
+          <li key={j.title} className="relative grid grid-cols-[52px_minmax(0,1fr)] gap-x-5 pb-10 last:pb-0 md:grid-cols-[170px_58px_minmax(0,1fr)] md:gap-x-5 lg:grid-cols-[170px_58px_minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-x-5">
+            <p className="peri-mono col-start-2 row-start-1 text-[13px] md:col-start-1 md:pt-5 md:text-right" style={{ color: C.gold }}>{j.when}</p>
+            <div className="col-start-1 row-span-3 row-start-1 md:col-start-2 md:row-span-2" style={{ background: 'none' }}><Patch icon={j.icon} className="w-[52px] md:w-[58px]" /></div>
+            <div className="col-start-2 md:col-start-3 md:row-start-1 md:pt-3">
+              <h3 className="peri-display text-[21px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{j.title}</h3>
+              <p className="mt-1 text-pretty text-[15px] leading-6" style={{ color: C.cyan }}>{j.where}</p>
             </div>
-            <svg aria-hidden="true" viewBox="0 0 160 30" className="mb-6 w-[28%] max-w-[180px]">
-              <path d="M2 15 H150" stroke={C.ink} strokeWidth="2" strokeDasharray="4 5" />
-              <path d="M140 7 L158 15 L140 23 L144 15 Z" fill={C.red} />
-            </svg>
-            <div className="text-right">
-              <p className="peri-mono text-[12px] opacity-75">{pass.to}</p>
-              <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{route.to.code}</p>
-              <p className="text-[15px] font-semibold leading-5">{route.to.city}</p>
-            </div>
+            <p className="col-start-2 mt-2 text-pretty text-[16px] leading-7 md:col-start-3 lg:col-start-4 lg:row-start-1 lg:mt-0 lg:pl-6 lg:pt-3">{j.text}</p>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  )
+}
+
+function ProjectText({ p }) {
+  return (
+    <>
+      <h3 className="peri-display text-[26px] font-bold uppercase leading-tight sm:text-[30px]" style={{ color: C.ice }}>{p.name}</h3>
+      {p.tag && <p className="mt-1 text-[14px]" style={{ color: C.gold }}>{p.tag}</p>}
+      <p className="mt-3 text-pretty leading-7">{p.what}</p>
+      <ul className="mt-5 flex flex-wrap gap-2">
+        {p.stack.map((item) => <li key={item} className={PILL} style={PILL_STYLE}>{item}</li>)}
+      </ul>
+      {p.link && <a href={p.link.href} target="_blank" rel="noreferrer" className={`${BTN} mt-6 self-start`} style={p.link.primary ? BTN_GOLD : BTN_LINE}>{p.link.label}<OutArrow /></a>}
+    </>
+  )
+}
+
+// The projects with a picture take a whole row each, picture and text swapping
+// sides; the rest share the last row.
+function Projects() {
+  const { projects } = useCopy()
+  return (
+    <Section id="proyectos">
+      <ul className="mt-10 grid gap-6 lg:grid-cols-2">
+        {projects.map((p, i) => (p.image
+          ? (
+            <li key={p.name} className="peri-panel grid items-center gap-6 p-5 sm:p-7 lg:col-span-2 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-10">
+              <img src={p.image.src} alt={p.image.alt} loading="lazy" className={`aspect-[1200/630] w-full rounded-lg object-cover object-top ${i % 2 ? 'lg:order-2' : ''}`} />
+              <div className="flex flex-col">
+                <ProjectText p={p} />
+              </div>
+            </li>
+          )
+          : (
+            <li key={p.name} className="peri-panel flex flex-col p-5 sm:p-7">
+              <div className="mb-6 overflow-hidden rounded-lg border" style={{ borderColor: 'rgba(95,216,255,.15)' }}><ProjectVisual p={p} /></div>
+              <ProjectText p={p} />
+            </li>
+          )))}
+      </ul>
+    </Section>
+  )
+}
+
+// The picture of a project that has none: a small holographic chart or flow.
+function ProjectVisual({ p }) {
+  const frame = 'flex w-full flex-col justify-center gap-3 bg-[#5fd8ff08] px-[6%] py-5 sm:aspect-[1200/630] sm:gap-4 sm:py-0'
+  if (p.visual === 'bars') {
+    return (
+      <figure className={frame}>
+        <figcaption className="text-[13px] sm:text-[15px]" style={{ color: C.muted }}>{p.caption}</figcaption>
+        {p.bars.map(([label, value], i) => (
+          <div key={label} className="grid grid-cols-[6.6rem_minmax(0,1fr)_3.2rem] items-center gap-2 text-[13px] sm:grid-cols-[8rem_minmax(0,1fr)_3.8rem] sm:gap-4 sm:text-[15px]">
+            <span style={{ color: i ? C.text : C.ice }}>{label}</span>
+            <span className="h-2 overflow-hidden rounded-full sm:h-2.5" style={{ background: 'rgba(95,216,255,.1)' }}>
+              <span className="block h-full rounded-full" style={{ width: `${value}%`, background: i ? 'rgba(95,216,255,.4)' : C.gold }} />
+            </span>
+            <span className="text-right font-bold" style={{ fontFamily: MONO, color: i ? C.text : C.gold }}>{value}%</span>
           </div>
-          <ol className="mt-6 grid gap-x-8 gap-y-6 border-t-2 border-dashed pt-6 sm:grid-cols-2" style={{ borderColor: `${C.ink}33` }}>
-            {pass.log.map((e, i) => (
-              <li key={e.where + e.when} className="flex gap-3">
-                <span className="peri-display grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold text-white" style={{ background: C.ink }}>{i + 1}</span>
-                <div>
-                  <p className="peri-mono text-[12px]" style={{ color: C.redInk }}>{e.when} · {e.place}</p>
-                  <h3 className="peri-display mt-0.5 text-[17px] font-bold uppercase leading-tight">{e.where}</h3>
-                  <p className="mt-1 text-[15px] leading-6 opacity-85">{e.what}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-
-      {/* the stub, torn off along the dashed line */}
-      <div className="relative border-t-2 border-dashed px-6 py-6 md:border-l-2 md:border-t-0" style={{ borderColor: `${C.ink}40` }}>
-        <span aria-hidden="true" className={`${notch} -left-3.5 -top-3.5 md:hidden`} style={{ background: C.void }} />
-        <span aria-hidden="true" className={`${notch} -right-3.5 -top-3.5 md:hidden`} style={{ background: C.void }} />
-        <span aria-hidden="true" className={`${notch} -left-3.5 -top-3.5 hidden md:block`} style={{ background: C.void }} />
-        <span aria-hidden="true" className={`${notch} -bottom-3.5 -left-3.5 hidden md:block`} style={{ background: C.void }} />
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-1">
-          {pass.stub.map(([k, v]) => (
-            <div key={k}>
-              <dt className="peri-mono text-[12px] opacity-75">{k}</dt>
-              <dd className="font-bold leading-5">{v}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="mt-5 flex items-end justify-between gap-3">
-          <div aria-hidden="true" className="h-12 flex-1" style={{ background: `repeating-linear-gradient(90deg, ${C.ink} 0 2px, transparent 2px 4px, ${C.ink} 4px 7px, transparent 7px 9px, ${C.ink} 9px 10px, transparent 10px 13px)` }} />
-          {/* a holographic seal */}
-          <span aria-hidden="true" className="peri-display grid size-14 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: 'conic-gradient(from 30deg, #5fd8ff, #b99cf0, #ff8fb8, #ffb627, #8ef0c4, #5fd8ff)', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,.6)', textShadow: '0 1px 2px rgba(0,0,0,.4)' }}>Mk-π</span>
-        </div>
-      </div>
-    </article>
+        ))}
+      </figure>
+    )
+  }
+  return (
+    <figure className={`${frame} text-center`}>
+      <ol className="grid grid-cols-2 gap-2 sm:gap-3">
+        {p.flow.map((step, i) => (
+          <li key={step} className="grid min-h-11 place-items-center rounded-md border text-[12px] sm:text-[14px]" style={{ fontFamily: MONO, ...(i === 2 ? { borderColor: C.gold, color: C.gold } : { borderColor: 'rgba(95,216,255,.3)', color: C.ice }) }}>{i + 1}. {step}</li>
+        ))}
+      </ol>
+    </figure>
   )
 }
 
-// ---------- Inside the ship ----------
-//
-// After the jet takes off you go aboard: the ship seen from above, nose at the
-// top. Its hull frames four rooms; a corridor runs down the left side and Peri
-// walks along it while you scroll. Each room has its own floor, walls and a door
-// onto the corridor.
-
-const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
-// A honeycomb of pointy-top hexagons with side 32 (width 55.4, period 96).
-const HEX_TILE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="55.43" height="96" viewBox="0 0 55.43 96"><path d="M27.71 0 L55.43 16 V48 L27.71 64 L0 48 V16 Z M27.71 64 V96" fill="none" stroke="#5fd8ff" stroke-opacity=".045" stroke-width="2"/></svg>')
-const FLOORS = {
-  carpet: { backgroundColor: '#070c17', backgroundImage: 'repeating-linear-gradient(45deg, rgba(95,216,255,.03) 0 2px, transparent 2px 9px)' },
-  hex: { backgroundColor: '#070c17', backgroundImage: HEX_TILE, backgroundSize: '55.43px 96px' },
-  mesh: { backgroundColor: '#080c16', backgroundImage: 'repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 18px), repeating-linear-gradient(-45deg, rgba(255,255,255,.03) 0 1px, transparent 1px 18px)' },
-  grate: { backgroundColor: '#070b14', backgroundImage: 'repeating-linear-gradient(0deg, rgba(95,216,255,.03) 0 1px, transparent 1px 16px), repeating-linear-gradient(90deg, rgba(95,216,255,.03) 0 1px, transparent 1px 16px)' },
+// A quarter of the reactor's ring. The picture is 100 units wide; q: 0 top left,
+// 1 top right, 2 bottom left, 3 bottom right.
+const RING = [25.5, 42]
+function quarter(q) {
+  const [sx, sy] = [q % 2 ? 1 : -1, q > 1 ? 1 : -1]
+  const at = (r, deg) => `${(50 + sx * r * Math.cos((deg * Math.PI) / 180)).toFixed(2)} ${(50 + sy * r * Math.sin((deg * Math.PI) / 180)).toFixed(2)}`
+  const [r, R] = RING
+  const turn = sx * sy > 0 ? 1 : 0
+  return `M${at(R, 2)} A${R} ${R} 0 0 ${turn} ${at(R, 88)} L${at(r, 87)} A${r} ${r} 0 0 ${1 - turn} ${at(r, 3)} Z`
 }
 
-// One room of the ship, seen from above: walls round it, its own floor and the
-// door onto the corridor in its left wall.
-function Room({ ref, id, hud, labelledBy, floor, children }) {
+function TechBox({ q, part, on, onPick }) {
   return (
-    <section ref={ref} id={id} data-hud={hud} aria-labelledby={labelledBy} className="peri-room relative" style={FLOORS[floor]}>
-      <span aria-hidden="true" className="peri-hatch" />
-      <div className="relative px-4 py-11 sm:px-10 lg:px-14">{children}</div>
-    </section>
-  )
-}
-
-// The corridor down the left side. Peri walks along it, staying in view, and
-// only takes steps while the page is scrolling.
-function Corridor() {
-  const walker = useRef(null)
-  useEffect(() => {
-    if (prefersStill()) return undefined
-    let timer = 0
-    const step = () => {
-      walker.current?.classList.add('is-walking')
-      window.clearTimeout(timer)
-      timer = window.setTimeout(() => walker.current?.classList.remove('is-walking'), 160)
-    }
-    window.addEventListener('scroll', step, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', step)
-      window.clearTimeout(timer)
-    }
-  }, [])
-  return (
-    <div aria-hidden="true" className="peri-corridor relative">
-      <div className="sticky top-[44vh] flex justify-center pt-6">
-        <div ref={walker} className="peri-walker relative">
-          <span className="absolute -bottom-1 left-1/2 h-2 w-[80%] -translate-x-1/2 rounded-[50%] bg-black/50 blur-[2px]" />
-          <img data-peri src={periArmadura} alt="" className="relative h-[40px] w-auto max-w-none sm:h-[72px]" />
+    <div className={`flex flex-col overflow-hidden rounded-[10px] border transition-colors duration-300 ${q > 1 ? 'xl:flex-col-reverse' : ''}`} style={{ borderColor: on ? C.gold : 'rgba(95,216,255,.3)', background: 'rgba(7,11,20,.9)' }}>
+      <h3>
+        <button type="button" aria-expanded={on} aria-controls={`tecnologia-${q}`} onClick={onPick} className="peri-display flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 px-5 text-left text-[18px] font-bold uppercase leading-tight hover:bg-[#5fd8ff14]" style={{ color: on ? C.gold : C.ice }}>
+          {part.name}
+          <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4 shrink-0"><path d="M2 8 H14" /><path d="M8 2 V14" className={`origin-center transition-transform duration-300 ${on ? 'scale-y-0' : ''}`} /></svg>
+        </button>
+      </h3>
+      <div id={`tecnologia-${q}`} inert={!on} className="grid transition-[grid-template-rows,opacity] duration-300 ease-out" style={{ gridTemplateRows: on ? '1fr' : '0fr', opacity: on ? 1 : 0 }}>
+        <div className="min-h-0 overflow-hidden">
+          <ul className={`flex flex-wrap gap-1.5 px-5 pb-5 ${q > 1 ? 'xl:pb-1 xl:pt-4' : ''}`}>
+            {part.items.map((item) => <li key={item} className={PILL} style={PILL_STYLE}>{item}</li>)}
+          </ul>
         </div>
       </div>
     </div>
   )
 }
 
-// The dashboard under the windshield, seen from above: little screens,
-// rows of buttons, two sticks and some sliders. Decoration only.
-function Console() {
-  const buttons = [C.red, C.gold, C.cyan, '#8ef0c4', C.cyan, C.red, C.gold, '#8ef0c4', C.gold, C.cyan, C.red, C.cyan]
+// The reactor runs on four parts. Pick one, on the reactor or by its name, and
+// its box opens with what is inside. On wide screens a wire joins each name to
+// its quarter; the lower boxes open upwards, so the names never move.
+function Tech() {
+  const { tech } = useCopy()
+  const [open, setOpen] = useState(0)
+  const pick = (q) => setOpen((now) => (now === q ? null : q))
   return (
-    <div aria-hidden="true" className="relative mx-auto -mt-2 flex h-[70px] max-w-[94%] items-center justify-between gap-4 rounded-b-[30px] rounded-t-[8px] border-2 px-4 opacity-80 sm:h-[84px] sm:px-8" style={{ background: 'linear-gradient(#111827, #0a101b)', borderColor: '#1a2333' }}>
-      <svg viewBox="0 0 90 46" className="h-[38px] shrink-0 rounded-[6px] sm:h-[50px]" style={{ background: '#06101f', border: `1px solid ${C.cyan}55` }}>
-        <path d="M4 30 L14 22 L22 28 L32 12 L42 24 L52 18 L62 26 L72 10 L86 20" fill="none" stroke={C.cyan} strokeWidth="2" />
-      </svg>
-      <div className="hidden grid-cols-6 gap-1.5 sm:grid">
-        {buttons.map((b, i) => <span key={i} className="size-3.5 rounded-[4px]" style={{ background: b, boxShadow: `0 0 6px ${b}99`, opacity: i % 3 ? 0.85 : 1 }} />)}
-      </div>
-      <div className="flex gap-4">
-        {[0, 1].map((i) => <span key={i} className="grid size-9 place-items-center rounded-full border-[3px] sm:size-12" style={{ borderColor: '#3a4457', background: '#0c121c' }}><span className="size-3.5 rounded-full sm:size-5" style={{ background: i ? C.red : C.gold }} /></span>)}
-      </div>
-      <div className="hidden gap-3 md:flex">
-        {[0.3, 0.7, 0.5].map((v, i) => <span key={i} className="relative h-12 w-1.5 rounded-full" style={{ background: '#0c121c' }}><span className="absolute left-1/2 h-2.5 w-5 -translate-x-1/2 rounded-sm" style={{ top: `${v * 100}%`, background: '#8a96ab' }} /></span>)}
-      </div>
-      <span className="relative size-[38px] shrink-0 overflow-hidden rounded-full sm:size-[52px]" style={{ background: '#06101f', border: `1px solid ${C.cyan}66` }}>
-        <span className="absolute inset-0 rounded-full motion-safe:animate-[peri-spin_3s_linear_infinite]" style={{ background: `conic-gradient(from 0deg, ${C.cyan}88, transparent 25%)` }} />
-        <span className="absolute left-[60%] top-[30%] size-1.5 rounded-full" style={{ background: C.gold }} />
-      </span>
-    </div>
-  )
-}
-
-// The bridge, in the nose: the flight route shows on the windshield, with the
-// dashboard below and the boarding pass left on top of it.
-function Cockpit() {
-  const { flight } = useCopy()
-  return (
-    <section id="bitacora" data-hud="flight" aria-labelledby="bitacora-titulo" className="peri-bridge relative px-3 pb-12 pt-4 sm:px-10 sm:pt-6" style={FLOORS.carpet}>
-      <span aria-hidden="true" className="peri-hatch-h" />
-      <div className="peri-windshield relative px-1 pb-2 sm:px-10">
-        <div aria-hidden="true" className="absolute inset-0 rounded-[inherit] opacity-25" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.85) 1px, transparent 1.6px), radial-gradient(rgba(169,236,255,.6) 1px, transparent 1.6px)', backgroundSize: '80px 80px, 130px 130px', backgroundPosition: '0 0, 40px 60px' }} />
-        <div aria-hidden="true" className="absolute inset-0 rounded-[inherit]" style={{ background: 'linear-gradient(115deg, transparent 28%, rgba(255,255,255,.05) 36%, transparent 44%)' }} />
-        <div className="relative">
-          <SectionHead id="bitacora-titulo" kicker={flight.kicker} title={flight.title} center room />
-          <div className="mt-8">
-            <RouteMap map={MAPS.wide} />
-            <RouteMap map={MAPS.tall} />
+    <Section id="tecnologias">
+      <div className="mt-10 grid gap-3 xl:grid-cols-[minmax(0,1fr)_440px_minmax(0,1fr)] xl:gap-x-12">
+        <div className="relative mx-auto mb-5 aspect-square w-full max-w-[380px] xl:col-start-2 xl:row-start-1 xl:mb-0 xl:max-w-none">
+          <div aria-hidden="true" className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.3) 60%, transparent)' }} />
+          <img src={reactor} alt="" loading="lazy" className="absolute inset-0 h-full w-full" />
+          <div aria-hidden="true" className="absolute inset-[34%] rounded-full motion-safe:animate-[peri-core_3.6s_ease-in-out_infinite]" style={{ background: 'radial-gradient(closest-side, rgba(220,250,255,.7), rgba(34,211,238,.3) 55%, transparent)' }} />
+          <svg aria-hidden="true" viewBox="0 0 100 100" className="absolute inset-0 h-full w-full overflow-visible">
+            {tech.map((m, q) => {
+              const on = q === open
+              const [sx, sy] = [q % 2 ? 1 : -1, q > 1 ? 1 : -1]
+              const X = (d) => 50 + sx * d
+              return (
+                <g key={m.name}>
+                  <path d={`M${X(29.7)} ${50 + sy * 29.7} L${X(43.5)} ${50 + sy * 43.5} H${X(62)}`} fill="none" stroke={on ? C.gold : C.cyan} strokeOpacity={on ? 1 : 0.45} strokeWidth=".45" className="hidden xl:block" />
+                  <path d={quarter(q)} onClick={() => pick(q)} className="cursor-pointer transition-[fill,stroke] duration-300 hover:fill-[rgba(95,216,255,.2)]" fill={on ? 'rgba(255,214,120,.22)' : open === null ? 'rgba(4,7,15,.01)' : 'rgba(4,7,15,.5)'} stroke={on ? C.gold : 'transparent'} strokeWidth=".9" strokeLinejoin="round" style={on ? { filter: `drop-shadow(0 0 2px ${C.gold})` } : undefined} />
+                </g>
+              )
+            })}
+          </svg>
+        </div>
+        {/* two columns of two; each has room for one open box, so nothing moves */}
+        {[[0, 2], [1, 3]].map((column) => (
+          <div key={column[0]} className={`flex flex-col justify-between gap-3 xl:row-start-1 ${column[0] ? 'xl:col-start-3' : 'xl:col-start-1'}`}>
+            {column.map((q) => <TechBox key={q} q={q} part={tech[q]} on={q === open} onPick={() => pick(q)} />)}
           </div>
-        </div>
+        ))}
       </div>
-      <Console />
-      <div className="relative z-10 -rotate-1 sm:px-6"><BoardingPass /></div>
-    </section>
+    </Section>
   )
 }
 
-// The reactor: Peri's π, still and upright, with two thin rings turning round
-// it and a glow that breathes over its core. Each is a layer of its own, so
-// nothing is repainted.
-function Reactor({ className = '' }) {
-  const layer = 'absolute inset-0 h-full w-full'
+function Photos() {
+  const { photos, photosLabel } = useCopy()
   return (
-    <div aria-hidden="true" className={`relative aspect-square ${className}`}>
-      <div className={`${layer} rounded-full`} style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.28) 60%, transparent)' }} />
-      <svg viewBox="0 0 240 240" fill="none" stroke={C.cyan} className={`${layer} motion-safe:animate-[peri-spin_60s_linear_infinite]`}>
-        <circle cx="120" cy="120" r="117" strokeOpacity=".55" strokeDasharray="60 14 6 14" />
-      </svg>
-      <svg viewBox="0 0 240 240" fill="none" stroke={C.cyan} className={`${layer} motion-safe:animate-[peri-spin_40s_linear_infinite_reverse]`}>
-        <circle cx="120" cy="120" r="109" strokeOpacity=".35" strokeDasharray="2 7" />
-      </svg>
-      <img src={reactorPi} alt="" loading="lazy" className="absolute inset-[7%] h-[86%] w-[86%]" />
-      <div className="absolute inset-[24%] rounded-full opacity-40 motion-safe:animate-[peri-core_3.6s_ease-in-out_infinite]" style={{ background: 'radial-gradient(closest-side, rgba(165,243,252,.55), rgba(34,211,238,.25) 45%, transparent)' }} />
-    </div>
-  )
-}
-
-function EngineRoom() {
-  const { engine } = useCopy()
-  return (
-    <Room id="maquinas" hud="engine" labelledBy="maquinas-titulo" floor="grate">
-      <SectionHead id="maquinas-titulo" kicker={engine.kicker} title={engine.title} room />
-      <div className="mt-9 grid items-center gap-9 xl:grid-cols-[290px_minmax(0,1fr)] xl:gap-10">
-        <Reactor className="mx-auto w-full max-w-[290px]" />
-        <div className="grid gap-5 lg:grid-cols-3">
-          {engine.modules.map((m) => (
-            <div key={m.name} className="peri-panel p-5">
-              <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>{m.name}</h3>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {m.items.map((item) => <li key={item} className={PILL} style={PILL_STYLE}>{item}</li>)}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </div>
-      <div className="mt-9 border-t pt-6" style={{ borderColor: 'rgba(95,216,255,.13)' }}>
-        <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>{engine.conceptsTitle}</h3>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {engine.concepts.map((c) => <li key={c} className={PILL} style={{ ...PILL_STYLE, borderColor: 'rgba(255,182,39,.28)' }}>{c}</li>)}
-        </ul>
-      </div>
-    </Room>
-  )
-}
-
-// The two engines under the tail, firing.
-function Thrusters() {
-  return (
-    <div aria-hidden="true" className="mx-auto flex w-[56%] max-w-[560px] justify-between">
-      {[0, 1].map((i) => (
-        <div key={i} className="flex w-[34%] flex-col items-center">
-          <div className="h-6 w-full sm:h-9" style={{ background: 'linear-gradient(#3a4457, #1a2030)', clipPath: 'polygon(0 0, 100% 0, 86% 100%, 14% 100%)' }} />
-          <div className="h-20 w-[70%] origin-top sm:h-28 motion-safe:animate-[peri-thrust_.16s_steps(2)_infinite]" style={{ background: `radial-gradient(ellipse 50% 100% at 50% 0%, #f2fdff, ${C.cyan} 38%, transparent 72%)` }} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function Ship() {
-  return (
-    <div className="relative px-2 sm:px-6">
-      <div className="relative mx-auto max-w-[1240px]">
-        <div className="peri-hull">
-          <Cockpit />
-          <div className="grid grid-cols-[32px_minmax(0,1fr)] sm:grid-cols-[72px_minmax(0,1fr)]">
-            <Corridor />
-            <div className="min-w-0">
-              <Training />
-              <Cargo />
-              <EngineRoom />
-            </div>
-          </div>
-        </div>
-      </div>
-      <Thrusters />
-    </div>
-  )
-}
-
-function Album() {
-  const { album } = useCopy()
-  return (
-    <section id="archivos" data-hud="album" aria-labelledby="archivos-titulo" className="mx-auto max-w-[1180px] px-5 sm:px-8">
-      <SectionHead id="archivos-titulo" title={album.title} center />
-      <div className="mx-auto mt-9 grid max-w-[340px] gap-6 sm:max-w-[1000px] sm:grid-cols-3">
-        {album.photos.map((a) => (
+    <section aria-label={photosLabel} className="mx-auto max-w-[1180px] px-5 pt-28 sm:px-8 md:pt-36">
+      <div className="mx-auto grid max-w-[340px] gap-6 sm:max-w-none sm:grid-cols-3">
+        {photos.map((a) => (
           <figure key={a.caption}>
             <div className="peri-panel aspect-[4/5] overflow-hidden">
               <img src={a.src} alt={a.alt} loading="lazy" className="h-full w-full object-cover" style={{ objectPosition: a.pos }} />
             </div>
-            <figcaption className="peri-mono mt-2.5 text-[13px] leading-5" style={{ color: C.ice }}>{a.caption}</figcaption>
+            <figcaption className="mt-2.5 text-[15px] leading-6" style={{ color: C.text }}>{a.caption}</figcaption>
           </figure>
         ))}
       </div>
@@ -1277,18 +984,18 @@ function Album() {
 }
 
 function Sky() {
-  const { sky } = useCopy()
+  const { end } = useCopy()
   return (
-    <footer data-hud="sky" className="relative mt-16 overflow-hidden" style={{ background: 'linear-gradient(transparent, #0a1538 45%, #1b1652)' }}>
+    <footer className="relative mt-16 overflow-hidden" style={{ background: 'linear-gradient(transparent, #0a1538 45%, #1b1652)' }}>
       <div aria-hidden="true" className="absolute inset-0 opacity-70" style={{ backgroundImage: 'radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.6px), radial-gradient(rgba(169,236,255,.7) 1px, transparent 1.6px), radial-gradient(rgba(255,214,140,.6) 1.2px, transparent 2px)', backgroundSize: '90px 90px, 140px 140px, 230px 230px', backgroundPosition: '0 0, 45px 70px, 120px 30px', maskImage: 'linear-gradient(transparent, black 35%)', WebkitMaskImage: 'linear-gradient(transparent, black 35%)' }} />
       {/* the edge of the planet */}
       <div aria-hidden="true" className="absolute left-1/2 aspect-square w-[max(180%,1400px)] -translate-x-1/2 rounded-full" style={{ top: 'calc(100% - 120px)', background: '#070d22', boxShadow: `0 0 0 2px ${C.cyan}66, 0 -12px 90px 10px ${C.cyan}40` }} />
       <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 pb-32 pt-20 sm:px-8 md:grid-cols-[minmax(0,1fr)_auto]">
         <div>
-          <p className="peri-display peri-glow text-balance text-[clamp(44px,7vw,84px)] font-bold uppercase leading-[.9]" style={{ color: C.ice }}>{sky.title}</p>
-          <p className="mt-5 max-w-[460px] text-[17px] leading-7" style={{ color: C.text }}>{sky.text}</p>
-          <nav aria-label={sky.linksLabel} className="mt-8 flex flex-wrap gap-3">
-            {sky.links.map((l) => {
+          <p className="peri-display peri-glow text-balance text-[clamp(40px,6.4vw,76px)] font-bold uppercase leading-[.95]" style={{ color: C.ice }}>{end.title}</p>
+          <p className="mt-5 max-w-[460px] text-[17px] leading-7" style={{ color: C.text }}>{end.text}</p>
+          <nav aria-label={end.linksLabel} className="mt-8 flex flex-wrap gap-3">
+            {end.links.map((l) => {
               const style = l.primary ? BTN_GOLD : BTN_LINE
               if (l.href) return <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className={BTN} style={style}>{l.label}<OutArrow /></a>
               return <Link key={l.to} to={l.to} className={BTN} style={style}>{l.label}</Link>
@@ -1353,117 +1060,46 @@ export default function EliasRecruiterPage() {
       <link rel="stylesheet" precedence="default" href={FONTS} />
       <style>{`
         @keyframes peri-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
-        @keyframes peri-bob { 0%, 100% { translate: 0 0 } 50% { translate: 0 -10px } }
         @keyframes peri-spin { to { transform: rotate(360deg) } }
-        @keyframes peri-soft { 0%, 100% { opacity: .9 } 50% { opacity: .45 } }
         @keyframes peri-core { 0%, 100% { opacity: .15 } 50% { opacity: .75 } }
-        @keyframes peri-flicker { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(.86) } }
-        @keyframes peri-flow { 0% { transform: translateY(0); opacity: 0 } 15%, 80% { opacity: 1 } 100% { transform: translateY(52px); opacity: 0 } }
-        @keyframes peri-glitch { 0%, 90%, 100% { opacity: 1 } 91% { opacity: .45 } 92% { opacity: 1 } 94% { opacity: .65 } 95% { opacity: 1 } }
+        @keyframes peri-nudge { 0%, 100% { transform: translate(-50%, 0) } 50% { transform: translate(-50%, 8px) } }
+        @keyframes peri-ping { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
 
         html:has(.peri-page) { scroll-behavior: smooth; background: ${C.void} }
-        .peri-more > summary::-webkit-details-marker { display: none }
-        .peri-page section[id]:not(.peri-stage-wrap) { scroll-margin-top: 40px }
         .peri-page ::selection { background: ${C.cyan}; color: ${C.void} }
+        .peri-page :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 3px }
+        .peri-page section[id]:not(.peri-stage-wrap) { scroll-margin-top: -64px }
         .peri-display { font-family: 'Chakra Petch', 'Inter', sans-serif }
         .peri-mono { font-family: ${MONO}; letter-spacing: .06em; text-transform: uppercase }
         .peri-glow { text-shadow: 0 0 2px rgba(220,248,255,.7), 0 0 14px rgba(95,216,255,.6), 0 0 38px rgba(34,211,238,.55) }
         .peri-hazard { background: repeating-linear-gradient(-45deg, ${C.gold} 0 12px, ${C.ink} 12px 24px) }
-        .peri-panel {
-          position: relative; border-radius: 10px;
-          background: rgba(7, 11, 20, .85); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-          border: 1px solid rgba(6, 182, 212, .15);
-        }
-        /* the hover state, faded in over the card so only opacity animates */
-        .peri-panel::after {
-          content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
-          border: 1px solid rgba(6, 182, 212, .4); background: rgba(95, 216, 255, .03);
-          opacity: 0; transition: opacity .25s ease-out;
-        }
-        @media (hover: hover) { .peri-panel:hover::after { opacity: 1 } }
-        .peri-page :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 3px }
+        .peri-panel { position: relative; border-radius: 10px; background: rgba(7, 11, 20, .85); border: 1px solid rgba(6, 182, 212, .2) }
 
-        /* Training: lines that draw themselves, points and penguins that light up once on screen. */
-        @keyframes peri-draw { to { stroke-dashoffset: 0 } }
-        @keyframes peri-pop { from { opacity: 0; transform: scale(.5) } to { opacity: 1; transform: none } }
-        @keyframes peri-ping { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.6); opacity: 0 } }
-        .peri-draw { stroke-dasharray: 1; stroke-dashoffset: 1 }
-        .is-on .peri-draw { animation: peri-draw 1.4s ease-out forwards; animation-delay: var(--dl, 0s) }
-        .peri-pop { opacity: 0; transform-box: fill-box; transform-origin: center }
-        .is-on .peri-pop { animation: peri-pop .5s ease-out forwards; animation-delay: var(--dl, 0s) }
-        .peri-cadet { opacity: .14; transition: opacity .3s ease-out; transition-delay: calc(var(--sd, 0s) + var(--i) * 12ms) }
-        .is-on .peri-cadet { opacity: 1 }
+        /* The first screen: the armour is built over its blueprint from the feet up. */
+        .peri-rig { --h: 34svh; height: var(--h); width: calc(var(--h) * .4933) }
+        @media (min-width: 768px) { .peri-rig { --h: min(70svh, 640px, 62vw) } }
+        .peri-hero { --a: clamp(0, calc((var(--p) - .04) / .8), 1); --done: clamp(0, calc((var(--p) - .85) * 12), 1) }
+        .peri-armour { clip-path: inset(calc((1 - var(--a)) * 100%) -20% 0 -20%) }
+        .peri-blueprint { opacity: calc(1 - var(--done) * .9) }
+        .peri-head { transform: translateY(calc((1 - var(--a)) * 100%)); opacity: calc((1 - var(--done)) * clamp(0, calc(var(--a) * 40), 1)) }
+        .peri-cue { opacity: calc(1 - clamp(0, calc(var(--p) * 12), 1)) }
 
-        /* Flight log */
+        /* The hangar: --s is the scene's moment (see SHOW). */
+        .peri-door { transform: translateY(calc(clamp(0, calc((var(--s) - ${SHOW.door[0]}) / ${SHOW.door[1] - SHOW.door[0]}), 1) * -100%)) }
+        .peri-pass {
+          --in: clamp(0, calc((var(--s) - ${SHOW.pass[0]}) / ${SHOW.pass[1] - SHOW.pass[0]}), 1);
+          opacity: var(--in); transform: translateX(calc((1 - var(--in)) * -40px));
+        }
+        .peri-hangar { height: var(--h) }
         .peri-landed { opacity: clamp(.25, calc((var(--p, 0) - .95) * 20), 1) }
         .peri-ping { transform-box: fill-box; transform-origin: center; animation: peri-ping 2.2s ease-out infinite }
-
-        /* Inside the ship: hull, rooms, doors, the corridor and Peri walking. */
-        @keyframes peri-walk { 0%, 100% { transform: translateY(0) rotate(-5deg) } 50% { transform: translateY(-5px) rotate(5deg) } }
-        @keyframes peri-thrust { 0%, 100% { transform: scaleY(1) } 50% { transform: scaleY(.84) } }
-        .peri-hull {
-          position: relative; background: #060a13;
-          border: 4px solid #161e2c; border-radius: 50% 50% 28px 28px / 120px 120px 28px 28px;
-          box-shadow: 0 40px 120px -50px rgba(95,216,255,.3);
-        }
-        .peri-windshield {
-          border: 3px solid #161e2c; padding-top: 64px;
-          border-radius: 50% 50% 18px 18px / 112px 112px 18px 18px;
-          background: radial-gradient(ellipse at 50% 0%, #0b1833, #050a16 70%);
-        }
-        .peri-bridge { border-bottom: 3px solid #161e2c; border-radius: 50% 50% 0 0 / 116px 116px 0 0 }
-        .peri-room { border: 3px solid #161e2c; margin-top: -3px }
-        .peri-corridor { border-bottom-left-radius: 24px; background: linear-gradient(rgba(95,216,255,.16), rgba(95,216,255,.16)) 50% 0 / 1px 100% no-repeat }
-        #maquinas { border-bottom-right-radius: 24px }
-        @media (min-width: 640px) {
-          .peri-hull { border-width: 6px; border-radius: 50% 50% 48px 48px / 240px 240px 48px 48px }
-          .peri-windshield { border-width: 4px; padding-top: 104px; border-radius: 50% 50% 22px 22px / 218px 218px 22px 22px }
-          .peri-bridge { border-radius: 50% 50% 0 0 / 234px 234px 0 0 }
-          .peri-corridor { border-bottom-left-radius: 42px }
-          #maquinas { border-bottom-right-radius: 42px }
-        }
-        /* doors: a gap in the wall with gold jambs */
-        .peri-hatch { position: absolute; left: -3px; top: 64px; width: 3px; height: 96px; background: #060a13; z-index: 2 }
-        .peri-hatch::before, .peri-hatch::after { content: ''; position: absolute; left: -4px; width: 11px; height: 3px; border-radius: 2px; background: ${C.gold} }
-        .peri-hatch::before { top: -3px }
-        .peri-hatch::after { bottom: -3px }
-        .peri-hatch-h { position: absolute; bottom: -3px; left: 4px; width: 24px; height: 3px; background: #060a13; z-index: 2 }
-        .peri-hatch-h::before, .peri-hatch-h::after { content: ''; position: absolute; top: -4px; width: 3px; height: 11px; border-radius: 2px; background: ${C.gold} }
-        .peri-hatch-h::before { left: -3px }
-        .peri-hatch-h::after { right: -3px }
-        @media (min-width: 640px) { .peri-hatch-h { left: 12px; width: 48px } }
-        .peri-walker img { transform-origin: 50% 92% }
-        .peri-walker.is-walking img { animation: peri-walk .42s ease-in-out infinite }
-
-        /* Assembly: the armour is built over its blueprint from the feet up. */
-        .peri-rig { --h: 40svh; height: var(--h); width: calc(var(--h) * .4933) }
-        @media (min-width: 768px) { .peri-rig { --h: min(66svh, 600px, 62vw) } }
-        .peri-assembly { --a: clamp(0, calc((var(--p) - .06) / .78), 1); --done: clamp(0, calc((var(--p) - .86) * 12), 1) }
-        .peri-assembly .peri-armour { clip-path: inset(calc((1 - var(--a)) * 100%) -20% 0 -20%) }
-        .peri-assembly .peri-blueprint { opacity: calc(1 - var(--done) * .9) }
-        .peri-assembly .peri-head { transform: translateY(calc((1 - var(--a)) * 100%)); opacity: calc((1 - var(--done)) * clamp(0, calc(var(--a) * 40), 1)) }
-        .peri-sys-ok { opacity: clamp(0, calc((var(--a) - var(--t)) * 600), 1) }
-        .peri-sys-wait { opacity: calc(1 - clamp(0, calc((var(--a) - var(--t)) * 600), 1)) }
-
-        /* Hangar: once the jet is built the door opens and it takes off. */
-        .peri-hangar {
-          --door: clamp(0, calc((var(--p) - ${BUILT}) * 20), 1);
-          --f: clamp(0, calc((var(--p) - .77) * 4.4), 1);
-        }
-        .peri-jet { transform: translate(calc(var(--f) * 105vw), calc(var(--f) * -46vh)) rotate(calc(var(--f) * -9deg)); will-change: transform }
-        .peri-flame { background: radial-gradient(ellipse 100% 50% at 100% 50%, #f4fdff 0 18%, ${C.cyan} 42%, transparent 72%) }
-        .peri-flame-on { transform-origin: 100% 50%; scale: calc(.4 + var(--f) * 1.1) 1; opacity: var(--door) }
-        .peri-door { transform: translateY(calc(var(--door) * -100%)) }
-        .peri-escort { opacity: clamp(0, calc((var(--p) - .78) * 10), 1); transform: translate(calc(var(--f) * 105vw), calc(var(--f) * -58vh)) }
 
         @media (prefers-reduced-motion: reduce) {
           html:has(.peri-page) { scroll-behavior: auto }
           .peri-page *, .peri-page *::before, .peri-page *::after { animation: none !important; transition: none !important }
           .peri-stage-wrap { height: auto }
-          .peri-stage { position: relative; height: auto; min-height: 100svh; padding-block: 64px }
-          .peri-hangar .peri-stage { padding-block: 0 }
-          .peri-draw { stroke-dashoffset: 0 }
-          .peri-pop, .peri-cadet { opacity: 1 }
+          .peri-landing { top: 0 !important }
+          .peri-stage { position: relative; min-height: 100svh }
         }
       `}</style>
 
@@ -1471,17 +1107,17 @@ export default function EliasRecruiterPage() {
       <QuickAccess lang={lang} onSwitch={switchTo} />
       <Hero />
       <main>
-        <Assembly />
-        <Conduit />
-        <Dossier />
-        <Conduit />
-        <Missions />
-        <Conduit />
+        <About />
+        <Olympiads />
         <Hangar />
-        <Conduit />
-        <Ship />
-        <Conduit />
-        <Album />
+        <div className="mx-auto max-w-[1080px] px-5 pt-16 sm:px-8">
+          <RouteMap map={MAPS.wide} />
+          <RouteMap map={MAPS.tall} />
+        </div>
+        <Jobs />
+        <Projects />
+        <Tech />
+        <Photos />
       </main>
       <Sky />
       <BackToTop />
