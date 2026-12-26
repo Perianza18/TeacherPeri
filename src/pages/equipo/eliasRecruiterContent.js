@@ -25,7 +25,7 @@ export const LANGS = ['es', 'en']
 const missions = [
   {
     title: 'OMM', full: t('Olimpiada Mexicana de Matemáticas', 'Mexican Mathematical Olympiad'),
-    about: t('La olimpiada nacional de prepa, la más difícil del país.', 'Mexico’s national high school olympiad, the hardest in the country.'),
+    about: t('La olimpiada nacional de preparatoria.', 'Mexico’s national high school olympiad.'),
     medals: [
       ['silver', t('Plata nacional · 38.ª OMM (2024)', 'National silver · 38th OMM (2024)')],
       ['bronze', t('Bronce nacional · 37.ª OMM (2023)', 'National bronze · 37th OMM (2023)')],
@@ -34,11 +34,11 @@ const missions = [
       ['silver', t('Plata · Olimpiada Regional del Sureste (2023)', 'Silver · Southeast Regional Olympiad (2023)')],
       ['gold', t('Oro, plata y bronce estatales · Chiapas (2020–2024)', 'State gold, silver and bronze · Chiapas (2020–2024)')],
     ],
-    extra: t('Además, di el discurso de la ceremonia de premiación.', 'I also gave the speech at the award ceremony.'),
+    extra: t('Di el discurso de la ceremonia de premiación.', 'I gave the speech at the award ceremony.'),
   },
   {
     title: 'OMMEB', full: t('Olimpiada Mexicana de Matemáticas para Educación Básica', 'Mexican Mathematical Olympiad for Elementary and Middle School'),
-    about: t('Aquí llegaron mis primeros nacionales.', 'The national olympiad for younger students, where I reached my first national finals.'),
+    about: t('La olimpiada nacional de primaria y secundaria.', 'Mexico’s national olympiad for elementary and middle school.'),
     medals: [
       ['silver', t('Plata nacional · 5.ª OMMEB (2021)', 'National silver · 5th OMMEB (2021)')],
       ['bronze', t('Bronce nacional · 4.ª OMMEB (2020)', 'National bronze · 4th OMMEB (2020)')],
@@ -91,119 +91,95 @@ const national = [...missions, ...moreMissions].flatMap((m) => m.medals).map(([,
 const count = (word) => String(national.filter((text) => text.startsWith(word)).length)
 
 // ---------- The whole page ----------
+//
+// How to write here: say the fact and stop. No subtitle that repeats the title,
+// no instructions about scrolling, no jokes to fill space.
 
 const CONTENT = {
   meta: {
     title: t('Elías Perianza | TeacherPeri', 'Elías Perianza | Portfolio'),
     description: t(
-      '¡Hola! Soy Elías, de Chiapas. Estudio Computación en la Universidad de Toronto, gané plata en la OMM y hago TeacherPeri con Catherine. Pásale a mi taller.',
-      'Hi! I’m Elías, from Chiapas, Mexico. I study Computer Science at U of T, won silver at Mexico’s math olympiad and build TeacherPeri with Catherine.',
+      'Elías Perianza, estudiante de Ciencias de la Computación en la Universidad de Toronto. Proyectos, experiencia y olimpiadas de matemáticas.',
+      'Elías Perianza, Computer Science student at the University of Toronto. Projects, experience and math olympiads.',
     ),
   },
   thousands: t(' ', ','),
   pill: { language: t('Idioma', 'Language') },
 
   hero: {
-    hud: t('Arranque', 'Startup'),
+    hud: t('Inicio', 'Home'),
     navLabel: t('Secciones', 'Sections'),
-    nav: [['#misiones', t('Misiones', 'Missions')], ['#hangar', 'Hangar'], ['#carga', t('Proyectos', 'Projects')]],
-    status: 'U of T Mississauga · CS',
-    alias: t('pero aquí me dicen', 'but around here I’m'),
+    nav: [['#misiones', t('Olimpiadas', 'Olympiads')], ['#bitacora', t('Experiencia', 'Experience')], ['#carga', t('Proyectos', 'Projects')]],
+    lead: t('Estudio Ciencias de la Computación en la Universidad de Toronto.', 'I study Computer Science at the University of Toronto.'),
     text: t(
-      'De Chiapas a Toronto. Estudio Computación, entreno para la olimpiada y construyo proyectos con Catherine.',
-      'From Chiapas, Mexico, to Toronto. I study Computer Science, coach math olympiad students and build projects with Catherine.',
+      'Soy de Chiapas, México. Desarrollo software, entreno a estudiantes para la olimpiada de matemáticas y hago TeacherPeri con Catherine.',
+      'I’m from Chiapas, Mexico. I build software, coach math olympiad students and make TeacherPeri with Catherine.',
     ),
     projects: t('Ver proyectos', 'View projects'),
-    tour: t('Iniciar recorrido', 'Start the tour'),
+    experience: t('Ver experiencia', 'View experience'),
     stats: [
-      [String(national.length), t('Medallas nacionales', 'National medals')],
-      ['100+', t('Estudiantes entrenados', 'Students trained')],
-      ['8+', t('Años compitiendo', 'Years competing')],
+      [String(national.length), t('medallas nacionales', 'national medals')],
+      ['100+', t('estudiantes entrenados', 'students coached')],
+      ['8+', t('años en olimpiadas', 'years in olympiads')],
     ],
     periAlt: t('Peri, el pingüino de TeacherPeri, con su armadura roja y dorada', 'Peri, the TeacherPeri penguin, in a red and gold suit of armor'),
-    reactor: t('Reactor π · 100%', 'π reactor · 100%'),
-  },
-
-  // What I'm up to right now, a strip under the hero.
-  now: {
-    hud: t('Estado', 'Status'),
-    title: t('Estado actual', 'Current status'),
-    items: [
-      t('Estudiando Computación en Toronto', 'Studying Computer Science in Toronto'),
-      t('Construyendo TeacherPeri con Catherine', 'Building TeacherPeri with Catherine'),
-      t('Programando Stella, nuestro videojuego', 'Programming Stella, our video game'),
-      t('Entrenando a la selección de Chiapas', 'Coaching the Chiapas state team'),
-      t('Sobreviviendo a finales', 'Surviving finals'),
-    ],
   },
 
   assembly: {
     hud: t('Ensamblaje', 'Assembly'),
     kicker: t('Protocolo Mk-π', 'Mk-π protocol'),
     title: t('Ensamblando a Peri', 'Assembling Peri'),
-    text: t('Toda buena armadura empieza como un plano. Baja despacio y mira cómo se arma pieza por pieza.', 'Every good suit of armor starts as a blueprint. Scroll slowly and watch it come together piece by piece.'),
     armour: t('Armadura', 'Armor'),
     systemsLabel: t('Sistemas de la armadura', 'Armor systems'),
     // In the order the assembly reaches them (it is built from the feet up).
     // `at`: how much of the armour must be built for it to say OK.
     systems: [
-      { name: t('Propulsores', 'Thrusters'), ok: t('en línea', 'online'), at: 0.12 },
-      { name: t('Aletas', 'Flippers'), ok: t('listas para escribir demostraciones', 'ready to write proofs'), at: 0.4 },
-      { name: t('Reactor π', 'π reactor'), ok: t('carga completa', 'fully charged'), at: 0.62 },
-      { name: t('Casco', 'Helmet'), ok: t('modo concentración', 'focus mode'), at: 0.86 },
-      { name: t('Modo olimpiada', 'Olympiad mode'), ok: t('desbloqueado', 'unlocked'), at: 0.96 },
+      { name: t('Propulsores', 'Thrusters'), at: 0.12 },
+      { name: t('Aletas', 'Flippers'), at: 0.4 },
+      { name: t('Reactor π', 'π reactor'), at: 0.62 },
+      { name: t('Casco', 'Helmet'), at: 0.86 },
+      { name: t('Modo olimpiada', 'Olympiad mode'), at: 0.96 },
     ],
     waiting: t('esperando…', 'waiting…'),
+    ok: t('listo', 'ready'),
     alt: t('Peri con la armadura completa', 'Peri in the finished suit of armor'),
-    ready: t('Armadura lista', 'Armor ready'),
   },
 
   file: {
     hud: t('Expediente', 'Profile'),
-    kicker: t('Archivo 001 · acceso concedido', 'File 001 · access granted'),
+    kicker: t('Sobre mí', 'About me'),
     title: t('Expediente', 'Profile'),
-    id: t('Identificación', 'Identification'),
+    name: 'Elías Perianza Robles',
     facts: [
-      [t('Nombre', 'Name'), 'Elías Perianza Robles'],
       ['Alias', 'TeacherPeri'],
       [t('Origen', 'From'), t('Chiapas, México', 'Chiapas, Mexico')],
-      ['Base', t('Mississauga, Canadá', 'Mississauga, Canada')],
-      [t('Estudia', 'Studies'), t('Ciencias de la Computación · U of T Mississauga', 'Computer Science · U of T Mississauga')],
+      [t('Vive en', 'Lives in'), t('Mississauga, Canadá', 'Mississauga, Canada')],
+      [t('Estudia', 'Studies'), t('Ciencias de la Computación', 'Computer Science')],
       [t('Idiomas', 'Languages'), t('Español, inglés y un poco de francés', 'Spanish, English and some French')],
-      [t('Equipo', 'Team'), t('Con Catherine (TeacherCath)', 'With Catherine (TeacherCath)')],
     ],
-    route: t('Ruta', 'Route'),
-    distance: t('Distancia', 'Distance'),
-    olympiads: [t('Olimpiadas', 'Olympiads'), t('desde 2016', 'since 2016')],
-    incoming: t('Transmisión entrante', 'Incoming transmission'),
     bio: [
       t(
-        '¡Hola! Soy Elías, de Chiapas. Hoy estudio Ciencias de la Computación en la Universidad de Toronto Mississauga, en Canadá. Entrar ahí fue el resultado de años de preparación, sobre todo en las olimpiadas, y no habría sido posible sin mis amigos, mis profesores y, sobre todo, mi familia.',
-        'Hi! I’m Elías, from Chiapas, Mexico. I study Computer Science at the University of Toronto Mississauga, in Canada. Getting in took years of preparation, mostly through olympiads, and it wouldn’t have been possible without my friends, my teachers and, above all, my family.',
+        'Empecé a competir en olimpiadas de matemáticas en 2016, cuando estaba en la primaria. Ocho años después gané plata en la OMM, la olimpiada nacional.',
+        'I started competing in math olympiads in 2016, when I was in elementary school. Eight years later I won silver at the OMM, Mexico’s national olympiad.',
       ),
       t(
-        'Empecé en las olimpiadas de matemáticas en primaria, con los campeonatos estatales de Chiapas en 2016, y llevo más de ocho años entre entrenamientos y competencias. En el camino pasé por la OMMEB, la ONMAPS, el GAU55 y la OMM, donde gané bronce en 2023 y plata en 2024, y di el discurso de la ceremonia de premiación.',
-        'I started competing in math olympiads in elementary school, at the 2016 Chiapas state championships, and have spent more than eight years training and competing. Along the way I took part in OMMEB, ONMAPS, GAU55 and the OMM, Mexico’s national olympiad, where I won bronze in 2023 and silver in 2024 and gave the speech at the award ceremony.',
+        'Desde 2023 también enseño. Entreno a estudiantes de Chiapas para la olimpiada y doy talleres a profesores de matemáticas.',
+        'I have also been teaching since 2023. I coach students from Chiapas for the olympiad and give workshops to math teachers.',
       ),
       t(
-        'Me interesa combinar el pensamiento lógico con la creatividad para crear cosas nuevas, sobre todo en computación y emprendimiento.',
-        'I like combining logical thinking with creativity to make new things, especially in computing and entrepreneurship.',
+        'Con Catherine hago TeacherPeri, que reúne los recursos que nos hubiera gustado tener cuando empezamos a prepararnos.',
+        'Catherine and I make TeacherPeri, which brings together the resources we wish we’d had when we started preparing.',
       ),
       t(
-        'Desde 2023 también enseño. Entreno a estudiantes de Chiapas para la olimpiada y doy talleres a profes de matemáticas.',
-        'I’ve also been teaching since 2023. I coach students from Chiapas for the olympiad and run workshops for math teachers.',
-      ),
-      t(
-        'Junto con Catherine hago TeacherPeri, un lugar con los recursos que nos hubiera gustado tener cuando empezamos a prepararnos para las olimpiadas.',
-        'Together with Catherine I make TeacherPeri, a place with the resources we wish we’d had when we started preparing for olympiads.',
+        'Llegué a la Universidad de Toronto gracias al apoyo de mi familia, mis profesores y mis amigos. Me interesan la computación y el emprendimiento.',
+        'I made it to the University of Toronto thanks to the support of my family, my teachers and my friends. I’m interested in computing and entrepreneurship.',
       ),
     ],
-    end: t('Fin del mensaje', 'End of message'),
-    honoursTitle: t('Condecoraciones', 'Awards & honors'),
+    honoursTitle: t('Reconocimientos', 'Awards'),
     // 'silver' marks the olympiad; 'gold', the awards and scholarships.
     honours: [
-      ['silver', t('Plata nacional en la 38.ª OMM (2024) y discurso de la premiación', 'National silver at the 38th OMM (2024) and award ceremony speech')],
-      ['gold', t('Reconocimiento René Descartes por el promedio más alto de la generación 2022–2025', 'René Descartes Award for the highest GPA in the class of 2022–2025')],
+      ['silver', t('Plata nacional en la 38.ª OMM (2024)', 'National silver at the 38th OMM (2024)')],
+      ['gold', t('Reconocimiento René Descartes al promedio más alto de la generación 2022–2025', 'René Descartes Award for the highest GPA in the class of 2022–2025')],
       ['gold', t('Reconocimiento Anáhuac a la Excelencia Académica (generación 2025)', 'Anáhuac Award for Academic Excellence (class of 2025)')],
       ['gold', t('Beca UNAM al Mérito Académico', 'UNAM Academic Merit Scholarship')],
       ['gold', 'President’s Scholar of Excellence · U of T'],
@@ -218,41 +194,22 @@ const CONTENT = {
     kicker: t('Olimpiadas', 'Olympiads'),
     title: t('Registro de misiones', 'Mission log'),
     text: t(
-      'Desde 2016, con mi primer campeonato estatal en Chiapas, las olimpiadas fueron más de ocho años de entrenar, viajar a nacionales y pelearme con problemas. Estas son las principales.',
-      'Since my first state championship in Chiapas in 2016, olympiads meant more than eight years of training, traveling to national finals and wrestling with problems. These are the main ones.',
+      `${national.length} medallas nacionales: ${count('Plata')} de plata y ${count('Bronce')} de bronce.`,
+      `${national.length} national medals: ${count('Plata')} silver and ${count('Bronce')} bronze.`,
     ),
-    mission: t('Misión', 'Mission'),
-    entry: t('registro', 'entry'),
-    entries: t('registros', 'entries'),
     main: missions,
     others: moreMissions,
-    more: t('Ver más misiones', 'See more missions'),
+    more: t('Ver las demás olimpiadas', 'See the other olympiads'),
     less: t('Ver menos', 'See fewer'),
-    tally: [
-      [t('Medallas nacionales', 'National medals'), String(national.length)],
-      [t('Platas', 'Silver'), count('Plata')],
-      [t('Bronces', 'Bronze'), count('Bronce')],
-      [t('Años compitiendo', 'Years competing'), '8+'],
-    ],
   },
 
   hangar: {
     hud: 'Hangar',
-    kicker: 'Hangar 02',
+    kicker: 'Hangar',
     title: t('El Peri-Jet', 'The Peri-Jet'),
-    text: t('Modelo armable de 1 024 piezas. Sigue bajando y verás cómo se arma solo y despega.', 'A 1,024-piece building set. Keep scrolling and watch it build itself and take off.'),
     pieces: t('Piezas', 'Pieces'),
-    door: t('Compuerta', 'Door'),
-    closed: t('cerrada', 'closed'),
-    open: t('abierta', 'open'),
-    state: t('Estado', 'Status'),
-    building: t('ensamblando…', 'assembling…'),
-    ready: t('listo para despegar', 'ready for takeoff'),
-    takeoff: t('¡despegue! ✓', 'takeoff! ✓'),
     alt: t('El Peri-Jet, un avión rojo y dorado armado con bloques', 'The Peri-Jet, a red and gold plane made of building bricks'),
   },
-
-  aboard: t('A bordo del Peri-Jet', 'Aboard the Peri-Jet'),
 
   // The flight from Chiapas to Toronto: the two airports (Tuxtla Gutiérrez and
   // Toronto Pearson, which is in Mississauga) and the great-circle distance
@@ -263,155 +220,136 @@ const CONTENT = {
     km: 3269,
   },
   flight: {
-    hud: t('Puente de mando', 'Bridge'),
-    kicker: t('Sala 01 · Puente de mando', 'Room 01 · Bridge'),
+    hud: t('Bitácora', 'Flight log'),
+    kicker: t('Estudios y trabajo', 'Education and work'),
     title: t('Bitácora de vuelo', 'Flight log'),
     // {km} is replaced by the distance
-    text: t('De Chiapas a Toronto hay {km} km en línea recta. Baja y acompaña a Peri.', 'It’s {km} km from Chiapas to Toronto in a straight line. Scroll down and fly with Peri.'),
     mapLabel: t('Ruta de vuelo de Tuxtla Gutiérrez, Chiapas, a Toronto, Ontario, {km} km', 'Flight route from Tuxtla Gutiérrez, Chiapas, to Toronto, Ontario, {km} km'),
-    route: t('Ruta', 'Route'),
-    distance: t('Distancia', 'Distance'),
-    state: t('Estado', 'Status'),
-    waiting: t('listo para despegar', 'ready for takeoff'),
-    flying: t('en vuelo', 'in flight'),
-    landed: t('aterrizado ✓', 'landed ✓'),
   },
   pass: {
     label: t('Pase de abordar de Chiapas a Toronto', 'Boarding pass from Chiapas to Toronto'),
     title: t('Pase de abordar', 'Boarding pass'),
-    flight: t('Peri-Jet · vuelo PE-2025', 'Peri-Jet · flight PE-2025'),
     from: t('Origen', 'From'),
     to: t('Destino', 'To'),
-    itinerary: t('Itinerario', 'Itinerary'),
-    distance: t('Distancia', 'Distance'),
-    stub: [[t('Pasajero', 'Passenger'), 'Elías Perianza Robles'], ['Alias', 'TeacherPeri']],
-    travelClass: [t('Clase', 'Class'), t('Computación', 'Computer Science')],
+    stub: [[t('Pasajero', 'Passenger'), 'Elías Perianza Robles'], [t('Clase', 'Class'), t('Computación', 'Computer Science')]],
     // School and jobs, oldest first.
     log: [
       {
         when: '2022 – 2025', place: 'Chiapas', where: 'Universidad de Ciencia y Tecnología Descartes',
-        what: t(
-          'La prepa. Terminé con promedio de 10, el más alto de mi generación, y me llevé el Reconocimiento René Descartes, el Reconocimiento Anáhuac a la Excelencia Académica y la beca UNAM al Mérito Académico.',
-          'High school. I graduated with a 10/10 average, the highest in my class, and received the René Descartes Award, the Anáhuac Award for Academic Excellence and the UNAM Academic Merit Scholarship.',
-        ),
+        what: t('Preparatoria. Promedio final de 10, el más alto de mi generación.', 'High school. Final average of 10/10, the highest in my class.'),
       },
       {
         when: t('Sept. 2025 – 2030', 'Sept 2025 – 2030'), place: 'Mississauga', where: 'University of Toronto Mississauga',
         what: t(
-          'Ciencias de la Computación (Specialist), con minor en Negocios, Ciencia y Emprendimiento. En el programa Co-op de prácticas desde agosto de 2026.',
-          'Computer Science (Specialist), with a minor in Business, Science and Entrepreneurship. In the Co-op internship program since August 2026.',
+          'Ciencias de la Computación (Specialist), con minor en Negocios, Ciencia y Emprendimiento. En el programa Co-op desde agosto de 2026.',
+          'Computer Science (Specialist), with a minor in Business, Science and Entrepreneurship. In the Co-op program since August 2026.',
         ),
       },
       {
         when: t('Jun. – ago. 2026', 'Jun – Aug 2026'), place: 'Oakville', where: 'Appleby College',
         what: t(
-          'Staff del programa internacional de verano. Me encargaba de la seguridad, las actividades y las excursiones durante ocho semanas.',
-          'Staff member in the international summer program. I looked after safety, activities and field trips for eight weeks.',
+          'Staff del programa internacional de verano. Durante ocho semanas estuve a cargo de la seguridad, las actividades y las excursiones.',
+          'Staff member in the international summer program. For eight weeks I looked after safety, activities and field trips.',
         ),
       },
       {
         when: t('Ago. 2026 – hoy', 'Aug 2026 – present'), place: 'Mississauga', where: t('Residencias de UTM', 'UTM residences'),
         what: t(
-          'Facilitador de comunidad. Organizo sesiones académicas y de repaso para exámenes en una residencia de primer año.',
-          'Community facilitator. I organize academic sessions and exam reviews in a first-year residence.',
+          'Facilitador de comunidad en una residencia de primer año. Organizo sesiones académicas y repasos para exámenes.',
+          'Community facilitator in a first-year residence. I organize academic sessions and exam reviews.',
         ),
       },
     ],
   },
 
   training: {
-    hud: t('Sala de entrenamiento', 'Training room'),
-    kicker: t('Sala 02 · Enseñar', 'Room 02 · Teaching'),
+    hud: t('Entrenamiento', 'Training'),
+    kicker: t('Enseñanza', 'Teaching'),
     title: t('Centro de entrenamiento', 'Training center'),
-    text: t('Después de tantos años compitiendo, ahora me toca estar del otro lado y preparar a quienes vienen detrás.', 'After so many years competing, it’s my turn to be on the other side and prepare the students who come next.'),
     diagram: t(
       'Holograma de un triángulo con su circuncírculo, sus tres bisectrices que se cortan en el incentro I, y su incírculo',
       'Hologram of a triangle with its circumcircle, its three angle bisectors meeting at the incenter I, and its incircle',
     ),
-    squadTitle: t('Escuadrón Chiapas', 'Chiapas squad'),
     // Each number is drawn as that many little penguins (n). color: a key of C.
     squads: [
-      { n: 100, big: '100+', label: t('estudiantes entrenados, de 3.º de primaria a prepa', 'students trained, from 3rd grade to high school'), color: 'cyan' },
-      { n: 30, big: '30+', label: t('profes en mis talleres', 'teachers in my workshops'), color: 'gold' },
+      { n: 100, big: '100+', label: t('estudiantes entrenados, de tercero de primaria a preparatoria', 'students coached, from third grade to high school'), color: 'cyan' },
+      { n: 30, big: '30+', label: t('profesores en mis talleres', 'teachers in my workshops'), color: 'gold' },
       { n: 5, big: '5+', label: t('doctores con quienes diseñé materiales', 'PhDs I designed materials with'), color: 'ice' },
-      { n: 2, big: '2', label: t('alumnos que llevé a clasificar a la EMIC', 'students I coached to qualify for the EMIC'), color: 'coral' },
+      { n: 2, big: '2', label: t('alumnos míos clasificados a la EMIC', 'of my students qualified for the EMIC'), color: 'coral' },
     ],
-    badges: t('Insignias', 'Badges'),
     // icon: 'compass' | 'mic' | 'board' | 'globe'.
     roles: [
       {
         icon: 'compass', when: t('2023 – hoy', '2023 – present'), title: t('Entrenador de olimpiada', 'Olympiad coach'),
         where: t('Selección de Chiapas de la OMM e instituciones aliadas', 'Chiapas state team for the OMM and partner institutions'),
-        text: t('Preparo a estudiantes para las selecciones estatales y diseño materiales junto con profesores con doctorado.', 'I prepare students for the state team selections and design materials with professors who hold PhDs.'),
+        text: t('Preparo a estudiantes para las selecciones estatales y diseño materiales con profesores con doctorado.', 'I prepare students for the state team selections and design materials with professors who hold PhDs.'),
       },
       {
         icon: 'mic', when: '2023', title: t('Ponente invitado', 'Guest speaker'),
         where: t('XIV Congreso Estatal de la Enseñanza de las Matemáticas', '14th State Congress on Mathematics Teaching'),
-        text: t('Di un taller de matemáticas por invitación de la Secretaría de Educación de Chiapas y la Asociación Nacional de Profesores de Matemáticas.', 'I gave a math workshop at the invitation of the Chiapas Ministry of Education and Mexico’s National Association of Mathematics Teachers.'),
+        text: t('Di un taller por invitación de la Secretaría de Educación de Chiapas y la Asociación Nacional de Profesores de Matemáticas.', 'I gave a workshop at the invitation of the Chiapas Ministry of Education and Mexico’s National Association of Mathematics Teachers.'),
       },
       {
         icon: 'board', when: '2024', title: t('Profesor invitado', 'Guest instructor'),
         where: t('XXVIII OEMAPS y II OEMMS', '28th OEMAPS and 2nd OEMMS'),
-        text: t('Di los talleres de introducción a la olimpiada para profes de matemáticas.', 'I taught the introduction-to-olympiad workshops for math teachers.'),
+        text: t('Di los talleres de introducción a la olimpiada para profesores de matemáticas.', 'I taught the introduction-to-olympiad workshops for math teachers.'),
       },
       {
         icon: 'globe', when: t('Voluntariado', 'Volunteering'), title: t('Embajador', 'Ambassador'), where: 'University of Wisconsin–Madison',
-        text: t('Represento sus programas preuniversitarios.', 'I represent its pre-college programs.'),
+        text: t('Represento a sus programas preuniversitarios.', 'I represent its pre-college programs.'),
       },
     ],
   },
 
   cargo: {
     hud: t('Bodega de carga', 'Cargo hold'),
-    kicker: t('Sala 03 · Proyectos', 'Room 03 · Projects'),
+    kicker: t('Proyectos', 'Projects'),
     title: t('Bodega de carga', 'Cargo hold'),
-    text: t('Lo que llevo a bordo.', 'What I carry on board.'),
     // A project without a picture shows `visual` instead: 'bars' (a small chart
     // of `bars`) or 'flow' (the steps in `flow`). link: null while its code is
     // not public, which shows no button. stack: 4 at most.
     projects: [
       {
-        bay: t('Bahía 01', 'Bay 01'), name: 'TeacherPeri', tag: t('con Catherine', 'with Catherine'),
+        name: 'TeacherPeri', tag: t('Con Catherine', 'With Catherine'),
         what: t(
-          'Una plataforma gratuita para aprender matemáticas y prepararse para las olimpiadas, con teoría, problemas, exámenes de práctica y rutas de estudio que guardan tu progreso.',
-          'A free platform for learning math and preparing for olympiads, with theory, problems, practice exams and study paths that save your progress.',
+          'Plataforma gratuita para prepararse para las olimpiadas de matemáticas. Tiene teoría, problemas, exámenes de práctica y rutas de estudio que guardan tu progreso.',
+          'A free platform for math olympiad preparation. It has theory, problems, practice exams and study paths that save your progress.',
         ),
         stack: ['React 19', 'Express 5', 'MongoDB', 'Playwright'],
         link: { label: t('Ver plataforma', 'View platform'), href: '/', primary: true },
         image: { src: '/og-image.png', alt: t('Vista previa de TeacherPeri con Peri y Cath', 'Preview of TeacherPeri with Peri and Cath') },
       },
       {
-        bay: t('Bahía 02', 'Bay 02'), name: 'Stella', tag: t('en desarrollo con Catherine', 'in development with Catherine'),
+        name: 'Stella', tag: t('Con Catherine · en desarrollo', 'With Catherine · in development'),
         what: t(
-          'Un videojuego de aventura en pixel art donde acompañas a una pequeña nutria espacial en un viaje lleno de acertijos y desafíos, para que niñas y niños aprendan a resolver problemas jugando.',
-          'A pixel-art adventure game where you join a little space otter on a journey full of puzzles and challenges, so children learn problem solving through play.',
+          'Videojuego de aventura en pixel art para que niñas y niños aprendan a resolver problemas. Acompañas a una nutria espacial en un viaje lleno de acertijos.',
+          'A pixel-art adventure game that teaches children problem solving. You join a space otter on a journey full of puzzles.',
         ),
         stack: ['Unity', 'C#', 'Python'],
         link: { label: 'GitHub', href: 'https://github.com/Perianza18/Stella' },
         image: { src: fotoStella, alt: t('Portada de Stella, la búsqueda de la piedra perfecta', 'Cover of Stella, the search for the perfect stone') },
       },
       {
-        bay: t('Bahía 03', 'Bay 03'), name: t('Clasificador de problemas', 'Problem classifier'), tag: t('IA para olimpiadas', 'AI for olympiads'),
+        name: t('Clasificador de problemas', 'Problem classifier'),
         what: t(
-          'Un modelo que lee un problema de olimpiada y adivina su tema. Lo entrené desde cero con 4 459 problemas y acierta el 88.3% de las veces, más que unas reglas por palabras clave y que un modelo de lenguaje pequeño.',
-          'A model that reads an olympiad problem and predicts its topic. I trained it from scratch on 4,459 problems and it is right 88.3% of the time, more than keyword rules and a small language model.',
+          'Modelo que lee un problema de olimpiada y predice su tema. Lo entrené desde cero con 4 459 problemas y acierta el 88.3% de las veces.',
+          'A model that reads an olympiad problem and predicts its topic. I trained it from scratch on 4,459 problems and it is right 88.3% of the time.',
         ),
         stack: ['Python', 'PyTorch', 'Hugging Face'],
         link: null,
         visual: 'bars',
-        caption: t('Aciertos al adivinar el tema', 'Accuracy at predicting the topic'),
+        caption: t('Aciertos al predecir el tema', 'Accuracy at predicting the topic'),
         bars: [[t('Mi modelo', 'My model'), 88.3], [t('Palabras clave', 'Keywords'), 72.4], [t('LLM pequeño', 'Small LLM'), 26.3]],
       },
       {
-        bay: t('Bahía 04', 'Bay 04'), name: t('Agente de contacto', 'Outreach agent'), tag: t('automatización con IA', 'AI automation'),
+        name: t('Agente de contacto', 'Outreach agent'),
         what: t(
-          'Un agente con un modelo de lenguaje que investiga a quién escribirle y redacta correos en español e inglés usando Gmail y Drive. Una persona revisa cada paso antes de enviar nada.',
-          'A language-model agent that researches who to contact and drafts emails in Spanish and English using Gmail and Drive. A person reviews every step before anything is sent.',
+          'Agente que investiga a quién escribir y redacta correos en español e inglés con Gmail y Drive. Una persona revisa cada paso antes de enviar.',
+          'An agent that researches who to contact and drafts emails in Spanish and English with Gmail and Drive. A person reviews every step before anything is sent.',
         ),
         stack: ['JavaScript', 'Apps Script', 'MCP'],
         link: null,
         visual: 'flow',
-        caption: t('Una persona aprueba cada paso · 80+ registros · 14 estados', 'A person approves every step · 80+ records · 14 states'),
         flow: [t('Investigar', 'Research'), t('Redactar', 'Draft'), t('Revisar', 'Review'), t('Enviar', 'Send')],
       },
     ],
@@ -419,18 +357,15 @@ const CONTENT = {
 
   engine: {
     hud: t('Sala de máquinas', 'Engine room'),
-    kicker: t('Sala 04 · Tecnologías', 'Room 04 · Technologies'),
+    kicker: t('Tecnologías', 'Technologies'),
     title: t('Sala de máquinas', 'Engine room'),
-    text: t('Aquí están los lenguajes y herramientas con los que construyo, lo que hace funcionar la nave.', 'The languages and tools I build with, and what keeps the ship running.'),
-    reactor: t('Reactor Mk-π', 'Mk-π reactor'),
-    stable: t('estable', 'stable'),
     // The tools on the CV, as the modules that keep the reactor running.
     modules: [
       { name: t('Lenguajes', 'Languages'), items: ['Python', 'JavaScript', 'Java', 'C#', 'HTML/CSS', 'LaTeX'] },
       { name: 'Frameworks', items: ['React', 'React Router', 'Vite', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB', 'Mongoose', 'PyTorch', 'KaTeX'] },
       { name: t('Pruebas y despliegue', 'Testing & deployment'), items: ['Vitest', 'Playwright', 'GitHub Actions', 'Git', 'GitHub', 'Vercel', 'Render', 'MongoDB Atlas', 'ESLint', 'npm', 'Unix/Linux'] },
     ],
-    manual: t('Manual de operación', 'Operating manual'),
+    conceptsTitle: t('Conceptos', 'Concepts'),
     concepts: [
       t('Estructuras de datos y algoritmos', 'Data structures and algorithms'),
       t('Diseño orientado a objetos', 'Object-oriented design'),
@@ -445,44 +380,29 @@ const CONTENT = {
   },
 
   album: {
-    hud: t('Archivos', 'Archive'),
-    kicker: t('Registro visual', 'Visual record'),
-    title: t('Archivos', 'Archive'),
+    hud: t('Fotos', 'Photos'),
+    title: t('Fotos', 'Photos'),
     // pos: which part of the photo stays in the frame (the selfie is square and
     // Catherine is at its left edge, so it keeps the left side)
     photos: [
-      { src: fotoConCath, pos: 'left center', alt: t('Selfie de Elías con Catherine en la OMM 2024, los dos con playeras de «homotecia positiva»', 'Selfie of Elías with Catherine at the 2024 OMM, both wearing “homotecia positiva” (positive homothety) T-shirts'), caption: t('TeacherPeri y TeacherCath · OMM 2024', 'TeacherPeri and TeacherCath · OMM 2024') },
+      { src: fotoConCath, pos: 'left center', alt: t('Selfie de Elías con Catherine en la OMM 2024, los dos con playeras de «homotecia positiva»', 'Selfie of Elías with Catherine at the 2024 OMM, both wearing “homotecia positiva” (positive homothety) T-shirts'), caption: t('Con Catherine en la OMM 2024', 'With Catherine at the 2024 OMM') },
       { src: fotoMicrosoft, pos: 'center 40%', alt: t('Elías de traje, sonriendo frente al logo de Microsoft en una oficina', 'Elías in a suit, smiling in front of the Microsoft logo in an office'), caption: t('En las oficinas de Microsoft', 'At the Microsoft offices') },
-      { src: fotoMascara, pos: 'center 35%', alt: t('Elías con una máscara roja de Spider-Man y una sudadera de la Universidad de Toronto', 'Elías in a red Spider-Man mask and a University of Toronto hoodie'), caption: t('Identidad secreta · Toronto', 'Secret identity · Toronto') },
+      { src: fotoMascara, pos: 'center 35%', alt: t('Elías con una máscara roja de Spider-Man y una sudadera de la Universidad de Toronto', 'Elías in a red Spider-Man mask and a University of Toronto hoodie'), caption: 'Toronto' },
     ],
   },
 
   sky: {
-    hud: t('Transmisión', 'Transmission'),
-    kicker: t('Fin de la transmisión', 'End of transmission'),
-    title: [t('Nos vemos', 'See you'), t('allá arriba', 'up there')],
-    text: t('¿Te preparas para la olimpiada? Entrena gratis con nosotros en TeacherPeri, con teoría, problemas y rutas de estudio.', 'Preparing for the olympiad? Train with us for free on TeacherPeri, with theory, problems and study paths.'),
+    hud: t('Fin', 'End'),
+    title: t('Gracias por leer', 'Thanks for reading'),
+    text: t('Mi código está en GitHub y TeacherPeri es gratis.', 'My code is on GitHub and TeacherPeri is free to use.'),
     linksLabel: t('Enlaces', 'Links'),
     links: [
-      { label: t('Entrar a TeacherPeri', 'Go to TeacherPeri'), to: '/', primary: true },
-      { label: t('Visitar a TeacherCath', 'Visit TeacherCath'), to: '/equipo/catherine' },
-      { label: t('Equipo', 'Team'), to: '/equipo' },
-      { label: 'GitHub', href: 'https://github.com/Perianza18' },
+      { label: 'GitHub', href: 'https://github.com/Perianza18', primary: true },
+      { label: t('Ir a TeacherPeri', 'Go to TeacherPeri'), to: '/' },
+      { label: t('Conocer a Catherine', 'Meet Catherine'), to: '/equipo/catherine' },
     ],
   },
   backToTop: t('Volver arriba', 'Back to top'),
-
-  // The lines of light between sections: «transfiriendo a…».
-  transfer: {
-    to: t('transfiriendo a', 'transferring to'),
-    now: t('estado actual', 'current status'),
-    assembly: t('ensamblaje', 'assembly'),
-    file: t('expediente', 'profile'),
-    missions: t('misiones', 'missions'),
-    hangar: 'hangar',
-    ship: t('la nave', 'the ship'),
-    album: t('archivos', 'archive'),
-  },
 }
 
 function pick(value, lang) {
