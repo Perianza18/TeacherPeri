@@ -171,15 +171,16 @@ const TRAINING = [
 ]
 
 // Projects. A project without a picture shows `visual` instead: 'bars' (a
-// small chart of `bars`) or 'flow' (the steps in `flow`).
+// small chart of `bars`) or 'flow' (the steps in `flow`). link: null while its
+// code is not public, which shows no button. stack: 4 at most.
 const PROJECTS = [
   {
     bay: 'Bahía 01',
     name: 'TeacherPeri',
     tag: 'con Catherine',
     what: 'Una plataforma gratuita para aprender matemáticas y prepararse para las olimpiadas, con teoría, problemas, exámenes de práctica y rutas de estudio que guardan tu progreso.',
-    stack: ['React 19', 'Express 5', 'MongoDB', 'Vitest', 'Playwright'],
-    link: { label: 'Entrar a TeacherPeri', to: '/' },
+    stack: ['React 19', 'Express 5', 'MongoDB', 'Playwright'],
+    link: { label: 'Ver plataforma', href: '/', primary: true },
     image: { src: '/og-image.png', alt: 'Vista previa de TeacherPeri con Peri y Cath' },
   },
   {
@@ -188,6 +189,7 @@ const PROJECTS = [
     tag: 'en desarrollo con Catherine',
     what: 'Un videojuego de aventura en pixel art donde acompañas a una pequeña nutria espacial en un viaje lleno de acertijos y desafíos, para que niñas y niños aprendan a resolver problemas jugando.',
     stack: ['Unity', 'C#', 'Python'],
+    link: { label: 'GitHub', href: 'https://github.com/Perianza18/Stella' },
     image: { src: fotoStella, alt: 'Portada de Stella, la búsqueda de la piedra perfecta' },
   },
   {
@@ -196,6 +198,7 @@ const PROJECTS = [
     tag: 'IA para olimpiadas',
     what: 'Un modelo que lee un problema de olimpiada y adivina su tema. Lo entrené desde cero con 4 459 problemas y acierta el 88.3% de las veces, más que unas reglas por palabras clave y que un modelo de lenguaje pequeño.',
     stack: ['Python', 'PyTorch', 'Hugging Face'],
+    link: null,
     visual: 'bars',
     bars: [['Mi modelo', 88.3], ['Palabras clave', 72.4], ['LLM pequeño', 26.3]],
   },
@@ -205,6 +208,7 @@ const PROJECTS = [
     tag: 'automatización con IA',
     what: 'Un agente con un modelo de lenguaje que investiga a quién escribirle y redacta correos en español e inglés usando Gmail y Drive. Una persona revisa cada paso antes de enviar nada.',
     stack: ['JavaScript', 'Apps Script', 'MCP'],
+    link: null,
     visual: 'flow',
     flow: ['Investigar', 'Redactar', 'Revisar', 'Enviar'],
   },
@@ -299,7 +303,7 @@ function SectionHead({ id, kicker, title, children, center = false, room = false
   return (
     <div className={center ? 'text-center' : ''}>
       <Kicker>{kicker}</Kicker>
-      <h2 id={id} className={`peri-display peri-glow mt-2 font-bold uppercase leading-[.92] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
+      <h2 id={id} className={`peri-display peri-glow mt-2 text-balance font-bold uppercase leading-[.95] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
       {children && <p className={`mt-4 max-w-[620px] text-[16px] leading-7 ${center ? 'mx-auto' : ''}`} style={{ color: C.muted }}>{children}</p>}
     </div>
   )
@@ -325,8 +329,8 @@ function Chip({ dot, className = '', children }) {
 // A line of light that carries the story from one section to the next.
 function Conduit({ to }) {
   return (
-    <div aria-hidden="true" className="relative mx-auto flex h-28 w-full flex-col items-center">
-      <span className="absolute left-1/2 top-0 h-20 w-px -translate-x-1/2" style={{ background: `linear-gradient(transparent, ${C.cyan}88, transparent)` }} />
+    <div aria-hidden="true" className="relative mx-auto mb-5 flex h-24 w-full flex-col items-center">
+      <span className="absolute left-1/2 top-0 h-16 w-px -translate-x-1/2" style={{ background: `linear-gradient(transparent, ${C.cyan}88, transparent)` }} />
       <span className="absolute left-1/2 top-0 h-6 w-[3px] -translate-x-1/2 rounded-full motion-safe:animate-[peri-flow_2.4s_linear_infinite]" style={{ background: C.ice, boxShadow: `0 0 12px 2px ${C.cyan}` }} />
       <span className="peri-mono absolute bottom-0 whitespace-nowrap text-[13px]" style={{ color: `${C.cyan}cc` }}>▼ transfiriendo a {to}</span>
     </div>
@@ -358,18 +362,12 @@ function Reticle({ className = '' }) {
   )
 }
 
-// The glowing disc Peri stands on.
+// The soft light on the floor under Peri.
 function Platform({ className = '' }) {
   return (
     <div aria-hidden="true" className={`pointer-events-none ${className}`}>
-      <div className="absolute inset-x-[6%] top-1/2 h-[46%] -translate-y-1/2 rounded-[50%] blur-xl" style={{ background: `radial-gradient(${C.cyan}66, transparent 70%)` }} />
-      <div className="absolute inset-0" style={{ transform: 'scaleY(.26)' }}>
-        <svg viewBox="0 0 200 200" fill="none" stroke={C.cyan} className="h-full w-full motion-safe:animate-[peri-spin_14s_linear_infinite]">
-          <circle cx="100" cy="100" r="96" strokeWidth="2.5" strokeOpacity=".9" strokeDasharray="40 10 4 10" />
-          <circle cx="100" cy="100" r="74" strokeWidth="1.5" strokeOpacity=".5" />
-          <circle cx="100" cy="100" r="52" strokeWidth="5" strokeOpacity=".25" strokeDasharray="3 6" />
-        </svg>
-      </div>
+      <div className="absolute inset-0 rounded-[50%]" style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.3), transparent)' }} />
+      <div className="absolute inset-x-[22%] inset-y-[26%] rounded-[50%] border" style={{ borderColor: 'rgba(95,216,255,.4)' }} />
     </div>
   )
 }
@@ -518,8 +516,8 @@ function Now() {
       <h2 id="ahora" className="peri-mono text-center text-[12px]" style={{ color: C.cyan }}>// Estado actual</h2>
       <ul className="mt-4 flex flex-wrap justify-center gap-3">
         {NOW.map((t) => (
-          <li key={t} className="rounded-lg flex items-center gap-2.5 border px-4 py-2 text-[15px] font-semibold" style={{ borderColor: `${C.cyan}44`, background: `${C.cyan}0d` }}>
-            <span aria-hidden="true" className="size-2 rounded-full motion-safe:animate-[peri-pulse_1.8s_ease-in-out_infinite]" style={{ background: C.gold, boxShadow: `0 0 8px ${C.gold}` }} />{t}
+          <li key={t} className="rounded-lg flex items-center gap-2.5 border px-4 py-2 text-[15px]" style={{ borderColor: 'rgba(95,216,255,.18)', background: 'rgba(7,11,20,.85)' }}>
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: C.gold }} />{t}
           </li>
         ))}
       </ul>
@@ -543,26 +541,28 @@ function Assembly() {
             <SectionHead id="ensamblaje-titulo" kicker="Protocolo Mk-π" title="Ensamblando a Peri">
               <span className="hidden sm:inline">Toda buena armadura empieza como un plano. Baja despacio y mira cómo se arma pieza por pieza.</span>
             </SectionHead>
-            <p className="peri-mono mt-5 text-[13px] md:mt-8" style={{ color: C.cyan }}>Armadura <span ref={pct} className="text-[28px] tracking-[.04em] md:text-[40px]" style={{ color: C.ice }}>000</span>%</p>
-            <ul className="mt-3 grid gap-1.5 text-[14px] sm:gap-2 md:mt-5 md:text-[15px]" aria-label="Sistemas de la armadura">
+            <p className="peri-mono mt-4 flex items-baseline gap-4 text-[13px] md:mt-7 md:text-[15px]" style={{ color: C.muted }}>Armadura <span className="font-bold tracking-normal" style={{ color: C.ice }}><span ref={pct} className="text-[28px] md:text-[40px]">000</span>%</span></p>
+            <ul className="mt-2 md:mt-4" aria-label="Sistemas de la armadura">
               {SYSTEMS.map((s) => (
-                <li key={s.name} className="flex items-baseline gap-3 border-b pb-1.5" style={{ borderColor: `${C.cyan}22`, '--t': s.at }}>
-                  <span className="peri-mono w-[130px] shrink-0 text-[13px] md:w-[150px] md:text-[12px]" style={{ color: C.muted }}>{s.name}</span>
-                  <span className="inline-grid">
-                    <span className="peri-sys-wait peri-mono [grid-area:1/1] text-[12px]" style={{ color: `${C.cyan}88` }}>esperando…</span>
-                    <span className="peri-sys-ok [grid-area:1/1] font-semibold" style={{ color: C.ice }}><span style={{ color: C.gold }}>✓</span> {s.ok}</span>
+                <li key={s.name} className="flex items-center justify-between gap-4 border-b py-1.5 md:py-2.5" style={{ borderColor: 'rgba(95,216,255,.15)', '--t': s.at }}>
+                  <span className="peri-mono shrink-0 text-[12px] font-bold md:text-[14px]" style={{ color: C.ice }}>{keepPi(s.name)}</span>
+                  <span className="inline-grid items-center text-right">
+                    <span className="peri-sys-wait peri-mono [grid-area:1/1] text-[12px] md:text-[14px]" style={{ color: C.muted }}>esperando…</span>
+                    <span className="peri-sys-ok [grid-area:1/1] text-[15px] leading-5" style={{ color: C.text }}><span style={{ color: C.gold }}>✓</span> {s.ok}</span>
                   </span>
                 </li>
               ))}
             </ul>
           </div>
           <div className="peri-rig relative mx-auto">
-            <Reticle className="absolute left-1/2 top-1/2 w-[190%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60" />
+            <Reticle className="absolute left-1/2 top-1/2 w-[190%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-45" />
             <Platform className="absolute -bottom-[6%] left-1/2 h-[14%] w-[130%] -translate-x-1/2" />
             <img src={periPlanos} alt="" className="peri-blueprint absolute inset-0 h-full w-full motion-safe:animate-[peri-glitch_5s_linear_infinite]" />
-            <img src={periArmadura} alt="Peri con la armadura completa" className="peri-armour absolute inset-0 h-full w-full" />
-            <span aria-hidden="true" className="peri-head absolute -inset-x-[18%] h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${C.gold}, #fff, ${C.gold}, transparent)`, boxShadow: `0 0 18px 4px ${C.gold}88` }} />
-            <p aria-hidden="true" className="peri-ready peri-display absolute -bottom-[16%] left-1/2 w-max -translate-x-1/2 border px-4 py-1.5 text-[14px] font-bold uppercase tracking-[.2em]" style={{ borderColor: C.gold, color: C.gold, background: `${C.void}cc` }}>Armadura lista</p>
+            <img data-peri src={periArmadura} alt="Peri con la armadura completa" className="peri-armour absolute inset-0 h-full w-full" />
+            <div aria-hidden="true" className="peri-head absolute inset-0">
+              <span className="absolute -inset-x-[18%] top-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${C.gold}, #fff, ${C.gold}, transparent)`, boxShadow: `0 0 18px 4px ${C.gold}66` }} />
+            </div>
+            <p aria-hidden="true" className="peri-ready peri-display absolute -bottom-[16%] left-1/2 w-max -translate-x-1/2 rounded-lg border px-4 py-1.5 text-[14px] font-bold uppercase tracking-[.12em]" style={{ borderColor: C.gold, color: C.gold, background: `${C.void}cc` }}>Armadura lista</p>
           </div>
         </div>
       </div>
@@ -604,17 +604,17 @@ function Dossier() {
           <p className="peri-mono flex items-center gap-2 text-[13px]" style={{ color: C.gold }}>
             <span aria-hidden="true" className="size-1.5 rounded-full motion-safe:animate-[peri-pulse_1.2s_ease-in-out_infinite]" style={{ background: C.red }} />Transmisión entrante
           </p>
-          <div className="mt-4 flex flex-col gap-5 text-[18px] leading-8">
+          <div className="mt-4 flex flex-col gap-5 text-[16px] leading-7 sm:text-[17px] sm:leading-8">
             {BIO.map((text, i) => <p key={i}>{text}</p>)}
           </div>
           <p className="peri-mono mt-6 text-[12px]" style={{ color: C.muted }}>Fin del mensaje<span aria-hidden="true" className="ml-1 inline-block h-3.5 w-2 align-[-2px] motion-safe:animate-[peri-caret_1s_steps(1)_infinite]" style={{ background: C.cyan }} /></p>
         </div>
       </div>
       <h3 className="peri-mono mt-10 text-center text-[12px]" style={{ color: C.gold }}>// Condecoraciones</h3>
-      <ul className="mt-4 flex flex-wrap justify-center gap-2.5">
+      <ul className="mt-5 grid gap-3 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-4">
         {HONOURS.map(([kind, text]) => (
-          <li key={text} className="rounded-lg flex items-center gap-2.5 border px-3.5 py-2 text-[14px] font-semibold leading-5" style={{ borderColor: `${C.cyan}33`, background: `${C.cyan}0b` }}>
-            <MedalHex kind={kind} className="h-5 w-5" />{text}
+          <li key={text} className="flex items-center gap-3 rounded-[10px] border p-4 text-[15px] leading-6" style={{ borderColor: kind === 'gold' ? 'rgba(255,182,39,.3)' : 'rgba(95,216,255,.4)', background: 'rgba(7,11,20,.85)' }}>
+            <MedalHex kind={kind} className="h-6 w-6" />{text}
           </li>
         ))}
       </ul>
@@ -622,23 +622,29 @@ function Dossier() {
   )
 }
 
+// The two parts of a card share their rows with the card beside it, so the
+// medal lists start on the same line.
 function MissionCard({ m, compact = false }) {
   return (
-    <li className={`peri-panel relative overflow-hidden ${compact ? 'p-5' : 'p-6'}`}>
-      <div className="peri-mono flex justify-between gap-3 text-[13px]" style={{ color: C.cyan }}>
-        <span>Misión</span><span>{m.medals.length} {m.medals.length === 1 ? 'registro' : 'registros'}</span>
+    <li className={`peri-panel row-span-2 grid grid-rows-subgrid gap-0 ${compact ? 'p-5' : 'p-6'}`}>
+      <div>
+        <div className="peri-mono flex justify-between gap-3 text-[13px]" style={{ color: C.cyan }}>
+          <span>Misión</span><span>{m.medals.length} {m.medals.length === 1 ? 'registro' : 'registros'}</span>
+        </div>
+        <h3 className={`peri-display mt-3 font-bold uppercase leading-none ${compact ? 'text-[24px]' : 'text-[34px]'}`} style={{ color: C.ice }}>{m.title}</h3>
+        <p className="mt-2 text-[15px] leading-6" style={{ color: C.muted }}>{m.full}</p>
+        {m.about && <p className="mt-3 text-[16px] leading-7">{m.about}</p>}
       </div>
-      <h3 className={`peri-display mt-3 font-bold uppercase leading-none ${compact ? 'text-[24px]' : 'text-[34px]'}`} style={{ color: C.ice }}>{m.title}</h3>
-      <p className="mt-2 text-[13px] font-semibold uppercase leading-5 tracking-wide" style={{ color: C.muted }}>{m.full}</p>
-      {m.about && <p className="mt-3 text-[15px] leading-6">{m.about}</p>}
-      <ul className="mt-4 flex flex-col gap-2">
-        {m.medals.map(([kind, text]) => (
-          <li key={text} className="flex items-center gap-2.5 px-3 py-2 text-[14px] font-semibold leading-5" style={{ background: `${C.cyan}0f` }}>
-            <MedalHex kind={kind} />{text}
-          </li>
-        ))}
-      </ul>
-      {m.extra && <p className="mt-3 text-[14px] font-semibold leading-6" style={{ color: C.gold }}>{m.extra}</p>}
+      <div className="mt-4">
+        <ul className="flex flex-col gap-2">
+          {m.medals.map(([kind, text]) => (
+            <li key={text} className="flex items-center gap-3 rounded-md px-3 py-2 text-[15px] leading-6" style={{ background: 'rgba(95,216,255,.05)' }}>
+              <MedalHex kind={kind} />{text}
+            </li>
+          ))}
+        </ul>
+        {m.extra && <p className="mt-3 text-[15px] leading-6" style={{ color: C.gold }}>{m.extra}</p>}
+      </div>
     </li>
   )
 }
@@ -649,15 +655,15 @@ function Missions() {
       <SectionHead id="misiones-titulo" kicker="Olimpiadas" title="Registro de misiones" center>
         Desde 2016, con mi primer campeonato estatal en Chiapas, las olimpiadas fueron más de ocho años de entrenar, viajar a nacionales y pelearme con problemas. Estas son las principales.
       </SectionHead>
-      <ul className="mx-auto mt-9 grid max-w-[940px] items-start gap-6 md:grid-cols-2">
+      <ul className="mx-auto mt-9 grid max-w-[940px] items-stretch gap-6 md:grid-cols-2">
         {MISSIONS.map((m) => <MissionCard key={m.title} m={m} />)}
       </ul>
       <details className="peri-more group mt-8">
-        <summary className="peri-display rounded-lg mx-auto flex w-fit cursor-pointer list-none items-center gap-2 border px-5 py-2.5 text-[14px] font-bold uppercase tracking-[.08em]" style={{ borderColor: `${C.cyan}88`, color: C.ice }}>
+        <summary className="peri-display rounded-lg mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 px-5 text-[15px] font-bold" style={BTN_LINE}>
           <span className="group-open:hidden">Ver más misiones</span><span className="hidden group-open:inline">Ver menos</span>
           <span aria-hidden="true" className="transition-transform group-open:rotate-180">▾</span>
         </summary>
-        <ul className="mt-6 grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid items-stretch gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {MORE_MISSIONS.map((m) => <MissionCard key={m.title} m={m} compact />)}
         </ul>
       </details>
@@ -718,11 +724,10 @@ function Holotable({ className = '' }) {
         </radialGradient>
       </defs>
       <path d="M200 512 L360 512 L548 14 L12 14 Z" fill="url(#peri-beam)" />
-      <ellipse cx="280" cy="520" rx="260" ry="60" fill="url(#peri-table)" />
+      <ellipse cx="280" cy="520" rx="250" ry="52" fill="url(#peri-table)" className="motion-safe:animate-[peri-soft_4s_ease-in-out_infinite]" />
       <g fill="none" stroke={C.cyan}>
-        <ellipse cx="280" cy="520" rx="210" ry="42" strokeWidth="2" strokeOpacity=".75" />
-        <ellipse cx="280" cy="520" rx="160" ry="31" strokeOpacity=".4" strokeDasharray="6 8" />
-        <ellipse cx="280" cy="520" rx="96" ry="19" stroke={C.gold} strokeOpacity=".7" strokeWidth="1.5" />
+        <ellipse cx="280" cy="520" rx="200" ry="38" strokeOpacity=".5" strokeWidth="1.5" />
+        <ellipse cx="280" cy="520" rx="120" ry="22" strokeOpacity=".28" />
       </g>
       <g transform="translate(0 -46)">
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -800,14 +805,14 @@ function Training() {
           <p className="peri-mono text-[12px]" style={{ color: C.gold }}>// Escuadrón Chiapas</p>
           <p className="mt-3 flex flex-wrap items-baseline gap-x-4">
             <span className="peri-display peri-glow text-[clamp(64px,8vw,96px)] font-bold leading-none" style={{ color: C.ice }}>{students.big}</span>
-            <span className="max-w-[260px] text-[16px] font-semibold leading-6" style={{ color: C.text }}>{students.label}</span>
+            <span className="max-w-[260px] text-[16px] leading-6" style={{ color: C.text }}>{students.label}</span>
           </p>
           <Cadets n={students.n} color={students.color} className="mt-4 max-w-[360px]" />
           <ul className="mt-9 grid gap-7 border-t pt-7 sm:grid-cols-3 sm:gap-5" style={{ borderColor: `${C.cyan}22` }}>
             {others.map((s, k) => (
               <li key={s.label}>
                 <p className="peri-display text-[44px] font-bold leading-none" style={{ color: s.color }}>{s.big}</p>
-                <p className="mt-1.5 text-[14px] font-semibold leading-5" style={{ color: C.muted }}>{s.label}</p>
+                <p className="mt-1.5 text-[15px] leading-6" style={{ color: C.muted }}>{s.label}</p>
                 <Cadets n={s.n} color={s.color} delay={1.2 + k * 0.4} className="mt-3" />
               </li>
             ))}
@@ -816,17 +821,17 @@ function Training() {
       </div>
 
       {/* the roles: a board of badges, two columns, each badge beside its text */}
-      <div className="relative mt-16 rounded-[20px] border px-6 pb-8 pt-9 sm:px-9" style={{ borderColor: '#2b3546', background: 'linear-gradient(160deg, #0d1828, #0a121f)', outline: `2px dashed ${C.gold}44`, outlineOffset: '-10px' }}>
-        <h3 className="peri-mono absolute -top-3 left-6 px-2 text-[13px]" style={{ background: '#101a28', color: C.gold }}>Insignias</h3>
-        <ul className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+      <div className="peri-panel mt-12 p-6 sm:p-8">
+        <h3 className="peri-mono text-[13px]" style={{ color: C.gold }}>Insignias</h3>
+        <ul className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-2">
           {TRAINING.map((t) => (
             <li key={t.title} className="flex flex-col items-start gap-3 sm:flex-row sm:gap-5">
-              <Patch icon={t.icon} className="w-[52px] shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,.5)] sm:w-[76px]" />
-              <div className="min-w-0 sm:pt-1">
+              <Patch icon={t.icon} className="w-[52px] shrink-0 sm:w-[68px]" />
+              <div className="min-w-0">
                 <p className="peri-mono text-[13px]" style={{ color: C.gold }}>{t.when}</p>
-                <h4 className="peri-display mt-1 text-[21px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{t.title}</h4>
-                <p className="mt-0.5 text-[14px] font-semibold leading-5" style={{ color: C.cyan }}>{t.where}</p>
-                <p className="mt-2 text-[15px] leading-6" style={{ color: C.text }}>{t.text}</p>
+                <h4 className="peri-display mt-1 text-[20px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{t.title}</h4>
+                <p className="mt-1 text-[15px] leading-6" style={{ color: C.cyan }}>{t.where}</p>
+                <p className="mt-2 text-[16px] leading-7">{t.text}</p>
               </div>
             </li>
           ))}
@@ -913,74 +918,58 @@ function Hangar() {
 function Cargo() {
   return (
     <Room id="carga" hud="Bodega de carga" labelledBy="carga-titulo" floor="mesh">
-      <div>
-        <SectionHead id="carga-titulo" kicker="Sala 03 · Proyectos" title="Bodega de carga" room>Lo que llevo a bordo.</SectionHead>
-        <div className="relative mt-12 border-2 border-dashed p-3 pt-6 sm:p-6" style={{ borderColor: `${C.gold}55` }}>
-        <span aria-hidden="true" className="peri-mono absolute -top-3 left-4 px-2 text-[13px]" style={{ background: '#151b25', color: C.gold }}>Zona de carga</span>
-        <div className="grid gap-8 md:grid-cols-2">
-          {PROJECTS.map((p) => (
-            <article key={p.name} className="peri-panel flex flex-col overflow-hidden">
-              <div className="peri-mono flex items-center justify-between border-b px-4 py-2 text-[13px]" style={{ borderColor: `${C.cyan}22`, color: C.cyan }}>
-                <span>{p.bay}</span><span className="peri-hazard h-2 w-20 opacity-80" aria-hidden="true" />
-              </div>
-              <div className="relative">
-                {p.image
-                  ? <img src={p.image.src} alt={p.image.alt} loading="lazy" className="aspect-[1200/630] w-full object-cover" />
-                  : <ProjectVisual p={p} />}
-              </div>
-              <div className="flex flex-1 flex-col p-6">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="peri-display text-[30px] font-bold uppercase leading-none" style={{ color: C.ice }}>{p.name}</h3>
-                  <span className="peri-mono text-[13px]" style={{ color: C.gold }}>{p.tag}</span>
-                </div>
-                <p className="mt-3 leading-7">{p.what}</p>
-                <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
-                  {p.stack.map((s) => <span key={s} className="peri-mono border px-2.5 py-1 text-[12px]" style={{ borderColor: `${C.cyan}44`, color: C.cyan }}>{s}</span>)}
-                  {p.link && <Link to={p.link.to} className="peri-display rounded-lg ml-auto px-4 py-2 text-[13px] font-bold uppercase tracking-[.08em]" style={{ background: C.gold, color: C.ink }}>{p.link.label} →</Link>}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-        </div>
-        <p className="peri-panel peri-mono mt-8 flex items-center justify-center gap-3 border-dashed px-4 py-6 text-center text-[12px]" style={{ color: C.muted }}>
-          <span aria-hidden="true" className="text-[18px]" style={{ color: C.cyan }}>+</span>Bahía {String(PROJECTS.length + 1).padStart(2, '0')} · disponible para el próximo proyecto
-        </p>
-      </div>
+      <SectionHead id="carga-titulo" kicker="Sala 03 · Proyectos" title="Bodega de carga" room>Lo que llevo a bordo.</SectionHead>
+      <ul className="mt-9 grid gap-6 lg:auto-rows-fr lg:grid-cols-2">
+        {PROJECTS.map((p) => (
+          <li key={p.name} className="peri-panel flex flex-col p-5 sm:p-6">
+            <p className="peri-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12px]" style={{ color: C.muted }}><span>{p.bay}</span><span style={{ color: C.gold }}>{p.tag}</span></p>
+            <h3 className="peri-display mt-2 text-[24px] font-bold uppercase leading-tight" style={{ color: C.ice }}>{p.name}</h3>
+            <div className="mt-4 overflow-hidden rounded-lg border" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
+              {p.image
+                ? <img src={p.image.src} alt={p.image.alt} loading="lazy" className="aspect-[1200/630] w-full object-cover object-top" />
+                : <ProjectVisual p={p} />}
+            </div>
+            <p className="mt-5 leading-7">{p.what}</p>
+            <div className="mt-auto pt-5">
+              <ul className="flex flex-wrap gap-2">
+                {p.stack.map((s) => <li key={s} className={PILL} style={PILL_STYLE}>{s}</li>)}
+              </ul>
+              {p.link && <a href={p.link.href} target="_blank" rel="noreferrer" className={`${BTN} mt-5`} style={p.link.primary ? BTN_GOLD : BTN_LINE}>{p.link.label} ↗</a>}
+            </div>
+          </li>
+        ))}
+      </ul>
     </Room>
   )
 }
 
 // The picture of a project that has none: a small holographic chart or flow.
 function ProjectVisual({ p }) {
-  const frame = { background: `radial-gradient(ellipse at 50% 120%, ${C.cyan}22, transparent 60%), #071224` }
+  const frame = 'flex w-full flex-col justify-center gap-3 bg-[#5fd8ff08] px-[6%] py-5 sm:aspect-[1200/630] sm:gap-4 sm:py-0'
   if (p.visual === 'bars') {
     return (
-      <figure className="flex aspect-[1200/630] w-full flex-col justify-center gap-4 px-[8%]" style={frame}>
-        <figcaption className="peri-mono text-[13px]" style={{ color: C.cyan }}>Aciertos al adivinar el tema</figcaption>
+      <figure className={frame}>
+        <figcaption className="text-[13px] sm:text-[15px]" style={{ color: C.muted }}>Aciertos al adivinar el tema</figcaption>
         {p.bars.map(([label, value], i) => (
-          <div key={label} className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_3.2rem] items-center gap-3 text-[13px] font-semibold sm:grid-cols-[9rem_minmax(0,1fr)_3.5rem]">
-            <span className="truncate" style={{ color: i ? C.muted : C.ice }}>{label}</span>
-            <span className="h-3.5" style={{ background: `${C.cyan}14` }}>
-              <span className="block h-full" style={{ width: `${value}%`, background: i ? `${C.cyan}66` : C.gold, boxShadow: i ? undefined : `0 0 14px ${C.gold}88` }} />
+          <div key={label} className="grid grid-cols-[6.6rem_minmax(0,1fr)_3.2rem] items-center gap-2 text-[13px] sm:grid-cols-[8rem_minmax(0,1fr)_3.8rem] sm:gap-4 sm:text-[15px]">
+            <span style={{ color: i ? C.text : C.ice }}>{label}</span>
+            <span className="h-2 overflow-hidden rounded-full sm:h-2.5" style={{ background: 'rgba(95,216,255,.1)' }}>
+              <span className="block h-full rounded-full" style={{ width: `${value}%`, background: i ? 'rgba(95,216,255,.4)' : C.gold }} />
             </span>
-            <span className="peri-display text-right text-[16px] font-bold" style={{ color: i ? C.muted : C.gold }}>{value}%</span>
+            <span className="text-right font-bold" style={{ fontFamily: MONO, color: i ? C.text : C.gold }}>{value}%</span>
           </div>
         ))}
       </figure>
     )
   }
   return (
-    <figure className="flex aspect-[1200/630] w-full flex-col items-center justify-center gap-5 px-[6%]" style={frame}>
-      <ol className="flex w-full items-center">
+    <figure className={`${frame} text-center`}>
+      <ol className="grid grid-cols-2 gap-2 sm:gap-3">
         {p.flow.map((step, i) => (
-          <li key={step} className="flex min-w-0 flex-1 items-center">
-            <span className={`grid min-h-14 min-w-0 flex-1 place-items-center border px-0.5 text-center text-[12px] uppercase tracking-normal sm:text-[13px] sm:tracking-[.1em] rounded-lg`} style={{ fontFamily: MONO, ...(i === 2 ? { borderColor: C.gold, color: C.gold, background: `${C.gold}14` } : { borderColor: `${C.cyan}77`, color: C.ice, background: `${C.cyan}10` }) }}>{step}</span>
-            {i < p.flow.length - 1 && <span aria-hidden="true" className="w-3 shrink-0 text-center sm:w-6" style={{ color: C.cyan }}>›</span>}
-          </li>
+          <li key={step} className="grid min-h-11 place-items-center rounded-md border text-[12px] sm:text-[14px]" style={{ fontFamily: MONO, ...(i === 2 ? { borderColor: C.gold, color: C.gold } : { borderColor: 'rgba(95,216,255,.3)', color: C.ice }) }}>{i + 1}. {step}</li>
         ))}
       </ol>
-      <figcaption className="peri-mono text-center text-[13px] leading-5" style={{ color: C.muted }}>Una persona aprueba cada paso · 80+ registros · 14 estados</figcaption>
+      <figcaption className="text-[13px] leading-5 sm:text-[15px]" style={{ color: C.muted }}>Una persona aprueba cada paso · 80+ registros · 14 estados</figcaption>
     </figure>
   )
 }
@@ -1120,7 +1109,7 @@ function BoardingPass() {
             <div>
               <p className="peri-mono text-[12px] opacity-75">Origen</p>
               <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{ROUTE.from.code}</p>
-              <p className="text-[13px] font-semibold">{ROUTE.from.city}</p>
+              <p className="text-[15px] font-semibold leading-5">{ROUTE.from.city}</p>
             </div>
             <svg aria-hidden="true" viewBox="0 0 160 30" className="mb-6 w-[28%] max-w-[180px]">
               <path d="M2 15 H150" stroke={C.ink} strokeWidth="2" strokeDasharray="4 5" />
@@ -1129,7 +1118,7 @@ function BoardingPass() {
             <div className="text-right">
               <p className="peri-mono text-[12px] opacity-75">Destino</p>
               <p className="peri-display text-[clamp(44px,7vw,64px)] font-bold leading-none">{ROUTE.to.code}</p>
-              <p className="text-[13px] font-semibold">{ROUTE.to.city}</p>
+              <p className="text-[15px] font-semibold leading-5">{ROUTE.to.city}</p>
             </div>
           </div>
           <p className="peri-mono mt-6 border-t-2 border-dashed pt-4 text-[13px]" style={{ borderColor: `${C.ink}33`, color: C.redInk }}>Itinerario</p>
@@ -1140,7 +1129,7 @@ function BoardingPass() {
                 <div>
                   <p className="peri-mono text-[12px]" style={{ color: C.redInk }}>{e.when} · {e.place}</p>
                   <h3 className="peri-display mt-0.5 text-[17px] font-bold uppercase leading-tight">{e.where}</h3>
-                  <p className="mt-1 text-[14px] leading-6 opacity-80">{e.what}</p>
+                  <p className="mt-1 text-[15px] leading-6 opacity-85">{e.what}</p>
                 </div>
               </li>
             ))}
@@ -1408,10 +1397,9 @@ function Sky() {
           <p className="mt-5 max-w-[460px] text-[17px] leading-7" style={{ color: C.text }}>¿Te preparas para la olimpiada? Entrena gratis con nosotros en TeacherPeri, con teoría, problemas y rutas de estudio.</p>
           <nav aria-label="Enlaces" className="mt-8 flex flex-wrap gap-3">
             {LINKS.map((l) => {
-              const cls = `peri-display rounded-lg px-5 py-2.5 text-[14px] font-bold uppercase tracking-[.08em] transition-transform hover:-translate-y-0.5 ${l.primary ? '' : 'border'}`
-              const style = l.primary ? { background: C.gold, color: C.ink } : { borderColor: `${C.cyan}88`, color: C.ice }
-              if (l.href) return <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className={cls} style={style}>{l.label} ↗</a>
-              return <Link key={l.to} to={l.to} className={cls} style={style}>{l.label}</Link>
+              const style = l.primary ? BTN_GOLD : BTN_LINE
+              if (l.href) return <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className={BTN} style={style}>{l.label} ↗</a>
+              return <Link key={l.to} to={l.to} className={BTN} style={style}>{l.label}</Link>
             })}
           </nav>
         </div>
@@ -1474,15 +1462,16 @@ export default function EliasRecruiterPage() {
         @keyframes peri-spin { to { transform: rotate(360deg) } }
         @keyframes peri-caret { 50% { opacity: 0 } }
         @keyframes peri-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
+        @keyframes peri-soft { 0%, 100% { opacity: .9 } 50% { opacity: .45 } }
         @keyframes peri-core { 0%, 100% { opacity: .15 } 50% { opacity: .75 } }
         @keyframes peri-flicker { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(.86) } }
-        @keyframes peri-flow { 0% { transform: translateY(0); opacity: 0 } 15%, 80% { opacity: 1 } 100% { transform: translateY(68px); opacity: 0 } }
+        @keyframes peri-flow { 0% { transform: translateY(0); opacity: 0 } 15%, 80% { opacity: 1 } 100% { transform: translateY(52px); opacity: 0 } }
         @keyframes peri-glitch { 0%, 90%, 100% { opacity: 1 } 91% { opacity: .45 } 92% { opacity: 1 } 94% { opacity: .65 } 95% { opacity: 1 } }
 
         html:has(.peri-page) { scroll-behavior: smooth; background: ${C.void} }
         .peri-more > summary::-webkit-details-marker { display: none }
         .peri-page ::selection { background: ${C.cyan}; color: ${C.void} }
-        .peri-display { font-family: 'Chakra Petch', sans-serif }
+        .peri-display { font-family: 'Chakra Petch', 'Inter', sans-serif }
         .peri-mono { font-family: ${MONO}; letter-spacing: .06em; text-transform: uppercase }
         .peri-glow { text-shadow: 0 0 12px rgba(34, 211, 238, .3) }
         .peri-hazard { background: repeating-linear-gradient(-45deg, ${C.gold} 0 12px, ${C.ink} 12px 24px) }
@@ -1558,7 +1547,7 @@ export default function EliasRecruiterPage() {
         .peri-assembly { --a: clamp(0, calc((var(--p) - .06) / .78), 1); --done: clamp(0, calc((var(--p) - .86) * 12), 1) }
         .peri-assembly .peri-armour { clip-path: inset(calc((1 - var(--a)) * 100%) -20% 0 -20%) }
         .peri-assembly .peri-blueprint { opacity: calc(1 - var(--done) * .9) }
-        .peri-assembly .peri-head { top: calc((1 - var(--a)) * 100%); opacity: calc((1 - var(--done)) * clamp(0, calc(var(--a) * 40), 1)) }
+        .peri-assembly .peri-head { transform: translateY(calc((1 - var(--a)) * 100%)); opacity: calc((1 - var(--done)) * clamp(0, calc(var(--a) * 40), 1)) }
         .peri-sys-ok { opacity: clamp(0, calc((var(--a) - var(--t)) * 60), 1) }
         .peri-sys-wait { opacity: calc(1 - clamp(0, calc((var(--a) - var(--t)) * 60), 1)) }
         .peri-ready { opacity: var(--done); scale: calc(1.2 - var(--done) * .2) }
