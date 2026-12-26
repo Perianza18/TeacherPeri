@@ -14,9 +14,8 @@ import piramide from '../../assets/equipo/tgz-pyramid.webp'
 import skyline from '../../assets/equipo/yyz-skyline.webp'
 import reactor from '../../assets/equipo/reactor.webp'
 
-// Elías's portfolio page at /equipo/elias/recruiter, without the site menu.
-// It is not in the navbar, the sitemap or any link on the site: Elías shares
-// the URL directly. /equipo/elias (EliasPage.jsx) is a separate page.
+// Elías's own page, without the site menu: his card on Equipo opens it at
+// /equipo/elias, and /equipo/elias/recruiter shows the same page.
 // Everything on it lives in this file, its words (Spanish and English, side by
 // side) in eliasRecruiterContent.js and its pictures in src/assets/equipo/.
 //
