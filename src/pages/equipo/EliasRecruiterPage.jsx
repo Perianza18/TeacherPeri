@@ -44,18 +44,14 @@ const C = {
   gold: '#ffb627',
   ink: '#0b1020',
 }
+// The CV, served from public/cv/. null hides the button: set it to
+// '/cv/elias-perianza-cv.pdf' once that file exists.
+const CV_URL = null
 const FONTS = 'https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap'
 const MONO = "'JetBrains Mono', ui-monospace, monospace"
 const BODY = "'Inter', ui-sans-serif, system-ui, sans-serif"
 
 // ---------- Content ----------
-
-const BOOT = [
-  'iniciando PERI·OS v4.0',
-  'calibrando reactor π ...... OK',
-  'revisando aletas .......... OK',
-  'bienvenido de vuelta, Elías',
-]
 
 // What I'm up to right now, a strip under the hero.
 const NOW = [
@@ -149,6 +145,7 @@ const MORE_MISSIONS = [
 ]
 const NATIONAL = [...MISSIONS, ...MORE_MISSIONS].flatMap((m) => m.medals).filter(([, text]) => /^(Oro|Plata|Bronce) nacional/.test(text))
 const count = (word) => String(NATIONAL.filter(([, text]) => text.startsWith(word)).length)
+const HERO_STATS = [[String(NATIONAL.length), 'Medallas nacionales'], ['100+', 'Estudiantes entrenados'], ['8+', 'Años compitiendo']]
 const TALLY = [['Medallas nacionales', String(NATIONAL.length)], ['Platas', count('Plata')], ['Bronces', count('Bronce')], ['Años compitiendo', '8+']]
 
 // Teaching. SQUADS: each number is drawn as that many little penguins (n).
@@ -298,6 +295,19 @@ function SectionHead({ id, kicker, title, children, center = false, room = false
       <h2 id={id} className={`peri-display peri-glow mt-2 font-bold uppercase leading-[.92] ${room ? 'text-[clamp(28px,6.4vw,76px)]' : 'text-[clamp(40px,6.4vw,76px)]'}`} style={{ color: C.ice }}>{title}</h2>
       {children && <p className={`mt-4 max-w-[620px] text-[16px] leading-7 ${center ? 'mx-auto' : ''}`} style={{ color: C.muted }}>{children}</p>}
     </div>
+  )
+}
+
+const BTN = 'peri-display inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-[15px] sm:px-5 font-bold transition-transform hover:-translate-y-0.5'
+const BTN_GOLD = { background: C.gold, color: C.ink }
+const BTN_LINE = { border: '1px solid rgba(95,216,255,.35)', color: C.ice }
+
+// A rounded label with a dot: the status in the hero, the reactor's charge.
+function Chip({ dot, className = '', children }) {
+  return (
+    <p className={`inline-flex items-center gap-2.5 rounded-full border px-4 py-1.5 text-[13px] ${className}`} style={{ fontFamily: MONO, borderColor: 'rgba(6,182,212,.25)', background: 'rgba(7,11,20,.85)', color: C.text }}>
+      <span aria-hidden="true" className="size-2 rounded-full" style={{ background: dot }} />{children}
+    </p>
   )
 }
 
@@ -460,26 +470,15 @@ function BrickJet({ className = '' }) {
 
 // ---------- Helmet display ----------
 
-function Corner({ className = '' }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke={C.cyan} strokeWidth="2" className={`absolute h-9 w-9 ${className}`}>
-      <path d="M1 26 V1 H26" strokeOpacity=".75" />
-      <path d="M6 12 V6 H12" strokeOpacity=".4" />
-    </svg>
-  )
-}
-
-// Fixed over the page on wide screens: corner brackets, the section you are
-// in and how far down («altitud») you are.
+// A slim bar along the bottom (hidden on phones): the section you are in and
+// how far down the page you are.
 function Hud() {
-  const alt = useRef(null)
-  const bar = useRef(null)
+  const pct = useRef(null)
   const [where, setWhere] = useState('Arranque')
   const measure = useCallback(() => {
     const max = document.documentElement.scrollHeight - window.innerHeight
     const p = max > 0 ? clamp01(window.scrollY / max) : 0
-    if (alt.current) alt.current.textContent = String(Math.round(p * 100)).padStart(3, '0')
-    if (bar.current) bar.current.style.transform = `scaleY(${p})`
+    if (pct.current) pct.current.textContent = String(Math.round(p * 100)).padStart(3, '0')
   }, [])
   useOnScroll(measure)
   useEffect(() => {
@@ -490,36 +489,44 @@ function Hud() {
     return () => io.disconnect()
   }, [])
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-3 z-30 hidden lg:block">
-      <Corner className="left-0 top-0" />
-      <Corner className="right-0 top-0 rotate-90" />
-      <Corner className="bottom-0 right-0 rotate-180" />
-      <Corner className="bottom-0 left-0 -rotate-90" />
-      <p className="peri-mono absolute bottom-2 left-12 flex items-center gap-2 text-[13px]" style={{ color: C.cyan }}>
-        <span className="size-1.5 rounded-full motion-safe:animate-[peri-pulse_1.6s_ease-in-out_infinite]" style={{ background: C.gold }} />
-        {where}
-      </p>
-      <div className="absolute right-1 top-1/2 flex -translate-y-1/2 flex-col items-center gap-2">
-        <span className="peri-mono text-[12px]" style={{ color: `${C.cyan}aa` }}>alt</span>
-        <span className="relative h-[30vh] w-[2px]" style={{ background: `${C.cyan}26` }}>
-          <span ref={bar} className="absolute inset-0 origin-top" style={{ background: C.cyan, boxShadow: `0 0 8px ${C.cyan}`, transform: 'scaleY(0)' }} />
-        </span>
-        <span className="peri-mono text-[13px] tracking-[.08em]" style={{ color: C.ice }}><span ref={alt}>000</span>%</span>
-      </div>
+    <div aria-hidden="true" className="peri-mono pointer-events-none fixed inset-x-0 bottom-0 z-30 hidden h-9 items-center justify-between border-t px-6 text-[12px] md:flex" style={{ borderColor: 'rgba(6,182,212,.2)', background: 'rgba(4,7,15,.94)', color: C.text }}>
+      <span className="flex items-center gap-2.5"><span className="size-2 rounded-full" style={{ background: C.gold }} />{where}</span>
+      <span><span ref={pct}>000</span>%</span>
     </div>
   )
 }
 
 // ---------- Sections ----------
 
-// Labels around Peri in the hero, each with a line to the part it names.
-// Positions are percentages of the rig box: the label's corner (x, y), where
-// its line starts (ax, ay) and the point it touches (tx, ty).
-const CALLOUTS = [
-  { name: 'Casco', value: 'modo concentración', side: 'left', x: 0, y: 3, ax: 25, ay: 7, tx: 41, ty: 11 },
-  { name: 'Reactor π', value: 'carga 100%', side: 'right', x: 0, y: 29, ax: 77, ay: 33, tx: 62, ty: 37 },
-  { name: 'Propulsores', value: 'en espera', side: 'left', x: 0, y: 70, ax: 25, ay: 74, tx: 46, ty: 79 },
-]
+// The quick-access pill, fixed at the top right of the whole page. On phones it
+// slides away while you scroll down, so it never sits on a title, and comes
+// back as soon as you scroll up.
+function QuickAccess() {
+  const last = useRef(0)
+  const [hidden, setHidden] = useState(false)
+  const measure = useCallback(() => {
+    const y = window.scrollY
+    if (Math.abs(y - last.current) < 8) return
+    setHidden(y > last.current && y > 80)
+    last.current = y
+  }, [])
+  useOnScroll(measure)
+  if (!CV_URL) return null
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-40">
+      <div className="mx-auto flex max-w-[1180px] justify-end px-5 pt-4 sm:px-8">
+        <div className={`pointer-events-auto mr-2 mt-[7px] flex h-[46px] items-center rounded-full border px-1 transition-transform duration-300 focus-within:translate-y-0 sm:translate-y-0 ${hidden ? '-translate-y-24' : ''}`} style={{ borderColor: 'rgba(6,182,212,.3)', background: 'rgba(7,11,20,.92)' }}>
+          <a href={CV_URL} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full px-4 text-[14px] font-bold" style={{ fontFamily: MONO, color: C.ice }}>CV ↗</a>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// The first screen: who Elías is, where to go and three numbers. The row at the
+// top leaves room on the right for the quick-access pill, which stays fixed
+// there (see QuickAccess).
+const SECTIONS = [['#misiones', 'Misiones'], ['#hangar', 'Hangar'], ['#carga', 'Proyectos']]
 
 function Hero() {
   const ref = useRef(null)
@@ -542,55 +549,41 @@ function Hero() {
   }, [])
   return (
     <header ref={ref} data-hud="Arranque" className="relative overflow-hidden">
-      {/* light from above, falling on Peri */}
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[820px] w-[1200px] -translate-x-1/2 md:left-[68%]" style={{ background: `radial-gradient(ellipse 26% 64% at 50% 0%, ${C.cyan}5c, ${C.cyan}12 55%, transparent 76%)` }} />
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[820px] w-[1200px] -translate-x-1/2 md:left-[68%]" style={{ background: 'repeating-conic-gradient(from 150deg at 50% -8%, rgba(190,240,255,.11) 0deg 1.6deg, transparent 1.6deg 6deg)', maskImage: 'radial-gradient(ellipse 34% 72% at 50% 0%, black, transparent 78%)', WebkitMaskImage: 'radial-gradient(ellipse 34% 72% at 50% 0%, black, transparent 78%)' }} />
-      {/* floor grid */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[36%] overflow-hidden [perspective:600px]">
-        <div className="absolute -inset-x-1/2 bottom-0 h-[220%] origin-bottom" style={{ transform: 'rotateX(70deg)', backgroundImage: `linear-gradient(${C.cyan}30 1px, transparent 1px), linear-gradient(90deg, ${C.cyan}30 1px, transparent 1px)`, backgroundSize: '64px 64px', maskImage: 'linear-gradient(to top, black, transparent 75%)', WebkitMaskImage: 'linear-gradient(to top, black, transparent 75%)' }} />
-      </div>
-
-      <div className="relative mx-auto max-w-[1180px] px-5 pb-10 pt-6 sm:px-8">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="peri-mono text-[12px] hover:underline" style={{ color: C.cyan }}>← TeacherPeri</Link>
-          <span className="peri-mono text-[12px]" style={{ color: `${C.cyan}aa` }}>Taller de Peri</span>
+      <div className="mx-auto max-w-[1180px] px-5 pb-8 pt-4 sm:px-8">
+        <div className="flex h-[60px] items-center gap-8 rounded-2xl border px-5" style={{ borderColor: 'rgba(6,182,212,.15)', background: 'rgba(7,11,20,.85)' }}>
+          <Link to="/" className="peri-display inline-flex min-h-11 items-center text-[19px] font-bold" style={{ color: C.ice }}>TeacherPeri</Link>
+          <nav aria-label="Secciones" className="hidden flex-1 justify-center gap-6 pr-24 md:flex">
+            {SECTIONS.map(([href, label]) => <a key={href} href={href} className="inline-flex min-h-11 items-center px-2 text-[15px] hover:underline" style={{ color: C.muted }}>{label}</a>)}
+          </nav>
         </div>
 
-        <div className="mt-10 grid items-center gap-10 md:mt-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
-          <div className="relative z-10">
-            <div aria-hidden="true" className="mb-8 flex flex-col gap-1 text-[12px]" style={{ fontFamily: MONO, color: C.cyan }}>
-              {BOOT.map((t, i) => (
-                <span key={t} className="flex"><span className="opacity-50">&gt;&nbsp;</span><span className="peri-type" style={{ '--n': t.length, animationDelay: `${0.2 + i * 0.6}s` }}>{t}</span></span>
+        <div className="mt-10 grid items-center gap-12 md:mt-12 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div>
+            <Chip dot="#34d399">U of T Mississauga · CS</Chip>
+            <h1 className="peri-display peri-glow mt-8 text-[clamp(76px,11.5vw,150px)] font-bold uppercase leading-[.9] tracking-[-.01em]" style={{ color: C.ice }}>Elías</h1>
+            <p className="mt-4 text-[20px] font-semibold sm:text-[22px]" style={{ color: C.ice }}>pero aquí me dicen <span style={{ color: C.gold }}>TeacherPeri</span></p>
+            <p className="mt-4 max-w-[500px] text-[17px] leading-8" style={{ color: C.muted }}>De Chiapas a Toronto. Estudio Computación, entreno para la olimpiada y construyo proyectos con Catherine.</p>
+            <div className="mt-7 flex flex-wrap gap-2.5 sm:gap-3">
+              <a href="#carga" className={BTN} style={BTN_GOLD}>Ver proyectos →</a>
+              <a href="#ensamblaje" className={BTN} style={BTN_LINE}>Iniciar recorrido ↓</a>
+            </div>
+            <dl className="mt-8 grid max-w-[520px] grid-cols-3 gap-4 border-t pt-6" style={{ borderColor: 'rgba(95,216,255,.15)' }}>
+              {HERO_STATS.map(([value, label]) => (
+                <div key={label} className="flex flex-col-reverse justify-end gap-1.5">
+                  <dt className="text-[13px] leading-5" style={{ color: C.muted }}>{label}</dt>
+                  <dd className="text-[26px] font-bold leading-none sm:text-[30px]" style={{ fontFamily: MONO, color: C.ice }}>{value}</dd>
+                </div>
               ))}
-            </div>
-            <p className="peri-mono text-[14px]" style={{ color: C.gold }}>Hola, soy</p>
-            <h1 className="peri-display peri-glow text-[clamp(88px,15vw,176px)] font-bold uppercase leading-[.82] tracking-[-.01em]" style={{ color: C.ice }}>Elías</h1>
-            <p className="mt-5 text-[22px] font-semibold">pero aquí me dicen <span className="peri-display font-bold" style={{ color: C.gold }}>TeacherPeri</span></p>
-            <p className="mt-1 text-[15px]" style={{ color: C.muted }}>(sí, el pingüino de la armadura soy yo)</p>
-            <p className="mt-6 max-w-[470px] text-[17px] leading-7">Te doy la bienvenida a mi taller. Soy de Chiapas y estudio Computación en Toronto. Aquí se arman pingüinos, problemas de olimpiada y uno que otro proyecto con Catherine. Pásale, nada más no toques el reactor.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#ensamblaje" className="peri-display rounded-lg px-6 py-3 text-[15px] font-bold uppercase tracking-[.08em] transition-transform hover:-translate-y-0.5" style={{ background: C.gold, color: C.ink }}>Iniciar ensamblaje ↓</a>
-              <a href="#hangar" className="peri-display rounded-lg border px-6 py-3 text-[15px] font-bold uppercase tracking-[.08em] transition-colors hover:bg-[#5fd8ff1a]" style={{ borderColor: `${C.cyan}88`, color: C.ice }}>Ir al hangar</a>
-            </div>
+            </dl>
           </div>
 
-          {/* Peri on the holo-platform, with labels */}
-          <div className="relative mx-auto aspect-[5/6] w-full max-w-[470px]" style={{ transform: 'perspective(1000px) rotateY(calc(var(--mx, 0) * 9deg)) rotateX(calc(var(--my, 0) * -7deg))', transition: 'transform .3s ease-out' }}>
-            <Reticle className="absolute left-1/2 top-[38%] w-[118%] max-w-none -translate-x-1/2 -translate-y-1/2" />
-            <Platform className="absolute bottom-[4%] left-1/2 h-[16%] w-[74%] -translate-x-1/2" />
-            <img src={periArmadura} alt="Peri, el pingüino de TeacherPeri, con su armadura roja y dorada" className="absolute left-1/2 top-[2%] z-10 h-[80%] w-auto -translate-x-1/2 drop-shadow-[0_0_28px_rgba(95,216,255,.35)] motion-safe:animate-[peri-float_6s_ease-in-out_infinite]" />
-            {/* scanning line */}
-            <span aria-hidden="true" className="absolute inset-x-[14%] top-[2%] z-20 h-[2px] motion-safe:animate-[peri-scan_4.5s_ease-in-out_infinite] motion-reduce:hidden" style={{ background: `linear-gradient(90deg, transparent, ${C.cyan}, transparent)`, boxShadow: `0 0 14px 2px ${C.cyan}88` }} />
-            <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 z-20 hidden h-full w-full sm:block">
-              {CALLOUTS.map((c) => <polyline key={c.name} points={`${c.ax},${c.ay} ${c.side === 'left' ? c.tx - 6 : c.tx + 6},${c.ay} ${c.tx},${c.ty}`} fill="none" stroke={C.cyan} strokeWidth="1" vectorEffect="non-scaling-stroke" strokeOpacity=".8" />)}
-            </svg>
-            {CALLOUTS.map((c) => (
-              <div key={c.name} aria-hidden="true" className="absolute z-20 hidden sm:block" style={{ top: `${c.y}%`, [c.side]: `${c.x}%`, textAlign: c.side }}>
-                <p className="peri-mono text-[13px]" style={{ color: C.gold }}>{c.name}</p>
-                <p className="text-[13px] font-semibold leading-4" style={{ color: C.ice }}>{c.value}</p>
-              </div>
-            ))}
-            {CALLOUTS.map((c) => <span key={`${c.name}-dot`} aria-hidden="true" className="absolute z-20 hidden size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 sm:block" style={{ left: `${c.tx}%`, top: `${c.ty}%`, borderColor: C.cyan, background: C.void, boxShadow: `0 0 8px ${C.cyan}` }} />)}
+          <div className="text-center" style={{ transform: 'perspective(1000px) rotateY(calc(var(--mx, 0) * 5deg)) rotateX(calc(var(--my, 0) * -4deg))', transition: 'transform .3s ease-out' }}>
+            <div className="relative mx-auto aspect-square w-full max-w-[470px]">
+              <div aria-hidden="true" className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(closest-side, rgba(34,211,238,.13), transparent)' }} />
+              <Reticle className="absolute inset-0" />
+              <img data-peri src={periArmadura} alt="Peri, el pingüino de TeacherPeri, con su armadura roja y dorada" className="absolute inset-x-0 top-[10%] mx-auto h-[80%] w-auto motion-safe:animate-[peri-bob_6s_ease-in-out_infinite]" />
+            </div>
+            <Chip dot={C.cyan} className="mt-4">Reactor π · 100%</Chip>
           </div>
         </div>
       </div>
@@ -664,7 +657,7 @@ function Dossier() {
         <div className="peri-panel p-6">
           <div className="flex items-center gap-4">
             <div className="size-20 shrink-0 overflow-hidden" style={{ clipPath: 'polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%)', background: '#0b2238' }}>
-              <img src={periPlanos} alt="" className="max-w-none" style={{ height: '290%', marginLeft: '-46%', marginTop: '-2%' }} />
+              <img data-peri src={periPlanos} alt="" loading="lazy" className="max-w-none" style={{ height: '290%', marginLeft: '-46%', marginTop: '-2%' }} />
             </div>
             <div>
               <p className="peri-mono text-[13px]" style={{ color: C.cyan }}>Identificación</p>
@@ -976,7 +969,7 @@ function Hangar() {
         <div className="absolute left-[2%] top-[52%] w-[min(780px,96vw)] md:left-[5%] md:top-[44%]">
           <div className="peri-jet"><BrickJet className="w-full" /></div>
         </div>
-        <img src={periVolando} alt="" className="peri-escort absolute bottom-[4%] left-[6%] w-[90px] md:w-[130px]" />
+        <img data-peri src={periVolando} alt="" loading="lazy" className="peri-escort absolute bottom-[4%] left-[6%] w-[90px] md:w-[130px]" />
       </div>
     </section>
   )
@@ -1340,7 +1333,7 @@ function Corridor() {
       <div className="sticky top-[44vh] flex justify-center pt-6">
         <div ref={walker} className="peri-walker relative">
           <span className="absolute -bottom-1 left-1/2 h-2 w-[80%] -translate-x-1/2 rounded-[50%] bg-black/50 blur-[2px]" />
-          <img src={periArmadura} alt="" className="relative h-[40px] w-auto max-w-none sm:h-[72px]" />
+          <img data-peri src={periArmadura} alt="" className="relative h-[40px] w-auto max-w-none sm:h-[72px]" />
         </div>
       </div>
     </div>
@@ -1541,16 +1534,34 @@ function Sky() {
             })}
           </nav>
         </div>
-        <img src={periVolando} alt="" loading="lazy" className="mx-auto w-[180px] drop-shadow-[0_0_30px_rgba(95,216,255,.35)] motion-safe:animate-[peri-float_5s_ease-in-out_infinite] md:w-[260px]" />
+        <img data-peri src={periVolando} alt="" loading="lazy" className="mx-auto w-[180px] drop-shadow-[0_0_30px_rgba(95,216,255,.35)] motion-safe:animate-[peri-float_5s_ease-in-out_infinite] md:w-[260px]" />
       </div>
-      <p className="peri-mono relative pb-6 text-center text-[13px]" style={{ color: `${C.cyan}99` }}>PERI·OS v4.0 · TeacherPeri</p>
+      <p className="peri-mono relative pb-6 text-center text-[12px] md:pb-14" style={{ color: `${C.cyan}bb` }}>PERI·OS v4.0 · TeacherPeri</p>
     </footer>
   )
 }
 
-// Back to the top: Peri takes off.
+// Back to the top: Peri takes off. While another Peri is on screen the button
+// shows an arrow instead, so there are never two; on the first screen, where
+// it would do nothing, it hides.
 function BackToTop() {
   const [launch, setLaunch] = useState(false)
+  const [away, setAway] = useState(false)
+  const [periNearby, setPeriNearby] = useState(true)
+  const measure = useCallback(() => setAway(window.scrollY > window.innerHeight * 0.6), [])
+  useOnScroll(measure)
+  useEffect(() => {
+    const seen = new Set()
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) seen.add(e.target)
+        else seen.delete(e.target)
+      }
+      setPeriNearby(seen.size > 0)
+    })
+    document.querySelectorAll('.peri-page [data-peri]').forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [])
   const go = (e) => {
     if (prefersStill()) return
     e.preventDefault()
@@ -1558,9 +1569,12 @@ function BackToTop() {
     window.setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 300)
     window.setTimeout(() => setLaunch(false), 1500)
   }
+  const flying = launch ? '-translate-y-[70vh] opacity-0' : 'group-hover:-translate-y-1'
   return (
-    <a href="#arriba" onClick={go} className="group fixed bottom-5 right-5 z-40 grid size-14 place-items-center rounded-full border lg:right-14" style={{ borderColor: `${C.cyan}88`, background: `${C.void}dd`, boxShadow: `0 0 18px ${C.cyan}33` }}>
-      <img src={periVolando} alt="" className={`h-12 w-auto -rotate-[38deg] transition-all duration-700 ${launch ? '-translate-y-[70vh] opacity-0' : 'group-hover:-translate-y-1'}`} />
+    <a href="#arriba" onClick={go} className={`group fixed bottom-4 right-4 z-40 grid size-12 place-items-center rounded-full border transition-opacity duration-300 md:bottom-14 md:right-6 ${away || launch ? '' : 'invisible opacity-0'}`} style={{ borderColor: 'rgba(95,216,255,.4)', background: 'rgba(4,7,15,.92)' }}>
+      {periNearby
+        ? <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke={C.ice} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="size-5"><path d="M12 19 V5 M5.5 11.5 L12 5 L18.5 11.5" /></svg>
+        : <img src={periVolando} alt="" className={`h-10 w-auto -rotate-[38deg] transition-[transform,opacity] duration-700 ${flying}`} />}
       <span className="sr-only">Volver arriba</span>
     </a>
   )
@@ -1575,11 +1589,10 @@ export default function EliasRecruiterPage() {
       <link rel="stylesheet" precedence="default" href={FONTS} />
       <style>{`
         @keyframes peri-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-12px) } }
+        @keyframes peri-bob { 0%, 100% { translate: 0 0 } 50% { translate: 0 -10px } }
         @keyframes peri-spin { to { transform: rotate(360deg) } }
-        @keyframes peri-type { from { width: 0 } }
         @keyframes peri-caret { 50% { opacity: 0 } }
         @keyframes peri-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .3 } }
-        @keyframes peri-scan { 0% { top: 2%; opacity: 0 } 10%, 90% { opacity: 1 } 100% { top: 80%; opacity: 0 } }
         @keyframes peri-flicker { 0%, 100% { transform: scaleX(1) } 50% { transform: scaleX(.86) } }
         @keyframes peri-flow { 0% { transform: translateY(0); opacity: 0 } 15%, 80% { opacity: 1 } 100% { transform: translateY(68px); opacity: 0 } }
         @keyframes peri-glitch { 0%, 90%, 100% { opacity: 1 } 91% { opacity: .45 } 92% { opacity: 1 } 94% { opacity: .65 } 95% { opacity: 1 } }
@@ -1604,7 +1617,6 @@ export default function EliasRecruiterPage() {
         }
         @media (hover: hover) { .peri-panel:hover::after { opacity: 1 } }
         .peri-page :focus-visible { outline: 2px solid ${C.gold}; outline-offset: 3px }
-        .peri-type { display: inline-block; overflow: hidden; white-space: nowrap; width: calc(var(--n) * 1ch); animation: peri-type calc(var(--n) * 28ms) steps(var(--n)) both }
 
         /* Training: lines that draw themselves, points and penguins that light up once on screen. */
         @keyframes peri-draw { to { stroke-dashoffset: 0 } }
@@ -1698,6 +1710,7 @@ export default function EliasRecruiterPage() {
       `}</style>
 
       <Hud />
+      <QuickAccess />
       <Hero />
       <Conduit to="estado actual" />
       <main>
