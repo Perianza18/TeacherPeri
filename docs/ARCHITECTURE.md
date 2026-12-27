@@ -124,7 +124,7 @@ needs a signed-in user, and the server checks the role on every request (see
 | `/api/edicion` | Editors and admins (Panel › Edición): `GET /folders`, `POST /folders` (create), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (each a dry run that returns `changes` unless `apply: true`), `GET /problems?q=&folder=` (with each problem's number of published solutions), `GET /solutions?q=&problem=` |
 | `/api/images` | Signed in: `POST /` (the image file as the body). Public: `GET /:id` (cached for a year) |
 | `/api/users` | Admins: `GET /` (`?q=` to search), `PUT /:id/role` (`user` or `editor` only) |
-| `/api/contact` | Signed in: `POST /` |
+| `/api/contact` | Signed in: `POST /` (saves the message and emails it to the team, see [DEPLOYMENT.md](DEPLOYMENT.md#contact-emails)) |
 
 Editors and admins approve and reject proposals on `/panel/revision` (`/api/review`) or with
 `npm run review`; both use `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) adds `server/src/lib/review/folders.js`, and `server/src/lib/folderMoves.js` moves problem credits when a folder path changes (see

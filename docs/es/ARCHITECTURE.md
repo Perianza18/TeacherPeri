@@ -125,7 +125,7 @@ escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
 | `/api/edicion` | Editores y admins (Panel › Edición): `GET /folders`, `POST /folders` (crear), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (cada uno es un modo de prueba que devuelve `changes` salvo con `apply: true`), `GET /problems?q=&folder=` (con cuántas soluciones publicadas tiene cada problema), `GET /solutions?q=&problem=` |
 | `/api/images` | Con sesión: `POST /` (el archivo de la imagen como cuerpo). Pública: `GET /:id` (en caché un año) |
 | `/api/users` | Admins: `GET /` (`?q=` para buscar), `PUT /:id/role` (solo `user` o `editor`) |
-| `/api/contact` | Con sesión: `POST /` |
+| `/api/contact` | Con sesión: `POST /` (guarda el mensaje y lo manda por correo al equipo, ver [DEPLOYMENT.md](DEPLOYMENT.md#correos-de-contacto)) |
 
 Editores y admins aprueban y rechazan propuestas en `/panel/revision` (`/api/review`) o
 con `npm run review`; los dos usan `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) agrega `server/src/lib/review/folders.js`, y `server/src/lib/folderMoves.js` mueve los créditos de los problemas cuando cambia la ruta de una carpeta (ver
