@@ -1,10 +1,12 @@
-// Weekly rankings (/rankings): who contributed the most this week, in two
+// Rankings (/rankings): who contributed the most this week («Esta semana»)
+// and in the last 30 days («Este mes»), in two
 // rankings — «Problemas» (published problems they proposed, by approval date)
 // and «Soluciones» (accepted solutions, by review date). Weeks run Monday to
 // Sunday in Mexico City time. Eligibility uses the account's current role
 // and the ranking preference that applies to it.
 //
-// When a week ends, its top 3 in each ranking win, for the following week, a
+// «Este mes» is a rolling window, so it never empties on the 1st, and it has
+// no prize. When a week ends, its top 3 in each ranking win, for the following week, a
 // champion frame they may choose to wear (no points).
 // That happens the first time anything asks after the week ends
 // (closeFinishedWeeks), and only once per week: awards are stored
@@ -28,9 +30,11 @@ import { championFrameFor } from './levels.js'
 import { roleOf } from './permissions.js'
 
 export const RANKING_TYPES = Object.freeze(['problems', 'solutions'])
-export const RANKING_PERIODS = Object.freeze(['week', 'last'])
+export const RANKING_PERIODS = Object.freeze(['week', 'month'])
 export const RANKING_SIZE = 10
-const WEEK_MS = 7 * 86400e3
+const DAY_MS = 86400e3
+const WEEK_MS = 7 * DAY_MS
+const MONTH_DAYS = 30
 const LABELS = { problems: 'Problemas', solutions: 'Soluciones' }
 
 // Monday 00:00 of the week that contains `now`, in Mexico City (UTC−6, no
@@ -48,11 +52,20 @@ const EXTENDED_WEEK = { from: FIRST_WEEK, to: new Date('2026-12-07T06:00:00.000Z
 const endOfWeek = (start) => start.getTime() === EXTENDED_WEEK.from.getTime() ? EXTENDED_WEEK.to : new Date(start.getTime() + WEEK_MS)
 const rankingWeekStart = (now) => now >= EXTENDED_WEEK.from && now < EXTENDED_WEEK.to ? EXTENDED_WEEK.from : weekStart(now)
 
+// Midnight in Mexico City at the start of the day that contains `now`.
+function dayStart(now) {
+  const local = new Date(now.getTime() - 6 * 3600e3)
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 6, 0, 0))
+}
+
+// The current week, or the last 30 whole days in Mexico City, today included.
 export function periodRange(period, now = new Date()) {
+  if (period === 'month') {
+    const to = new Date(dayStart(now).getTime() + DAY_MS)
+    return { from: new Date(to.getTime() - MONTH_DAYS * DAY_MS), to }
+  }
   const start = rankingWeekStart(now)
-  if (period !== 'last') return { from: start, to: endOfWeek(start) }
-  const previous = start.getTime() === EXTENDED_WEEK.to.getTime() ? EXTENDED_WEEK.from : new Date(start.getTime() - WEEK_MS)
-  return { from: previous, to: start }
+  return { from: start, to: endOfWeek(start) }
 }
 
 async function countBy(model, match, field) {
@@ -107,7 +120,7 @@ export const clearRankingCache = () => cache.clear()
 
 export async function cachedRanking(type, period, fields, now = new Date()) {
   const range = periodRange(period, now)
-  const key = `${type}|${range.from.toISOString()}`
+  const key = `${type}|${period}|${range.from.toISOString()}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < CACHE_MS) return rankingRows(hit.values, fields)
   const values = await rankingValues(type, range)
@@ -139,7 +152,7 @@ async function closeWeek(week, now) {
       await Notification.create({
         user: row.user._id,
         type: 'weekly-award',
-        link: '/rankings?semana=pasada',
+        link: '/rankings?periodo=mes',
         message: `¡Quedaste en ${row.rank}.º lugar de ${LABELS[type]} de la semana!${giveFrame ? ` Ganaste el marco de campeón hasta el ${dayLabel(new Date(until.getTime() - 1))}: póntelo en «Editar perfil».` : ''}`,
       })
     }

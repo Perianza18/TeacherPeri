@@ -11,9 +11,7 @@ describe('extended ranking week', () => {
     expect(range('week', '2026-11-29T06:00:00Z')).toEqual(extended)
     expect(range('week', '2026-11-30T06:00:00Z')).toEqual(extended)
     expect(range('week', '2026-12-07T05:59:59Z')).toEqual(extended)
-    expect(range('last', '2026-12-07T06:00:00Z')).toEqual(extended)
     expect(range('week', '2026-12-07T06:00:00Z')).toEqual({ from: extended.to, to: '2026-12-14T06:00:00.000Z' })
-    expect(range('last', '2026-12-14T06:00:00Z')).toEqual({ from: extended.to, to: '2026-12-14T06:00:00.000Z' })
     expect((new Date(extended.to) - new Date('2026-11-29T06:00:00Z')) / 86400e3).toBe(8)
   })
 
@@ -33,6 +31,17 @@ describe('extended ranking week', () => {
       find.mockRestore()
       forgetClosedWeeks()
     }
+  })
+})
+
+describe('«Este mes»', () => {
+  it('covers the last 30 days in Mexico City, today included, across months and the extended week', () => {
+    // 1 January 2027, 00:30 in Mexico City: December still counts.
+    expect(range('month', '2027-01-01T06:30:00Z')).toEqual({ from: '2026-12-03T06:00:00.000Z', to: '2027-01-02T06:00:00.000Z' })
+    // One hour earlier it is still 31 December there.
+    expect(range('month', '2027-01-01T05:30:00Z')).toEqual({ from: '2026-12-02T06:00:00.000Z', to: '2027-01-01T06:00:00.000Z' })
+    const { from, to } = periodRange('month', new Date('2026-12-05T18:00:00Z'))
+    expect((to - from) / 86400e3).toBe(30)
   })
 })
 

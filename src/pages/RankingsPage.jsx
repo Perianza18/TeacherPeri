@@ -7,12 +7,11 @@ import { useAuth } from '../context/useAuth'
 import { usePageMeta } from '../hooks/usePageMeta'
 import { apiFetch } from '../lib/api'
 import { profilePath } from '../lib/profile'
-import { PROPOSE_PATH } from '../lib/submissions'
 
-// /rankings — the weekly league: who had the most problems and the most
-// solutions accepted this week (live, with a countdown to Sunday midnight in
-// Mexico City) and last week's champions. The top 3 of each ranking win
-// bonus points and a champion frame for the following week
+// /rankings — who had the most problems and the most solutions accepted this
+// week (with a countdown to Sunday midnight in Mexico City) and in the last
+// 30 days («Este mes»). The weekly top 3 of each ranking win a champion frame
+// for the following week; «Este mes» has no prize
 // (server/src/lib/rankings.js). Every person links to their Mi Espacio and
 // can be followed from here when they appear on the podium.
 
@@ -21,9 +20,11 @@ const TYPES = [
   { slug: 'soluciones', id: 'solutions', label: 'Soluciones', unit: ['solución aceptada', 'soluciones aceptadas'] },
 ]
 const PERIODS = [
-  { slug: 'actual', id: 'week', label: 'Esta semana' },
-  { slug: 'pasada', id: 'last', label: 'Semana pasada' },
+  { slug: 'semana', id: 'week', label: 'Esta semana', league: 'semanal' },
+  { slug: 'mes', id: 'month', label: 'Este mes', league: 'mensual' },
 ]
+// Old links used ?semana=actual and ?semana=pasada.
+const periodFrom = (params) => PERIODS.find((p) => p.slug === params.get('periodo')) ?? PERIODS[params.get('semana') === 'pasada' ? 1 : 0]
 const unitOf = (type, value) => type.unit[value === 1 ? 0 : 1]
 const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -224,14 +225,12 @@ function MyPlace({ me, type, auth }) {
   )
 }
 
-const dayLabel = (date, offset = 0) => new Date(new Date(date).getTime() + offset).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'America/Mexico_City' })
-
 export default function RankingsPage() {
-  usePageMeta({ title: 'Rankings', description: 'La liga semanal de TeacherPeri: quién tuvo más problemas y soluciones aceptadas, y los campeones de cada semana.' })
+  usePageMeta({ title: 'Rankings', description: 'La liga de TeacherPeri: quién tuvo más problemas y soluciones aceptadas esta semana y este mes.' })
   const { auth, abrirModal } = useAuth()
   const [params, setParams] = useSearchParams()
   const type = TYPES.find((t) => t.slug === params.get('tipo')) ?? TYPES[0]
-  const period = PERIODS.find((p) => p.slug === params.get('semana')) ?? PERIODS[0]
+  const period = periodFrom(params)
   const key = `${type.id}|${period.id}|${auth?.token ?? ''}`
   const [state, setState] = useState({ key: null, data: null, error: null })
 
@@ -243,7 +242,7 @@ export default function RankingsPage() {
     return () => { active = false }
   }, [key, type.id, period.id, auth?.token])
 
-  const choose = (next) => setParams({ tipo: next.type ?? type.slug, semana: next.period ?? period.slug }, { replace: true })
+  const choose = (next) => setParams({ tipo: next.type ?? type.slug, periodo: next.period ?? period.slug }, { replace: true })
   const data = state.key === key ? state.data : null
   const items = data?.items ?? []
   const setFollowing = (username, isFollowing) => setState((current) => ({
@@ -263,7 +262,7 @@ export default function RankingsPage() {
           <div className="relative mx-auto flex max-w-[880px] flex-col items-center px-4 text-center">
             <div className="flex items-center gap-3">
               <h1 id="rankings-title" className="-rotate-2 font-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[60px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '5px 5px 0 #111' }}>Rankings</h1>
-              <p className="rotate-6 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-tp-ink shadow-[3px_3px_0_#111] sm:text-xs">¡Liga<br />semanal!</p>
+              <p className="rotate-6 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-tp-ink shadow-[3px_3px_0_#111] sm:text-xs">¡Liga<br />{period.league}!</p>
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -277,13 +276,12 @@ export default function RankingsPage() {
                 )
               })}
             </div>
-              <div className="inline-flex rounded-full border-2 border-tp-ink bg-white p-1 shadow-[2px_2px_0_#111]" role="group" aria-label="Semana">
+              <div className="inline-flex rounded-full border-2 border-tp-ink bg-white p-1 shadow-[2px_2px_0_#111]" role="group" aria-label="Periodo">
                 {PERIODS.map((p) => (
                   <button key={p.id} type="button" aria-pressed={p.id === period.id} onClick={() => choose({ period: p.slug })} className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${p.id === period.id ? 'bg-tp-ink text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>{p.label}</button>
                 ))}
               </div>
               {data && period.id === 'week' && <Countdown to={data.to} />}
-              {data && period.id === 'last' && <p className="rounded-full border-2 border-tp-ink bg-tp-yellow px-4 py-2 text-sm font-extrabold text-tp-ink shadow-[2px_2px_0_#111]">Campeones del {dayLabel(data.from)} al {dayLabel(data.to, -1)}</p>}
             </div>
 
             <div key={key} className="mt-2 w-full max-w-[600px]" aria-live="polite">
@@ -302,15 +300,10 @@ export default function RankingsPage() {
         <div className="relative z-10 bg-[#f4f7fd] pb-24 pt-4">
           <div className="mx-auto max-w-[640px] px-4 pt-6">
             {/* How the league works, in a speech bubble (like the poster's), under the podium. */}
-            <div className="relative mb-8 rounded-[26px] border-[3px] border-tp-ink bg-white px-5 py-3 text-center text-[15px] font-semibold leading-6 text-tp-ink shadow-[4px_4px_0_#111] sm:text-base">
-              <span aria-hidden="true" className="absolute -top-[14px] left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 border-l-[3px] border-t-[3px] border-tp-ink bg-white" />
-              Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
-            </div>
-            {period.id === 'week' && data && items.length === 0 && (
-              <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_10px_30px_rgba(29,58,138,.1)]">
-                <p className="font-display text-2xl font-extrabold text-[#14213d]">¡El podio está vacío!</p>
-                <p className="mt-2 leading-7 text-[#6b7a99]">Nadie ha sumado esta semana todavía: el primero se lleva el podio.</p>
-                <Link to={PROPOSE_PATH} className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 font-bold text-white shadow-[0_8px_18px_rgba(61,107,255,.35)]" style={{ background: BLUE }}>Proponer un problema</Link>
+            {period.id === 'week' && (
+              <div className="relative mb-8 rounded-[26px] border-[3px] border-tp-ink bg-white px-5 py-3 text-center text-[15px] font-semibold leading-6 text-tp-ink shadow-[4px_4px_0_#111] sm:text-base">
+                <span aria-hidden="true" className="absolute -top-[14px] left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 border-l-[3px] border-t-[3px] border-tp-ink bg-white" />
+                Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
               </div>
             )}
             {data && <MyPlace me={data.me} type={type} auth={auth} />}

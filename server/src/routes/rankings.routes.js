@@ -1,7 +1,6 @@
-// GET /api/rankings?type=problems|solutions&period=week|last
+// GET /api/rankings?type=problems|solutions&period=week|month
 //
-// Public. This week's ranking (live) or last week's (closed; its podium won
-// the champion frame). The top RANKING_SIZE people, each with their public
+// Public. This week's ranking or the last 30 days'. The top RANKING_SIZE people, each with their public
 // card (username, avatar, frame) and, for a signed-in viewer, whether they
 // follow them; `me` is the viewer's own place (null rank when they are not
 // in it, with the reason: on the team, hidden, or nothing counted yet).
