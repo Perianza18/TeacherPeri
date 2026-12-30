@@ -9,7 +9,6 @@ import RedirectToEntrenamientoListas from './pages/ListasPage'
 const EntrenamientoPage = lazy(() => import('./pages/EntrenamientoPage'))
 const Problemas = lazy(() => import('./pages/Problemas'))
 const ExerciseListsPage = lazy(() => import('./pages/ExerciseListsPage'))
-const RecursosPage = lazy(() => import('./pages/RecursosPage'))
 const ExperienciasPage = lazy(() => import('./pages/ExperienciasPage'))
 const EquipoPage = lazy(() => import('./pages/EquipoPage'))
 const EliasRecruiterPage = lazy(() => import('./pages/equipo/EliasRecruiterPage'))
@@ -96,7 +95,8 @@ function App() {
           <Route path="/panel/cambios/:id" element={<CambioPage />} />
           <Route path="/panel/problemas/:id/editar" element={<EditarProblemaPage />} />
           <Route path="/panel/teoria/:id/editar" element={<EditarLeccionPage />} />
-          <Route path="/recursos" element={<RecursosPage />} />
+          {/* The old resources page; its links live in Entrenamiento now. */}
+          <Route path="/recursos" element={<Navigate to="/entrenamiento/recursos" replace />} />
           <Route path="/experiencias" element={<ExperienciasPage />} />
           <Route path="/equipo" element={<EquipoPage />} />
           <Route path="/equipo/elias" element={<EliasRecruiterPage />} />

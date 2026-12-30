@@ -59,7 +59,7 @@ const PAGE_META = {
   theory: { title: 'Teoría para la olimpiada de matemáticas', description: 'Lecciones de teoría para la olimpiada de matemáticas en español: conceptos, ejemplos y problemas para practicar.' },
   exams: { title: 'Exámenes de olimpiada de matemáticas', description: 'Exámenes de olimpiada de matemáticas para practicar con sus problemas en el orden original.' },
   lists: { title: 'Listas de problemas de olimpiada', description: 'Listas de problemas de olimpiada de matemáticas preparadas por TeacherPeri para practicar por tema.' },
-  resources: { title: 'Recursos externos para la olimpiada de matemáticas', description: 'Recursos de otras organizaciones (OMM, IMO, NRICH) para entrenar, enlazados a su fuente original.' },
+  resources: { title: 'Recursos externos para la olimpiada de matemáticas', description: 'Recursos de otras organizaciones (OMM, IMO, AoPS, NRICH) para entrenar, enlazados a su fuente original.' },
 }
 
 // `source` (Listas only): 'teacherperi' or 'external'. Entrenamiento shows

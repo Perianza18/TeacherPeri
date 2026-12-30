@@ -98,7 +98,8 @@ NODE_ENV=development MONGO_DEV_RESET_URI=mongodb://127.0.0.1:27017/teacherperi_d
 | `db:migrate:roles-users` | One-time migration for the three roles and exam folders ([Submissions, exams and review](COMMUNITY.md#migration)) |
 | `db:migrate:ruta-temas` | One-time migration: rutas get their temas, rutas and exams lose etiquetas ([Temas per ruta](CONTENT.md#ruta-temas-migration)) |
 | `db:migrate:solution-notes` | One-time migration: a problem whose solution is only a «Nota:» line gets it in `sourceNote` and loses the solution ([Importing content](CONTENT.md#importing-content)) |
-| `atlas:<tool>:test`, `atlas:<tool>:prod` | Run `migrate`, `review`, `set-role`, `revise-theory`, `import`, `sync-exams`, `repair-exams`, `import-exams`, `clean-topics`, `ruta-temas` or `solution-notes` against Atlas using the private Atlas file ([below](#atlas-scripts)) |
+| `db:add:external-resources` | Adds the external resources of `mvpManifest.js` that the database lacks; never changes or deletes one |
+| `atlas:<tool>:test`, `atlas:<tool>:prod` | Run `migrate`, `review`, `set-role`, `revise-theory`, `import`, `sync-exams`, `repair-exams`, `import-exams`, `clean-topics`, `ruta-temas`, `solution-notes` or `external-resources` against Atlas using the private Atlas file ([below](#atlas-scripts)) |
 | `db:local:start` | Starts a local MongoDB replica set ([Run the site with the real content](#run-the-site-with-the-real-content)) |
 | `db:reset:dev` | **Erases** the problems and folders of a local `teacherperi_dev` database and fills it with old sample problems. Local only |
 | `curriculum:preview:omm`, `curriculum:preview:omm-content` | Print the OMM Ruta and its content without a database |
@@ -138,6 +139,7 @@ it to the tool through the tool's own variable.
 | `atlas:clean-topics:test`, `atlas:clean-topics:prod` | Subtema cleanup and problem re-classification (`server/src/scripts/clean-up-topics.js`, [CONTENT.md](CONTENT.md#áreas-and-subtemas)) |
 | `atlas:ruta-temas:test`, `atlas:ruta-temas:prod` | `db:migrate:ruta-temas` (ruta temas, [Temas per ruta](CONTENT.md#ruta-temas-migration)) |
 | `atlas:solution-notes:test`, `atlas:solution-notes:prod` | `db:migrate:solution-notes` (source notes that were stored as solutions) |
+| `atlas:external-resources:test`, `atlas:external-resources:prod` | `db:add:external-resources` (new cards for «Recursos externos») |
 
 Each one is a dry run (or read only) unless `--apply` follows `--`, for example
 `npm run atlas:migrate:test -- --apply`. With `--apply` the wrapper confirms the

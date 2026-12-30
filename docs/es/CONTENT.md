@@ -534,7 +534,9 @@ hacen los pasos 1 y 3 por ti.
 
 ### Fuentes externas
 
-Los tres recursos externos, la OMM (`ommenlinea.org`), el archivo oficial de
-problemas de la IMO (`imo-official.org/problems/`) y NRICH (`nrich.maths.org`), son
-solo enlaces: su material se queda en el sitio de cada organización. Los tres
-exámenes de práctica son originales de TeacherPeri, no exámenes oficiales de la OMM.
+Los recursos externos (la OMM, el archivo oficial de problemas de la IMO, NRICH, la
+Revista Tzaloa, AoPS y otros) son las listas con `sourceUrl` en `mvpManifest.js`. Son
+solo enlaces: su material se queda en el sitio de cada organización. Una base que ya
+tiene el contenido recibe los nuevos con `npm run atlas:external-resources:prod`
+(simulación; agrega `-- --apply` para escribir), que nunca cambia uno existente. Los
+tres exámenes de práctica son originales de TeacherPeri, no exámenes oficiales de la OMM.

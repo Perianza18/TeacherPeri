@@ -507,7 +507,9 @@ steps 1 and 3 for you.
 
 ### External sources
 
-The three external resources, OMM (`ommenlinea.org`), the official IMO problem
-archive (`imo-official.org/problems/`) and NRICH (`nrich.maths.org`), are only
-links: their material stays on the publisher's site. The three practice exams are
-TeacherPeri originals, not official OMM papers.
+The external resources (OMM, the official IMO problem archive, NRICH, Revista
+Tzaloa, AoPS and others) are the lists with a `sourceUrl` in `mvpManifest.js`.
+They are only links: their material stays on the publisher's site. A database that
+already holds the content gets new ones with `npm run atlas:external-resources:prod`
+(a dry run; add `-- --apply` to write), which never changes an existing one. The
+three practice exams are TeacherPeri originals, not official OMM papers.
