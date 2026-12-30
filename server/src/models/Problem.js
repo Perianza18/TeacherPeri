@@ -84,7 +84,7 @@ const problemSchema = new mongoose.Schema(
     // Porcentaje de gente que lo resuelve correctamente.
     exito: { type: Number, default: 0, min: 0, max: 100 },
 
-    // Problemas propuestos por la comunidad (ver docs/SUBMISSIONS.md). El
+    // Problemas propuestos por la comunidad (ver docs/COMMUNITY.md). El
     // contenido oficial no tiene autor. Un envío nace como `draft` y solo se
     // publica al aprobarse; los cambios posteriores esperan en
     // ProblemSubmission mientras la versión aprobada sigue publicada.

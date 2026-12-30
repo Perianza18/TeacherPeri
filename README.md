@@ -84,7 +84,6 @@ Some parts worth a look in the code:
 
 Later cycles of the OMM path, a blog by past olympians («Experiencias») and a
 guide to applying to universities abroad. These pages say «Próximamente» today.
-[FEATURES.md](docs/FEATURES.md) lists every feature and its status.
 
 ## Run it on your computer
 
@@ -97,12 +96,16 @@ npm run server           # API on http://localhost:4000
 npm run dev              # website on http://localhost:5173, in a second terminal
 ```
 
-The database starts empty. [LOCAL_MVP.md](docs/LOCAL_MVP.md) explains how to load
-the real content, and [DEVELOPMENT.md](docs/DEVELOPMENT.md) covers setup and tests.
+The database starts empty. [DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how to
+[load the real content](docs/DEVELOPMENT.md#run-the-site-with-the-real-content), run the tests and deploy.
 
 ## More documentation
 
-- **Contribute:** [workflow and rules](docs/CONTRIBUTING.md) · [design guide](docs/DESIGN.md)
-- **Content:** [writing and publishing](docs/CONTENT.md) · [imports](docs/CONTENT_IMPORT.md) · [exercise lists](docs/EXERCISE_LISTS.md) · [path topics](docs/RUTAS_TEMAS.md)
-- **Accounts and community:** [roles](docs/ROLES.md) · [profiles](docs/PROFILES.md) · [proposals and review](docs/SUBMISSIONS.md)
-- **Hosting:** [deployment](docs/DEPLOYMENT.md)
+| Guide | What it covers |
+| --- | --- |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Folders, pages, API and data model |
+| [DEVELOPMENT](docs/DEVELOPMENT.md) | Setup, tests, scripts and deployment |
+| [CONTENT](docs/CONTENT.md) | Writing, classifying and importing lessons, problems and exams |
+| [COMMUNITY](docs/COMMUNITY.md) | Roles, profiles, proposals, review and rankings |
+| [DESIGN](docs/DESIGN.md) | The design guide every screen follows |
+| [CONTRIBUTING](docs/CONTRIBUTING.md) | Branches, pull requests and rules |

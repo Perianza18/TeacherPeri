@@ -86,7 +86,7 @@ Algunas partes del código que vale la pena ver:
 
 Los siguientes ciclos de la ruta de la OMM, un blog de exolímpicos («Experiencias»)
 y una guía para solicitar ingreso a universidades en el extranjero. Hoy esas páginas dicen
-«Próximamente». [FEATURES.md](docs/es/FEATURES.md) tiene cada función y su estado.
+«Próximamente».
 
 ## Córrelo en tu computadora
 
@@ -99,13 +99,16 @@ npm run server           # API en http://localhost:4000
 npm run dev              # sitio en http://localhost:5173, en otra terminal
 ```
 
-La base de datos empieza vacía. [LOCAL_MVP.md](docs/es/LOCAL_MVP.md) explica cómo
-cargar el contenido real, y [DEVELOPMENT.md](docs/es/DEVELOPMENT.md), la preparación
-y las pruebas.
+La base de datos empieza vacía. [DEVELOPMENT.md](docs/es/DEVELOPMENT.md) explica
+cómo [cargar el contenido real](docs/es/DEVELOPMENT.md#correr-el-sitio-con-el-contenido-real), correr las pruebas y publicar.
 
 ## Más documentación
 
-- **Colaborar:** [flujo de trabajo y reglas](docs/es/CONTRIBUTING.md) · [guía de diseño](docs/es/DESIGN.md)
-- **Contenido:** [escribir y publicar](docs/es/CONTENT.md) · [importar](docs/es/CONTENT_IMPORT.md) · [listas de ejercicios (en inglés)](docs/EXERCISE_LISTS.md) · [temas por ruta](docs/es/RUTAS_TEMAS.md)
-- **Cuentas y comunidad:** [roles](docs/es/ROLES.md) · [perfiles](docs/es/PROFILES.md) · [propuestas y revisión](docs/es/SUBMISSIONS.md)
-- **Hospedaje:** [despliegue](docs/es/DEPLOYMENT.md)
+| Guía | Qué explica |
+| --- | --- |
+| [ARCHITECTURE](docs/es/ARCHITECTURE.md) | Carpetas, páginas, API y modelo de datos |
+| [DEVELOPMENT](docs/es/DEVELOPMENT.md) | Preparación, pruebas, scripts y despliegue |
+| [CONTENT](docs/es/CONTENT.md) | Escribir, clasificar e importar lecciones, problemas y exámenes |
+| [COMMUNITY](docs/es/COMMUNITY.md) | Roles, perfiles, propuestas, revisión y rankings |
+| [DESIGN](docs/es/DESIGN.md) | La guía de diseño que sigue cada pantalla |
+| [CONTRIBUTING](docs/es/CONTRIBUTING.md) | Ramas, pull requests y reglas |
