@@ -89,6 +89,7 @@ const userSchema = new mongoose.Schema(
     },
     // «No aparecer en los rankings» (Editar perfil).
     hideFromRankings: { type: Boolean, default: false },
+    teamRankingIncluded: { type: Boolean, default: true },
   },
   { timestamps: true }, // agrega automáticamente createdAt y updatedAt
 )

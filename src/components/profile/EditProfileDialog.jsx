@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { useCallback, useId, useState } from 'react'
 import useDialog from '../../hooks/useDialog'
 import { AVATAR_COLORS, DEFAULT_AVATAR, PREMIUM_AVATARS, avatarById } from '../../lib/avatars'
+import { isAtLeast } from '../../lib/roles'
 import { apiFetch } from '../../lib/api'
 import { FRAMES, frameById } from '../../lib/frames'
 import Avatar from './Avatar'
@@ -178,10 +179,10 @@ export default function EditProfileDialog({ profile, token, onSaved, onClose, on
             <textarea id={`${id}-bio`} value={bio} onChange={(event) => setBio(event.target.value)} rows={3} maxLength={BIO_MAX} placeholder="Por ejemplo: me preparo para la OMM y me gusta la geometría." className="tp-input" aria-describedby={`${id}-count`} />
             <p id={`${id}-count`} className="text-right text-xs text-tp-ink-muted">{bio.length}/{BIO_MAX}</p>
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
+          {!isAtLeast(profile.role, 'editor') && <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border-2 border-dashed border-tp-rule p-3.5">
             <input type="checkbox" checked={hideFromRankings} onChange={(event) => setHideFromRankings(event.target.checked)} className="mt-1 h-5 w-5 shrink-0 accent-tp-violet" />
             <span className="text-sm leading-6"><span className="font-bold">No aparecer en los rankings</span><br /><span className="text-tp-ink-muted">Tus puntos, marcos e insignias siguen igual; solo no sales en la página de Rankings.</span></span>
-          </label>
+          </label>}
           {state.error && <p role="alert" className="text-sm font-semibold text-red-700">{state.error}</p>}
           <div className="flex flex-wrap items-center gap-3">
             <button type="submit" disabled={state.saving} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink disabled:opacity-60">{state.saving ? 'Guardando…' : 'Guardar'}</button>

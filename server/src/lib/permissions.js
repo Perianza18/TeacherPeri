@@ -6,7 +6,9 @@
 //              y carpetas de examen, editar y borrar (suave) sus propios
 //              problemas
 //   editor  -> + Moderación (reportes), Revisión (propuestas, carpetas y
-//              sugerencias), editar cualquier problema o página de teoría
+//              sugerencias), Edición (carpetas de examen, problemas y
+//              soluciones ya publicados), editar cualquier problema o página
+//              de teoría
 //   admin   -> + nombrar editores, restaurar lo borrado y recibir avisos
 //              cuando un editor cambia o revisa algo
 //
@@ -54,8 +56,11 @@ export const PERMISSIONS = Object.freeze({
   'content:edit-any': 'editor', // editar problemas y teoría de cualquiera (/api/editor)
   'submissions:review': 'editor', // aprobar o rechazar envíos (/api/review y npm run review)
   'folders:review': 'editor',
+  'folders:edit': 'editor', // Panel › Edición: crear, renombrar, mover, fusionar y eliminar carpetas de examen
   'topics:review': 'editor',
   'solutions:review': 'editor', // aprobar o rechazar soluciones propuestas
+  'solutions:edit-any': 'editor', // editar al momento una solución de la comunidad ya publicada
+  'solutions:delete-any': 'editor', // eliminar una solución publicada de otra persona, con motivo
   'content:restore': 'admin',
   'roles:assign-editor': 'admin', // /api/users
   'activity:notified': 'admin', // avisos e historial de cambios de editores (/api/editor/revisions)
@@ -71,10 +76,8 @@ export function can(user, permission) {
   return rank(roleOf(user)) >= rank(minimum)
 }
 
-// Quién puede dar qué rol desde el sitio: un admin nombra editores (o los
-// regresa a `user`). Nadie nombra admins desde el sitio: eso solo lo hace el
-// script protegido `npm run users:set-role`.
+// Solo un admin puede cambiar los roles de otras cuentas.
 export function canAssignRole(actor, targetRole) {
-  if (!['user', 'editor'].includes(targetRole)) return false
+  if (!ROLES.includes(targetRole)) return false
   return can(actor, 'roles:assign-editor')
 }

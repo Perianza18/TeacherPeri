@@ -67,7 +67,7 @@ async function start() {
     if (hello.isWritablePrimary && hello.setName === replicaSet) {
       console.log('Local replica set ready (persistent data in .local/mongodb). Existing MongoDB on port 27017 is unchanged.')
       console.log(`Set MONGO_URI and MONGO_CONTENT_IMPORT_URI in your private .env to: ${uri}`)
-      console.log('Next: npm run content:import -- --dry-run, then CONTENT_IMPORT_CONFIRM=teacherperi_dev npm run content:import -- --apply. See docs/LOCAL_MVP.md.')
+      console.log('Next: npm run content:import -- --dry-run, then CONTENT_IMPORT_CONFIRM=teacherperi_dev npm run content:import -- --apply. See docs/DEVELOPMENT.md.')
       return
     }
     await new Promise((accept) => setTimeout(accept, 250))

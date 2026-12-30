@@ -14,7 +14,7 @@ import { PROPOSE_PATH } from '../lib/submissions'
 // Mexico City) and last week's champions. The top 3 of each ranking win
 // bonus points and a champion frame for the following week
 // (server/src/lib/rankings.js). Every person links to their Mi Espacio and
-// can be followed from here.
+// can be followed from here when they appear on the podium.
 
 const TYPES = [
   { slug: 'problemas', id: 'problems', label: 'Problemas', unit: ['problema aceptado', 'problemas aceptados'] },
@@ -50,9 +50,9 @@ function CountUp({ value, delay = 0 }) {
 
 // Podium: glassy blocks of different heights with a big soft number inside.
 const PLACES = {
-  1: { height: 'h-48 sm:h-64', delay: 360, order: 'order-2', accent: '#ffffff', face: '#ffd65a', shade: '#f5a524' },
-  2: { height: 'h-40 sm:h-56', delay: 180, order: 'order-1', accent: '#ffffff', face: '#8fd3ff', shade: '#3ea2f0' },
-  3: { height: 'h-36 sm:h-52', delay: 0, order: 'order-3', accent: '#ffffff', face: '#ff9fcb', shade: '#f06aa8' },
+  1: { height: 'h-40 sm:h-48', delay: 360, order: 'order-2', accent: '#ffffff', face: '#ffd65a', shade: '#f5a524' },
+  2: { height: 'h-32 sm:h-40', delay: 180, order: 'order-1', accent: '#ffffff', face: '#8fd3ff', shade: '#3ea2f0' },
+  3: { height: 'h-28 sm:h-36', delay: 0, order: 'order-3', accent: '#ffffff', face: '#ff9fcb', shade: '#f06aa8' },
 }
 const BLUE = 'linear-gradient(90deg, #3d6bff, #36b6ff)'
 // Frames that already have something on top (gem, crown, star): no extra crown.
@@ -83,12 +83,16 @@ function ComicBackdrop() {
       <svg aria-hidden="true" viewBox="0 0 120 220" className="pointer-events-none absolute -right-4 top-40 hidden h-64 sm:block">
         <path d="M50 0 100 100H66l40 120L14 84h40L24 0Z" fill="#ffd65a" stroke="#111" strokeWidth="5" strokeLinejoin="round" />
       </svg>
-      <svg aria-hidden="true" viewBox="0 0 800 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-16 w-full sm:h-24">
-        <path d="M0 120V70c40-30 90-30 120 0 20-40 90-50 120-10 30-40 100-40 130 0 30-35 90-35 120 0 25-40 95-45 130-5 30-35 80-30 100 5 25-25 60-25 80 0v40Z" fill="#fff" stroke="#111" strokeWidth="5" strokeLinejoin="round" />
+      {/* Clouds that melt into the page below: only their bumpy top is outlined. */}
+      <svg aria-hidden="true" viewBox="0 0 800 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 -bottom-px z-20 h-12 w-full sm:h-16">
+        <path d={`${CLOUD_TOP}V121H-2Z`} fill="#f4f7fd" />
+        <path d={CLOUD_TOP} fill="none" stroke="#111" strokeWidth="5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
     </>
   )
 }
+
+const CLOUD_TOP = 'M-2 72c42-34 92-34 122-2 22-40 92-50 122-10 30-40 100-40 130 0 30-35 90-35 120 0 25-40 95-45 130-5 30-35 80-30 100 5 25-25 60-28 80 0'
 
 // A starburst sticker («¡1.er lugar!»), like «100% gratis» on the poster.
 function Burst({ children, className = '' }) {
@@ -172,19 +176,19 @@ function FollowButton({ person, auth, onSignIn, onChange }) {
   )
 }
 
-function PodiumSpot({ place, person, type, period, auth, onSignIn, onFollow }) {
-  const { height, delay, order, accent, face, shade } = PLACES[place]
+function PodiumSpot({ place, person, type, auth, onSignIn, onFollow }) {
+  const { height, delay, order, face, shade } = PLACES[place]
   const framed = person?.user.frame && person.user.frame !== 'lapiz'
   return (
     <li className={`flex min-w-0 flex-1 flex-col items-center justify-end ${order}`}>
-      <div className="tp-pop relative mb-4 flex w-full flex-col items-center gap-2 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
+      <div className="tp-pop relative mb-3 flex w-full flex-col items-center gap-1.5 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
         {person ? (
           <>
             {place === 1 && <><Confetti /><span aria-hidden="true" className="tp-glow pointer-events-none absolute left-1/2 top-4 h-44 w-44 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,240,170,.75) 0%, rgba(255,255,255,.2) 45%, transparent 70%)' }} /></>}
             {place === 1 && !CROWNED.includes(person.user.frame) && <span className="relative -mb-1"><Crown /></span>}
-            {place === 1 && <Burst className="absolute -right-3 top-0 z-10 sm:-right-6">¡1.er<br />lugar!</Burst>}
-            <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className={`tp-bob relative ${person.user.frame?.startsWith('campeon') ? 'mb-10 mt-6' : framed ? 'my-4' : ''}`} style={{ animationDelay: `${place * 0.4}s` }}>
-              <Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} size={place === 1 ? 'lg' : 'picker'} />
+            {place === 1 && <Burst className="absolute -right-4 -top-2 z-10 scale-75 sm:-right-8">¡1.er<br />lugar!</Burst>}
+            <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className={`tp-bob relative ${person.user.frame?.startsWith('campeon') ? 'mb-8 mt-5' : framed ? 'my-3' : ''}`} style={{ animationDelay: `${place * 0.4}s` }}>
+              <Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} size={place === 1 ? 'picker' : 'md'} />
             </Link>
             <Link to={profilePath(person.user.username)} className="relative max-w-full truncate rounded-full border-2 border-tp-ink bg-white px-3 py-0.5 text-[13px] font-extrabold text-tp-ink shadow-[2px_2px_0_#111] hover:bg-tp-yellow sm:text-[15px]">@{person.user.username}</Link>
             <span className="relative"><FollowButton person={person} auth={auth} onSignIn={onSignIn} onChange={onFollow} /></span>
@@ -201,49 +205,21 @@ function PodiumSpot({ place, person, type, period, auth, onSignIn, onFollow }) {
           {person
             ? <p className="relative text-center leading-tight text-tp-ink"><span className="block text-2xl font-extrabold sm:text-3xl"><CountUp value={person.value} delay={delay + 500} /><span className="sr-only">{person.value}</span></span><span className="hidden text-xs font-semibold opacity-75 sm:inline">{unitOf(type, person.value)}</span><span className="sr-only sm:hidden">{unitOf(type, person.value)}</span></p>
             : <p className="relative px-1 text-center text-[12px] font-bold leading-tight text-tp-ink">¡Puede ser tuyo!</p>}
-          {person && <span className="relative mt-2 hidden rounded-full border-2 border-tp-ink px-2.5 py-0.5 text-[11px] font-extrabold text-tp-ink shadow-[2px_2px_0_#111] sm:inline sm:text-xs" style={{ background: accent }}>{period === 'last' ? 'Ganó el marco' : 'Gana el marco'}</span>}
         </div>
       </div>
     </li>
   )
 }
 
-function Row({ person, type, auth, onSignIn, onFollow, delay, max }) {
-  const share = max ? Math.max(6, Math.round((person.value / max) * 100)) : 0
-  return (
-    <li style={{ animationDelay: delay }} className={`tp-slide flex items-center gap-3 rounded-[20px] border-[3px] border-tp-ink px-3 py-3 shadow-[4px_4px_0_#111] transition-transform hover:-translate-y-0.5 sm:gap-4 sm:px-4 ${person.isMe ? 'bg-tp-yellow-soft' : 'bg-white'}`}>
-      <span className="w-8 shrink-0 text-center text-2xl font-extrabold italic text-[#1d3a8a]">{person.rank}.</span>
-      <Link to={profilePath(person.user.username)} aria-hidden="true" tabIndex={-1} className="flex w-14 shrink-0 justify-center drop-shadow-[0_6px_10px_rgba(29,58,138,.18)]"><Avatar id={person.user.avatar} color={person.user.avatarColor} frame={person.user.frame} /></Link>
-      <span className="min-w-0 flex-1">
-        <Link to={profilePath(person.user.username)} className="block truncate text-[17px] font-semibold text-[#14213d] hover:text-[#3d6bff]">@{person.user.username}{person.isMe && <span className="ml-1.5 text-sm font-medium text-[#6b7a99]">(tú)</span>}</Link>
-        <span className="mt-1.5 flex items-center gap-2">
-          <span aria-hidden="true" className="block h-2 flex-1 overflow-hidden rounded-full bg-[#eef1f7]">
-            <span className="tp-fill block h-full rounded-full" style={{ width: `${share}%`, background: BLUE, animationDelay: delay }} />
-          </span>
-          <span className="shrink-0 text-xs font-semibold text-[#6b7a99]">{person.value} <span className="hidden sm:inline">{unitOf(type, person.value)}</span></span>
-        </span>
-      </span>
-      <FollowButton person={person} auth={auth} onSignIn={onSignIn} onChange={onFollow} />
-    </li>
-  )
-}
-
-const WHY_NOT = {
-  team: 'El equipo no aparece en los rankings.',
-  hidden: 'Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).',
-  none: 'Todavía no apareces esta semana: cuando el equipo acepte un problema o una solución tuya, entras al ranking.',
-}
-
-function MyPlace({ me, type, auth, period }) {
-  if (!auth || !me) return null
+function MyPlace({ me, type, auth }) {
+  if (!auth || !me || me.rank > 3 || (!me.rank && me.reason !== 'hidden')) return null
   return (
     <div className="sticky bottom-4 z-20 mt-6 flex items-center gap-3 rounded-[22px] border-[3px] border-tp-ink bg-white px-4 py-3 shadow-[5px_5px_0_#111]" role="status">
       <span className="grid h-11 min-w-11 place-items-center rounded-full px-2 text-lg font-extrabold text-white" style={{ background: BLUE }}>{me.rank ?? '–'}</span>
       <span className="flex w-14 shrink-0 justify-center"><Avatar id={auth.user.avatar} color={auth.user.avatarColor} frame={auth.user.frame} /></span>
       {me.rank
-        ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}{period === 'week' && me.rank > 3 ? ' · ¡súbete al podio antes del domingo!' : ''}</span></p>
-        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">{period === 'last' && me.reason === 'none' ? 'La semana pasada no apareciste en este ranking.' : (WHY_NOT[me.reason] ?? WHY_NOT.none)}</p>}
-      {!me.rank && me.reason === 'none' && <Link to={PROPOSE_PATH} className="hidden shrink-0 rounded-full px-4 py-2 text-sm font-bold text-white sm:inline-flex" style={{ background: BLUE }}>Proponer</Link>}
+        ? <p className="min-w-0 flex-1 text-sm leading-5 text-[#14213d]"><span className="font-bold">Tu lugar: {me.rank}.º de {me.of}</span><br /><span className="text-[#6b7a99]">{me.value} {unitOf(type, me.value)}</span></p>
+        : <p className="min-w-0 flex-1 text-sm leading-5 text-[#6b7a99]">Elegiste no aparecer en los rankings (lo cambias en «Editar perfil»).</p>}
     </div>
   )
 }
@@ -274,31 +250,33 @@ export default function RankingsPage() {
     ...current,
     data: { ...current.data, items: current.data.items.map((item) => (item.user.username === username ? { ...item, isFollowing } : item)) },
   }))
-  const spotProps = (person) => ({ person, type, period: period.id, auth, onSignIn: () => abrirModal(), onFollow: (on) => setFollowing(person.user.username, on) })
+  const spotProps = (person) => ({ person, type, auth, onSignIn: () => abrirModal(), onFollow: (on) => setFollowing(person.user.username, on) })
   const top = [1, 2, 3].map((place) => items[place - 1])
 
   return (
     <>
       <Navbar />
       <main className="bg-[#f4f7fd] text-tp-ink">
-        <section aria-labelledby="rankings-title" className="relative overflow-hidden border-b-[3px] border-tp-ink bg-[#3aa8ff] pb-6 pt-28 sm:pb-8 sm:pt-32">
+        <section aria-labelledby="rankings-title" className="relative overflow-hidden bg-[#3aa8ff] pb-6 pt-24 sm:pb-8 sm:pt-[104px]">
           <ComicBackdrop />
           <Sparkles />
           <div className="relative mx-auto flex max-w-[880px] flex-col items-center px-4 text-center">
-            <p className="-rotate-3 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-4 py-1 font-display text-sm font-extrabold uppercase tracking-[0.14em] text-tp-ink shadow-[3px_3px_0_#111]">¡Liga semanal!</p>
-            <h1 id="rankings-title" className="mt-2 -rotate-2 font-display text-[48px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[72px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '6px 6px 0 #111' }}>Rankings</h1>
+            <div className="flex items-center gap-3">
+              <h1 id="rankings-title" className="-rotate-2 font-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-white sm:text-[60px]" style={{ WebkitTextStroke: '5px #111', paintOrder: 'stroke fill', textShadow: '5px 5px 0 #111' }}>Rankings</h1>
+              <p className="rotate-6 rounded-[10px] border-[3px] border-tp-ink bg-tp-yellow px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.12em] text-tp-ink shadow-[3px_3px_0_#111] sm:text-xs">¡Liga<br />semanal!</p>
+            </div>
 
-            <div role="group" aria-label="Qué ranking ver" className="mt-5 inline-flex gap-2 rounded-full border-[3px] border-tp-ink bg-white p-1.5 shadow-[4px_4px_0_#111]">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div role="group" aria-label="Qué ranking ver" className="inline-flex gap-1.5 rounded-full border-[3px] border-tp-ink bg-white p-1 shadow-[3px_3px_0_#111]">
               {TYPES.map((t) => {
                 const on = t.id === type.id
                 return (
-                  <button key={t.id} type="button" aria-pressed={on} onClick={() => choose({ type: t.slug })} className={`min-h-11 rounded-full px-5 font-display text-[16px] font-extrabold transition-colors sm:text-[18px] ${on ? 'bg-[#ff5fa2] text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>
+                  <button key={t.id} type="button" aria-pressed={on} onClick={() => choose({ type: t.slug })} className={`min-h-10 rounded-full px-4 font-display text-[15px] font-extrabold transition-colors sm:text-[16px] ${on ? 'bg-[#ff5fa2] text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>
                     {t.label}
                   </button>
                 )
               })}
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <div className="inline-flex rounded-full border-2 border-tp-ink bg-white p-1 shadow-[2px_2px_0_#111]" role="group" aria-label="Semana">
                 {PERIODS.map((p) => (
                   <button key={p.id} type="button" aria-pressed={p.id === period.id} onClick={() => choose({ period: p.slug })} className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${p.id === period.id ? 'bg-tp-ink text-white' : 'text-tp-ink hover:bg-tp-yellow-soft'}`}>{p.label}</button>
@@ -328,20 +306,14 @@ export default function RankingsPage() {
               <span aria-hidden="true" className="absolute -top-[14px] left-1/2 h-6 w-6 -translate-x-1/2 rotate-45 border-l-[3px] border-t-[3px] border-tp-ink bg-white" />
               Cada semana gana quien tenga más problemas o soluciones aceptadas. El podio se lleva un <span className="rounded-md bg-tp-yellow px-1">marco de campeón</span> para lucirlo toda la semana siguiente.
             </div>
-            {data && items.length === 0 && (
+            {period.id === 'week' && data && items.length === 0 && (
               <div className="rounded-[24px] bg-white p-6 text-center shadow-[0_10px_30px_rgba(29,58,138,.1)]">
                 <p className="font-display text-2xl font-extrabold text-[#14213d]">¡El podio está vacío!</p>
-                <p className="mt-2 leading-7 text-[#6b7a99]">{period.id === 'last' ? 'La semana pasada nadie sumó en este ranking.' : 'Nadie ha sumado esta semana todavía: el primero se lleva el podio.'}</p>
+                <p className="mt-2 leading-7 text-[#6b7a99]">Nadie ha sumado esta semana todavía: el primero se lleva el podio.</p>
                 <Link to={PROPOSE_PATH} className="mt-4 inline-flex min-h-11 items-center rounded-full px-6 font-bold text-white shadow-[0_8px_18px_rgba(61,107,255,.35)]" style={{ background: BLUE }}>Proponer un problema</Link>
               </div>
             )}
-            {items.length > 3 && (
-              <ol aria-label="Del 4.º al 10.º lugar" className="flex flex-col gap-3">
-                {items.slice(3).map((person, i) => <Row key={person.user.username} delay={`${0.9 + i * 0.06}s`} max={items[0].value} {...spotProps(person)} />)}
-              </ol>
-            )}
-            {data && <MyPlace me={data.me} type={type} auth={auth} period={period.id} />}
-            <p className="mt-8 text-center text-sm leading-6 text-[#6b7a99]">Solo cuenta lo que el equipo acepta. La semana va de lunes a domingo (hora de la Ciudad de México). Si prefieres no salir aquí, márcalo en «Editar perfil».</p>
+            {data && <MyPlace me={data.me} type={type} auth={auth} />}
           </div>
         </div>
       </main>

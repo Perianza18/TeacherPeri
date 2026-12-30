@@ -11,8 +11,7 @@ import { Router } from 'express'
 import Follow from '../models/Follow.js'
 import User from '../models/User.js'
 import { optionalAuth } from '../middleware/optionalAuth.js'
-import { roleOf } from '../lib/permissions.js'
-import { RANKING_PERIODS, RANKING_SIZE, RANKING_TYPES, cachedRanking, closeFinishedWeeks, periodRange } from '../lib/rankings.js'
+import { RANKING_PERIODS, RANKING_SIZE, RANKING_TYPES, cachedRanking, closeFinishedWeeks, periodRange, rankingExclusion } from '../lib/rankings.js'
 import { PERSON_FIELDS, personView } from './profiles.routes.js'
 
 const router = Router()
@@ -33,8 +32,8 @@ router.get('/', optionalAuth, async (req, res) => {
     const mine = rows.find((row) => String(row.user._id) === String(req.userId))
     if (mine) me = { rank: mine.rank, value: mine.value, of: rows.length }
     else {
-      const user = await User.findById(req.userId).select('role hideFromRankings').lean()
-      const reason = ['editor', 'admin'].includes(roleOf(user)) ? 'team' : user?.hideFromRankings ? 'hidden' : 'none'
+      const user = await User.findById(req.userId).select('role hideFromRankings teamRankingIncluded').lean()
+      const reason = rankingExclusion(user) ?? 'none'
       me = { rank: null, value: 0, of: rows.length, reason }
     }
   }

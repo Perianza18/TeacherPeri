@@ -10,6 +10,7 @@ import VocabularyPicker from '../../components/submissions/VocabularyPicker'
 import ExamFolderPicker from '../../components/submissions/ExamFolderPicker'
 import { apiFetch } from '../../lib/api'
 import { editLessonPath, editProblemPath, fechaHora, useApiData } from '../../lib/panel'
+import { wordDiff } from '../../lib/wordDiff'
 
 const LEVEL_TONES = { error: 'bg-tp-orange-soft', warning: 'bg-tp-yellow-soft', info: 'bg-tp-sky-soft' }
 function Findings({ findings }) {
@@ -42,6 +43,42 @@ function Proposal({ data, label }) {
   )
 }
 
+function ReviewToggle({ open, onClick }) {
+  return <div>
+    <button type="button" aria-expanded={open} onClick={onClick} className="tp-button bg-tp-surface px-4 text-sm font-bold">{open ? 'Cerrar' : 'Revisar'}</button>
+  </div>
+}
+
+function RevertButton({ disabled, onClick }) {
+  return <button type="button" disabled={disabled} onClick={onClick} className="tp-button self-start bg-tp-surface px-3 text-sm font-bold disabled:opacity-50">Revertir a original</button>
+}
+
+function ReviewActions({ initialMessage = '', onAction, canSave, children }) {
+  const [message, setMessage] = useState(initialMessage)
+  const [reason, setReason] = useState('')
+  const [rejecting, setRejecting] = useState(false)
+  const act = (action) => onAction(action, { reason, message })
+  return <>
+    <label className="flex flex-col gap-2 text-sm font-bold">Mensaje para el autor (opcional)
+      <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ej.: ¡Gracias por tu problema!" className="tp-input font-normal" />
+    </label>
+    {children}
+    {rejecting && <label className="flex flex-col gap-2 text-sm font-bold">Motivo del rechazo
+      <textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={2} className="tp-input font-normal" />
+    </label>}
+    <div className="flex flex-wrap gap-3">
+      <button type="button" onClick={() => act('approve')} className="tp-button bg-tp-mint px-4 font-bold">Aprobar</button>
+      {canSave && <button type="button" onClick={() => act('save')} className="tp-button bg-tp-surface px-4 font-bold">Guardar cambios</button>}
+      <button type="button" disabled={rejecting && reason.trim().length < 5} onClick={() => rejecting ? act('reject') : setRejecting(true)} className="tp-button bg-tp-coral px-4 font-bold disabled:opacity-50">{rejecting ? 'Confirmar rechazo' : 'Rechazar'}</button>
+      {rejecting && <button type="button" onClick={() => setRejecting(false)} className="min-h-11 px-2 underline">Cancelar</button>}
+    </div>
+  </>
+}
+
+function ReviewErrorNotice({ error }) {
+  return error && <p role="alert" className="rounded-xl bg-tp-orange-soft p-3 font-semibold">{error}</p>
+}
+
 // Load the editable proposal only when a reviewer opens its card.
 function ReviewForm({ id, token, vocab, onDone }) {
   const detail = useApiData(`/api/review/submissions/${id}`, token)
@@ -56,16 +93,13 @@ function ReviewFields({ d, token, vocab, onDone }) {
     images: d.proposed.images, problemNumber: d.proposedIds.problemNumber ?? '',
   })
   const [version, setVersion] = useState(d.updatedAt)
-  const [message, setMessage] = useState(d.authorMessage || '')
-  const [reason, setReason] = useState('')
-  const [rejecting, setRejecting] = useState(false)
   const [state, setState] = useState({ busy: false, error: '', saved: false, checks: [] })
   const update = (fields) => {
     setForm((current) => ({ ...current, ...fields }))
     setState((current) => ({ ...current, saved: false }))
   }
   const set = (field, value) => update({ [field]: value })
-  const act = async (action) => {
+  const act = async (action, { reason, message }) => {
     setState({ busy: true, error: '', saved: false, checks: [] })
     try {
       const result = await apiFetch(`/api/review/submissions/${d.id}/${action}`, { method: 'POST', token,
@@ -86,9 +120,7 @@ function ReviewFields({ d, token, vocab, onDone }) {
       <ProposalTextField label="Enunciado" value={form.enunciado} onChange={(value) => set('enunciado', value)} />
       {(d.proposed.solution || d.originalSolution) && <ProposalTextField solution label="Solución" value={form.solution} onChange={(value) => set('solution', value)} />}
       <ReviewImages images={form.images} onRemove={(id) => set('images', form.images.filter((entry) => entry.image !== id))} />
-      <button type="button" disabled={original} onClick={() => {
-        update({ enunciado: d.originalStatement, solution: d.originalSolution })
-      }} className="tp-button self-start bg-tp-surface px-3 text-sm font-bold disabled:opacity-50">Revertir a original</button>
+      <RevertButton disabled={original} onClick={() => update({ enunciado: d.originalStatement, solution: d.originalSolution })} />
       <VocabularyPicker topics={vocab.topics} tags={vocab.tags} value={{ topics: form.topics, tags: form.tags }} onChange={update} />
       <div className="flex flex-col gap-3">
         <label className="inline-flex min-h-11 items-center gap-3 text-sm font-bold">
@@ -106,21 +138,11 @@ function ReviewFields({ d, token, vocab, onDone }) {
           </>
         )}
       </div>
-      <label className="flex flex-col gap-2 text-sm font-bold">Mensaje para el autor (opcional)
-        <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={500} rows={2} placeholder="Ej.: ¡Gracias por tu problema!" className="tp-input font-normal" />
-      </label>
-      {state.error && <p role="alert" className="rounded-xl bg-tp-orange-soft p-3 font-semibold">{state.error}</p>}
-      {state.checks.some((check) => check.level !== 'info') && <Findings findings={state.checks.filter((check) => check.level !== 'info')} />}
-      {state.saved && <p role="status">Cambios guardados.</p>}
-      {rejecting && <label className="flex flex-col gap-2 text-sm font-bold">Motivo del rechazo
-        <textarea autoFocus value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} rows={2} className="tp-input font-normal" />
-      </label>}
-      <div className="flex flex-wrap gap-3">
-        <button type="button" onClick={() => act('approve')} className="tp-button bg-tp-mint px-4 font-bold">Aprobar</button>
-        <button type="button" onClick={() => act('save')} className="tp-button bg-tp-surface px-4 font-bold">Guardar cambios</button>
-        <button type="button" disabled={rejecting && reason.trim().length < 5} onClick={() => rejecting ? act('reject') : setRejecting(true)} className="tp-button bg-tp-coral px-4 font-bold disabled:opacity-50">{rejecting ? 'Confirmar rechazo' : 'Rechazar'}</button>
-        {rejecting && <button type="button" onClick={() => setRejecting(false)} className="min-h-11 px-2 underline">Cancelar</button>}
-      </div>
+      <ReviewActions initialMessage={d.authorMessage || ''} onAction={act} canSave>
+        <ReviewErrorNotice error={state.error} />
+        {state.checks.some((check) => check.level !== 'info') && <Findings findings={state.checks.filter((check) => check.level !== 'info')} />}
+        {state.saved && <p role="status">Cambios guardados.</p>}
+      </ReviewActions>
     </fieldset>
   )
 }
@@ -139,9 +161,7 @@ function SubmissionCard({ item, token, vocab, onDone }) {
       </div>
       {!open && <Proposal data={item} />}
       {!open && item.findings.some((f) => f.level !== 'info') && <Findings findings={item.findings.filter((f) => f.level !== 'info')} />}
-      <div>
-        <button type="button" aria-expanded={open} onClick={() => setOpen((value) => !value)} className="tp-button bg-tp-surface px-4 text-sm font-bold">{open ? 'Cerrar' : 'Revisar'}</button>
-      </div>
+      <ReviewToggle open={open} onClick={() => setOpen((value) => !value)} />
       {open && <ReviewForm id={item.id} token={token} vocab={vocab} onDone={onDone} />}
     </article>
   )
@@ -295,20 +315,69 @@ function SuggestionCard({ flag, token, onDone }) {
   )
 }
 
-// A proposed solution («Proponer una solución»): the problem to compare with,
-// the solution and its automatic checks. Accepting publishes it with credit
-// and gives its author points; rejecting needs a reason they will read.
-function SolutionCard({ item, token, onDone }) {
-  const decide = (action) => async (note) => {
-    if (action === 'reject' && note.length < 5) throw new Error('Escribe el motivo para rechazarla (mínimo 5 caracteres). La persona lo leerá.')
-    await apiFetch(`/api/solutions/${item.id}/${action}`, { method: 'POST', token, body: action === 'reject' ? { reason: note } : {} })
-    onDone()
+// What an «Edición» changes, word by word, against the published text (raw
+// LaTeX, so a fixed typo or a moved $ is easy to spot).
+function SolutionDiff({ before, after }) {
+  const parts = wordDiff(before, after)
+  if (!parts) return <p className="text-sm text-tp-ink-muted">El texto es demasiado largo para comparar aquí; abre el problema para ver la versión publicada.</p>
+  return (
+    <p className="whitespace-pre-wrap break-words rounded-[10px] bg-tp-paper p-3 font-mono text-sm leading-6">
+      {parts.map((part, index) => part.type === 'same'
+        ? <span key={index}>{part.text}</span>
+        : part.type === 'added'
+          ? <ins key={index} className="bg-tp-mint-soft no-underline"><span className="sr-only">[agregado: </span>{part.text}<span className="sr-only">]</span></ins>
+          : <del key={index} className="bg-tp-coral-soft"><span className="sr-only">[quitado: </span>{part.text}<span className="sr-only">]</span></del>)}
+    </p>
+  )
+}
+
+// A proposed solution («Proponer una solución») or an author's edit of their
+// published solution («Edición»): the problem to compare with, the solution
+// and its automatic checks. Accepting a new one publishes it with credit and
+// gives its author points; accepting an edit replaces the published text in
+// place. Rejecting needs a reason they will read.
+function SolutionReviewFields({ item, token, onDone }) {
+  const [body, setBody] = useState(item.body)
+  const [removed, setRemoved] = useState([])
+  const [state, setState] = useState({ busy: false, error: '', findings: [] })
+  const update = (value) => {
+    setBody(value)
+    setState({ busy: false, error: '', findings: [] })
   }
+  const act = async (action, { reason, message }) => {
+    setState({ busy: true, error: '', findings: [] })
+    try {
+      const version = item.kind === 'edit' ? item.version : undefined
+      await apiFetch(`/api/solutions/${item.id}/${action}`, { method: 'POST', token,
+        body: action === 'approve' ? { body, message, version, ...(removed.length ? { removeImages: removed } : {}) } : { reason, message, version } })
+      onDone()
+    } catch (error) {
+      setState({ busy: false, error: error.message, findings: error.data?.findings || [] })
+    }
+  }
+  return (
+    <fieldset disabled={state.busy} className="flex min-w-0 flex-col gap-5 border-t-2 border-dashed border-tp-rule pt-5">
+      <ProposalTextField solution label="Solución" value={body} onChange={update} />
+      <ReviewImages images={item.images?.filter((image) => !removed.includes(image.image))} onRemove={(id) => setRemoved((current) => [...current, id])} />
+      <RevertButton disabled={body === item.body && removed.length === 0} onClick={() => { update(item.body); setRemoved([]) }} />
+      <ReviewActions onAction={act}>
+        <ReviewErrorNotice error={state.error} />
+        {state.findings.length > 0 && <Findings findings={state.findings} />}
+      </ReviewActions>
+    </fieldset>
+  )
+}
+
+function SolutionCard({ item, token, onDone }) {
+  const [open, setOpen] = useState(false)
+  const isEdit = item.kind === 'edit'
   const href = item.problem ? `/entrenamiento/problemas/${item.problem.id}` : null
   return (
     <article className="tp-card-soft flex flex-col gap-3 bg-tp-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <span className="tp-pill bg-tp-violet-soft text-xs">Solución</span>
+        {isEdit && <span className="tp-pill bg-tp-sky-soft text-xs">Edición</span>}
+        {item.conflict && <span className="tp-pill bg-tp-orange-soft text-xs">Conflicto</span>}
         <span className="text-sm text-tp-ink-muted">@{item.author ?? 'cuenta eliminada'} · {fechaHora(item.createdAt)}</span>
       </div>
       <h3 className="font-display text-[19px] font-extrabold leading-snug">
@@ -320,16 +389,26 @@ function SolutionCard({ item, token, onDone }) {
           <MathText text={item.problem.enunciado} className="tp-reading-text whitespace-pre-wrap break-words pb-2 leading-7" />
         </details>
       )}
-      <MathText text={item.body} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
-      <Findings findings={item.findings} />
-      <CloseActions
-        noteLabel="Motivo (obligatorio para rechazar)"
-        placeholder="Por ejemplo: falta justificar el caso n = 2"
-        actions={[
-          { label: 'Aceptar y publicar', tone: 'bg-tp-mint text-tp-ink', run: decide('approve') },
-          { label: 'Rechazar', tone: 'bg-tp-surface text-tp-ink', run: decide('reject') },
-        ]}
-      />
+      {isEdit && <p className="text-sm leading-6 text-tp-ink-soft">Quien la escribió cambió su solución ya publicada. Si la apruebas, reemplaza la versión publicada (se conservan comentarios y crédito); si la rechazas, no cambia nada público.</p>}
+      {item.conflict && <p className="rounded-[10px] bg-tp-orange-soft p-3 text-sm leading-6"><strong>Conflicto:</strong> un editor cambió la versión publicada después de que se envió esta edición. Compara con la versión publicada actual antes de aprobar: al aprobar, esta edición la reemplaza.</p>}
+      {isEdit && (
+        <details className="rounded-[10px] border-2 border-dashed border-tp-rule px-4 py-2">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-bold">Ver diferencias con la versión publicada</summary>
+          <div className="flex flex-col gap-3 pb-2">
+            <SolutionDiff before={item.current} after={item.body} />
+            <p className="text-xs font-black uppercase tracking-[0.12em] text-tp-ink-muted">Versión publicada</p>
+            <MathText text={item.current} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
+            <ReviewImages images={item.currentImages} />
+          </div>
+        </details>
+      )}
+      {!open && <>
+        <MathText text={item.body} className="tp-reading-text whitespace-pre-wrap break-words leading-7" />
+        <ReviewImages images={item.images} />
+        <Findings findings={item.findings} />
+      </>}
+      <ReviewToggle open={open} onClick={() => setOpen((value) => !value)} />
+      {open && <SolutionReviewFields key={item.version} item={item} token={token} onDone={onDone} />}
     </article>
   )
 }

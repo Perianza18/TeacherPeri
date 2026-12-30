@@ -44,6 +44,22 @@ export function examPathLabel(id, folders) {
   return names.length > 1 ? names.slice(1) : names
 }
 
+// A 4-digit year written as its own word inside a folder name: «2026» in
+// «OMM 2026» or «Final 2026», but not in «Grupo 20261».
+const YEAR_WORD = /(?<![\p{L}\p{N}])((?:19|20)\d{2})(?![\p{L}\p{N}])/u
+export const BARE_YEAR = /^(19|20)\d{2}$/
+
+export function yearInName(name) {
+  return YEAR_WORD.exec(String(name ?? ''))?.[1] ?? null
+}
+
+// The exam year of a folder path: the deepest name that is a year («2026»),
+// else the deepest name that contains one («OMM 2026»), else null.
+export function pathYear(names) {
+  const reversed = [...(names || [])].reverse()
+  return reversed.find((name) => BARE_YEAR.test(name)) ?? reversed.map(yearInName).find(Boolean) ?? null
+}
+
 // Validates a proposed folder name. Returns { name } or { error }.
 export function parseFolderName(input) {
   const name = typeof input === 'string' ? input.replace(/\s+/g, ' ').trim() : ''

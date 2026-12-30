@@ -2,66 +2,110 @@
 
 English · **[Español](README.es.md)**
 
-TeacherPeri is a free, Spanish-language website for students preparing for math
-olympiads, starting with the Mexican Math Olympiad (OMM). It brings theory,
-problems, practice exams and guided study paths together in one place, so anyone
-can train without hunting for material.
+**A free, Spanish-language training site for math olympiad students.**
+Theory, problems, past exams and guided study paths, in one place.
 
-- **Live site:** https://www.teacherperi.com
-- **API:** https://teacherperi-api.onrender.com (for example `/api/problems`)
+**[Visit www.teacherperi.com](https://www.teacherperi.com)**
 
-Rutas can have several temas. Use Todas or filter by Álgebra, Combinatoria, Geometría, Teoría de números, Demostraciones (proof methods and strategies), or General (training and olympiad orientation). Exams keep text search and folder browsing. Both sections have retired etiquetas. [Ruta → temas](docs/RUTAS_TEMAS.md).
+![TeacherPeri home page, with the problem of the day](docs/images/home.webp)
 
-## What's on the site
+## Why we built it
 
-| Section | What it does | Status |
-| --- | --- | --- |
-| Inicio | Home page with «Problema del día» | Done |
-| Rutas | Ordered study paths with progress. The OMM Ruta has Preparación and 5 ciclos | Partial: Preparación and Ciclo 1 are complete; all 14 Ciclo 2 lessons are written in the new format in the code and wait to be published |
-| Entrenamiento | Libraries: Problemas (56), Teoría (37 lessons), Exámenes (3), Listas (6) and Recursos externos (3). Problems are filed by área › subtema; each subtema belongs to one área and the search forgives accents, signs and small typos ([CONTENT.md](docs/CONTENT.md#áreas-and-subtemas)) | Done. The code holds 49 lessons in the new lesson format (everything before Ciclo 3); the live site shows them once they are published |
-| Community | Comments, proposing problems, suggestions and reports, moderation and review. Editors can revise LaTeX, restore the original and send the proposer a note. Community exam titles default to «Problema N». [Review flow](docs/SUBMISSIONS.md#review-editors-and-admins) | Done. Forum and @mentions are planned |
-| Mi Espacio | Profile, «Guardados» (collections), following, «Lo resolví» and the solved list, «Buscar usuarios», badges | Done ([PROFILES.md](docs/PROFILES.md)) |
-| Experiencias, Equipo, Universidad | Blog, team, university guides | Planned («Próximamente» today) |
+Good olympiad material in Spanish is scattered across PDFs, old web pages and
+personal folders. We trained for the Mexican Math Olympiad (OMM) that way, and
+TeacherPeri is the site we wish we had found when we started. Anyone can read
+everything without an account.
 
-Every feature, with what works today and what is planned:
-[docs/FEATURES.md](docs/FEATURES.md).
+On the live site in December 2026:
 
-## Tech in one line
+| Problems | Exams | Theory lessons | Exercise lists |
+| --- | --- | --- | --- |
+| 1,300+ | 177 | 49 | 49 |
 
-React 19 + Vite + Tailwind CSS v4 (website) · Express 5 + Mongoose (API) ·
-MongoDB Atlas (database) · KaTeX (math) · hosted on Vercel and Render.
+## What you can do on it
 
-## Run it locally
+- **Follow a study path.** The OMM path orders the lessons and saves your progress.
+- **Search problems** by area, subtopic or keyword. The search accepts missing
+  accents and small typos, so «pitagoras» and «casilas» both work.
+- **Read illustrated lessons** with definitions, proofs, figures and practice.
+- **Practice with past exams**, including Mexican regionals, OMCC and PAGMO.
+- **Take part.** Students propose problems and solutions, comment, save
+  collections, earn badges and appear in the weekly rankings.
+- **Run the site as a team.** Editors review proposals, handle reports and fix
+  content from their own panel, and every direct edit is recorded.
+
+| A theory lesson | The problem library |
+| --- | --- |
+| ![Lesson on Ceva's theorem with a figure](docs/images/lesson.webp) | ![Problem cards with rendered math](docs/images/problems.webp) |
+
+## How it is built
+
+```
+Browser ──► React site (Vercel) ──► Express API (Render) ──► MongoDB Atlas
+```
+
+| Part | Tools |
+| --- | --- |
+| Website | React 19, React Router, Vite, Tailwind CSS v4, KaTeX |
+| API | Node.js, Express 5, Mongoose, JSON Web Tokens |
+| Database | MongoDB Atlas |
+| Tests | Vitest, Supertest, Playwright, GitHub Actions |
+
+Some parts worth a look in the code:
+
+- **Permissions checked on the server.** There are three roles and one permission
+  table. The API reads the role from the database on every request, so a role
+  change applies at once. ([permissions.js](server/src/lib/permissions.js))
+- **One review flow, two ways in.** The team panel and a command-line tool share
+  the same review code, and the tool can show each change before saving it.
+  ([service.js](server/src/lib/review/service.js))
+- **Typo-tolerant search.** Topic matching uses an edit distance that also counts
+  swapped letters, with a limit that depends on word length.
+  ([topicMatch.js](src/lib/topicMatch.js))
+- **Exams that build themselves.** When a problem is approved, moved or
+  renumbered, the exam for its folder updates too.
+  ([examSync.js](server/src/lib/examSync.js))
+- **Guarded content imports.** Scripts preview their changes by default, ask for
+  the database name before writing, and save the import in one transaction.
+  ([import-mvp-content.js](server/src/migrations/import-mvp-content.js))
+- **Tests at three levels.** More than 600 unit and database tests, plus browser
+  tests that run at desktop and phone sizes. GitHub Actions runs them on every push.
+
+[ARCHITECTURE.md](docs/ARCHITECTURE.md) covers the folders, API and data model.
+
+## Who builds it
+
+- **Elías Perianza Robles**: [GitHub](https://github.com/Perianza18) ·
+  [portfolio](https://www.teacherperi.com/equipo/elias/recruiter?lang=en)
+- **Catherine González**: [GitHub](https://github.com/catherinegd7) ·
+  [team page](https://www.teacherperi.com/equipo/catherine)
+
+## What comes next
+
+Later cycles of the OMM path, a blog by past olympians («Experiencias») and a
+guide to applying to universities abroad. These pages say «Próximamente» today.
+
+## Run it on your computer
 
 You need Node 22.13 or newer, npm and MongoDB.
 
 ```sh
 npm ci
-cp .env.example .env          # then set JWT_SECRET (see docs/DEVELOPMENT.md)
-npm run server                # API on http://localhost:4000
-npm run dev                   # website on http://localhost:5173 (second terminal)
+cp .env.example .env     # then set JWT_SECRET
+npm run server           # API on http://localhost:4000
+npm run dev              # website on http://localhost:5173, in a second terminal
 ```
 
-To see real content locally, follow [docs/LOCAL_MVP.md](docs/LOCAL_MVP.md).
-Setup, tests and every npm script: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+The database starts empty. [DEVELOPMENT.md](docs/DEVELOPMENT.md) explains how to
+[load the real content](docs/DEVELOPMENT.md#run-the-site-with-the-real-content), run the tests and deploy.
 
-## Documentation
+## More documentation
 
-| Read this | To learn |
+| Guide | What it covers |
 | --- | --- |
-| [FEATURES.md](docs/FEATURES.md) | Every feature, done or planned, and how the site works today |
-| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the code is split: folders, pages, API, data model |
-| [ROLES.md](docs/ROLES.md) | User, Editor and Admin: who can do what |
-| [PROFILES.md](docs/PROFILES.md) | Mi Espacio: profiles, privacy, «Guardados» (collections), solved problems, user search, following and badges |
-| [SUBMISSIONS.md](docs/SUBMISSIONS.md) | Community problems, exam folders, error reports and their review |
-| [CONTENT.md](docs/CONTENT.md) | How lessons, problems, lists, exams and Rutas are written and published |
-| [CONTENT_IMPORT.md](docs/CONTENT_IMPORT.md) | Loading official content into a database |
-| [DESIGN.md](docs/DESIGN.md) | The design guide every screen follows |
-| [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local setup, tests, npm scripts |
-| [LOCAL_MVP.md](docs/LOCAL_MVP.md) | A local database with the real content |
-| [DEPLOYMENT.md](docs/DEPLOYMENT.md) | How the live site is hosted and updated |
-| [CONTRIBUTING.md](docs/CONTRIBUTING.md) | Branches, pull requests and the rules every change follows |
-
-Each document has a Spanish version in [docs/es/](docs/es/).
-Older planning documents are kept in [docs/archive/](docs/archive/) for history;
-they do not describe the current site.
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Folders, pages, API and data model |
+| [DEVELOPMENT](docs/DEVELOPMENT.md) | Setup, tests, scripts and deployment |
+| [CONTENT](docs/CONTENT.md) | Writing, classifying and importing lessons, problems and exams |
+| [COMMUNITY](docs/COMMUNITY.md) | Roles, profiles, proposals, review and rankings |
+| [DESIGN](docs/DESIGN.md) | The design guide every screen follows |
+| [CONTRIBUTING](docs/CONTRIBUTING.md) | Branches, pull requests and rules |

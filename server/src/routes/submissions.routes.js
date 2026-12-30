@@ -13,7 +13,7 @@
 // DELETE /api/submissions/mine/:id       soft delete (an admin can restore it)
 //
 // Approving and rejecting are NOT endpoints: an admin does it with the review
-// script (server/src/scripts/review-submissions.js). See docs/SUBMISSIONS.md.
+// script (server/src/scripts/review-submissions.js). See docs/COMMUNITY.md.
 // ---------------------------------------------------------------------------
 
 import { Router } from 'express'

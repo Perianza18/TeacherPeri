@@ -9,6 +9,10 @@
 // come from the folder path:
 //   Exámenes › OMM › 2024                → «OMM 2024»
 //   Exámenes › OMM Estatal › Jalisco › 2023 → «OMM Estatal 2023 · Jalisco»
+//   Exámenes › OMM › OMM 2026             → «OMM 2026» (never «OMM · OMM 2026»)
+// Such a folder is the exam itself: one folder, one Exam. On the Exámenes page
+// a folder with no subfolders shows as an exam card, whatever its name
+// (src/lib/examBrowse.js).
 // When the folder runs out of problems the Exam is unpublished (draft), never
 // deleted, so it comes back with its other fields if a problem returns.
 //
@@ -26,17 +30,31 @@ import Category from '../models/Category.js'
 import Exam from '../models/Exam.js'
 import Problem from '../models/Problem.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
-import { examPathLabel, folderPath } from './examFolders.js'
+import { normalizeSlug } from '../models/content.js'
+import { BARE_YEAR, examPathLabel, folderPath, pathYear } from './examFolders.js'
 
-const YEAR = /^(19|20)\d{2}$/
+const squash = (text) => text.replace(/\s+/g, ' ').replace(/^[\s·,-]+|[\s·,-]+$/g, '')
+
+// «OMM Final» without its leading «OMM» (accents and case ignored) → «Final».
+function withoutLead(text, lead) {
+  const words = text.split(' ')
+  const count = lead.split(' ').length
+  return lead && words.length >= count && normalizeSlug(words.slice(0, count).join(' ')) === normalizeSlug(lead) ? squash(words.slice(count).join(' ')) : text
+}
 
 // competition, year and round for an Exam from the folder names below the
-// «Exámenes» root. The year is the last name that looks like a year; the
-// competition is the first other name; the rest becomes the round.
+// «Exámenes» root. The year is the deepest name that is a year, or else the
+// deepest one that contains a year («OMM 2026»); the competition is the first
+// other name; the rest becomes the round. A name never repeats what the
+// competition and year already say, so «OMM › OMM 2026» reads «OMM 2026»,
+// not «OMM · OMM 2026».
 export function examFieldsFromPath(names) {
-  const year = [...names].reverse().find((name) => YEAR.test(name)) ?? null
+  const year = pathYear(names)
+  const withoutYear = (name) => (year && !BARE_YEAR.test(name) ? squash(name.replace(new RegExp(`(?<![\\p{L}\\p{N}])${year}(?![\\p{L}\\p{N}])`, 'u'), ' ')) : name)
   const rest = names.filter((name) => name !== year)
-  return { competition: rest[0] ?? year ?? '', year, round: rest.slice(1).join(' · ') || null }
+  const competition = rest.length ? withoutYear(rest[0]) || rest[0] : (year ?? '')
+  const round = rest.slice(1).map((name) => withoutLead(withoutYear(name), competition)).filter(Boolean)
+  return { competition, year, round: round.join(' · ') || null }
 }
 
 // The card title, e.g. «OMM Estatal 2023 · Jalisco». Same rule as the page.

@@ -2,8 +2,8 @@
 
 **[English](../ARCHITECTURE.md)** · Español
 
-Cómo está organizado el código. Para saber qué hace cada función, ve
-[FEATURES.md](FEATURES.md).
+Cómo está organizado el código. Para cuentas, perfiles,
+propuestas y revisión, ve [COMMUNITY.md](COMMUNITY.md).
 
 ## Las tres partes
 
@@ -85,12 +85,14 @@ Todas las rutas están en `src/App.jsx`. Todo el texto visible está en español
 | `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | Pestaña «Recursos externos»: enlaces a otras organizaciones (OMM, IMO, NRICH), y la página de un recurso |
 | `/listas`, `/listas/:id` | Direcciones viejas: redirigen a `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | Las propuestas del usuario y la página para editar una |
-| `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: un perfil (pestañas en `?tab=`; seguidores, siguiendo y los resueltos del dueño en `?ver=`; búsqueda de usuarios en `?buscar=`) y una colección (ver [PROFILES.md](PROFILES.md)). Los enlaces viejos `/perfil/:username/listas/:id` redirigen |
-| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Páginas del equipo para editores y admins (ver [ROLES.md](ROLES.md#dónde-están-las-páginas-del-equipo)) |
+| `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: un perfil (pestañas en `?tab=`; seguidores, siguiendo y los resueltos del dueño en `?ver=`; búsqueda de usuarios en `?buscar=`) y una colección (ver [Mi Espacio (perfiles)](COMMUNITY.md#mi-espacio-perfiles)). Los enlaces viejos `/perfil/:username/listas/:id` redirigen |
+| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Páginas del equipo para editores y admins (ver [Roles y permisos](COMMUNITY.md#dónde-están-las-páginas-del-equipo)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Páginas del equipo solo para admins |
 | `/recursos` | Recursos externos |
 | `/contacto` | Formulario de contacto |
-| `/experiencias`, `/equipo`, `/estudia-en-el-extranjero`, `/sobre-mi`, `/colaboradores` | Páginas «Próximamente» |
+| `/rankings` | Rankings semanales |
+| `/equipo`, `/equipo/elias`, `/equipo/catherine` | Página del equipo y una página por persona. `/equipo/elias/recruiter` también abre la de Elías, y `/sobre-mi` redirige a `/equipo` |
+| `/experiencias`, `/estudia-en-el-extranjero`, `/colaboradores` | Páginas «Próximamente» |
 | `/dev/teoria-prueba` | Lección de prueba con todos los bloques (solo con `npm run dev`) |
 | cualquier otra | «Página no encontrada» |
 
@@ -101,7 +103,7 @@ dirección. Eso agrega la franja «En la Ruta» y el paso anterior y siguiente.
 
 Todas las rutas empiezan con `/api`. Leer contenido es público. Todo lo que
 escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
-(ver [ROLES.md](ROLES.md)).
+(ver [Roles y permisos](COMMUNITY.md#roles-y-permisos)).
 
 | Ruta | Endpoints |
 | --- | --- |
@@ -122,13 +124,17 @@ escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
 | `/api/notifications` | Con sesión: `GET /`, `POST /read` |
 | `/api/editor` | Editores y admins: `GET`/`PUT /problems/:id`, `GET`/`PUT /theory/:id`. Admins: `GET /revisions`, `GET /revisions/:id` |
 | `/api/review` | Editores y admins: `GET /`, `GET /folders`, `GET /submissions/:id`, `POST /submissions/:id/approve`, `POST /submissions/:id/reject`, `POST /folders/:id/approve`, `POST /folders/:id/reject`, `POST /folders/:id/rename` |
+| `/api/edicion` | Editores y admins (Panel › Edición): `GET /folders`, `POST /folders` (crear), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (cada uno es un modo de prueba que devuelve `changes` salvo con `apply: true`), `GET /problems?q=&folder=` (con cuántas soluciones publicadas tiene cada problema), `GET /solutions?q=&problem=` |
 | `/api/images` | Con sesión: `POST /` (el archivo de la imagen como cuerpo). Pública: `GET /:id` (en caché un año) |
-| `/api/users` | Admins: `GET /` (`?q=` para buscar), `PUT /:id/role` (solo `user` o `editor`) |
+| `/api/users` | Admins: `GET /` (`?q=` para buscar), `PUT /:id/role`, `PUT /:id/ranking` (si una cuenta del equipo aparece en los rankings) |
+| `/api/solutions` | Soluciones de la comunidad. Público: `GET /problem/:problemId`. Con sesión: `POST /`, `GET /mine`, `POST /:id/edit`, `DELETE /:id`. Editores y admins: `GET /pending`, `PUT /:id`, `POST /:id/approve`, `POST /:id/reject` |
+| `/api/rankings` | Público: `GET /` (`?type=problems\|solutions&period=week\|last`) |
+| `/api/exercise-lists` | Público: `GET /`, `GET /:slug` |
 | `/api/contact` | Con sesión: `POST /` |
 
 Editores y admins aprueban y rechazan propuestas en `/panel/revision` (`/api/review`) o
-con `npm run review`; los dos usan `server/src/lib/review/service.js` (ver
-[SUBMISSIONS.md](SUBMISSIONS.md)).
+con `npm run review`; los dos usan `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) agrega `server/src/lib/review/folders.js`, y `server/src/lib/folderMoves.js` mueve los créditos de los problemas cuando cambia la ruta de una carpeta (ver
+[Envíos, exámenes y revisión](COMMUNITY.md#envíos-exámenes-y-revisión)).
 
 **Límites:** cada dirección IP puede hacer, cada 15 minutos, 3000 lecturas
 (`GET`) a la API, 300 escrituras (`POST`, `PUT`, `DELETE`…), 2000 lecturas de
@@ -154,7 +160,7 @@ Los modelos están en `server/src/models/`.
   `PathReference`) o `Step`s, nunca ambos, y el mismo Path puede usarse en varias
   Rutas. Cada Path tiene uno o más `temas` (Álgebra, Combinatoria, Geometría,
   Teoría de números, Demostraciones o General; ver
-  [RUTAS_TEMAS.md](RUTAS_TEMAS.md)). `PathSection` agrega encabezados como los cinco ciclos. `RelatedPath`
+  [Temas por ruta](CONTENT.md#temas-por-ruta)). `PathSection` agrega encabezados como los cinco ciclos. `RelatedPath`
   agrega enlaces «También te puede interesar». El avance se guarda por usuario y
   por Path final (`PathCompletion`).
 - **Las carpetas** son registros `Category` en forma de árbol. Las carpetas de
@@ -175,7 +181,7 @@ Los modelos están en `server/src/models/`.
   descripción corta (`bio`).
 - **Mi Espacio:** `Follow` (quién sigue a quién), `UserList` y `UserListItem`
   (listas personales de problemas y lecciones), `ProblemSolve` («Lo resolví») y
-  `UserBadge` (insignias ganadas, nunca se quitan). Ver [PROFILES.md](PROFILES.md).
+  `UserBadge` (insignias ganadas, nunca se quitan). Ver [Mi Espacio (perfiles)](COMMUNITY.md#mi-espacio-perfiles).
 
 ## Reglas de seguridad dentro del código
 

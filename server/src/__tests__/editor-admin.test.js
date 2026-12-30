@@ -203,14 +203,21 @@ describe('Editores y admins: revisión en el sitio', () => {
   })
 })
 
-describe('Admins: nombrar editores', () => {
-  it('solo admins; solo se da Editor o Usuario; nunca admin desde el sitio', async () => {
+describe('Admins: administrar cuentas', () => {
+  it('solo admins; la búsqueda y el rol se combinan; los editores pueden ser promovidos', async () => {
     const { usuario, editor, admin } = await setup()
     expect((await request(app).get('/api/users').set(as(editor.token))).status).toBe(403)
     expect((await request(app).put(`/api/users/${usuario.user._id}/role`).set(as(editor.token)).send({ role: 'editor' })).status).toBe(403)
-    const list = await request(app).get('/api/users?q=lec').set(as(admin.token))
-    expect(list.body.map((u) => u.username)).toEqual(['lector'])
+    const list = await request(app).get('/api/users?q=lec&role=user').set(as(admin.token))
+    expect(list.body).toMatchObject({ items: [{ username: 'lector', role: 'user' }], total: 1 })
+    expect((await request(app).get('/api/users?q=lec&role=editor').set(as(admin.token))).body).toEqual({ items: [], total: 0 })
     expect((await request(app).put(`/api/users/${usuario.user._id}/role`).set(as(admin.token)).send({ role: 'admin' })).status).toBe(400)
+    const rolePath = `/api/users/${editor.user._id}/role`
+    expect((await request(app).put(rolePath).set(as(editor.token)).send({ role: 'admin' })).status).toBe(403)
+    expect((await request(app).put(rolePath).set(as(admin.token)).send({ role: 'admin' })).body.role).toBe('admin')
+    expect((await request(app).put(rolePath).set(as(admin.token)).send({ role: 'editor' })).body.role).toBe('editor')
+    expect(await ContentRevision.countDocuments({ targetType: 'user', target: editor.user._id })).toBe(2)
+    expect(await Notification.countDocuments({ user: editor.user._id, type: 'role-changed' })).toBe(2)
     const named = await request(app).put(`/api/users/${usuario.user._id}/role`).set(as(admin.token)).send({ role: 'editor' })
     expect(named.body.role).toBe('editor')
     // The new editor can edit right away (the role is read on every request).
@@ -220,10 +227,20 @@ describe('Admins: nombrar editores', () => {
 
   it('no se le puede quitar el rol a la última cuenta admin', async () => {
     const { admin, admin2 } = await setup()
+    expect((await request(app).put(`/api/users/${admin.user._id}/role`).set(as(admin.token)).send({ role: 'editor' })).status).toBe(403)
     expect((await request(app).put(`/api/users/${admin2.user._id}/role`).set(as(admin.token)).send({ role: 'editor' })).status).toBe(200)
     const last = await request(app).put(`/api/users/${admin.user._id}/role`).set(as(admin.token)).send({ role: 'user' })
     expect(last.status).toBe(409)
     expect((await User.findById(admin.user._id).lean()).role).toBe('admin')
+  })
+  it('con dos admins, solo una democión simultánea puede completarse', async () => {
+    const { admin, admin2 } = await setup()
+    const results = await Promise.all([
+      request(app).put(`/api/users/${admin2.user._id}/role`).set(as(admin.token)).send({ role: 'editor' }),
+      request(app).put(`/api/users/${admin.user._id}/role`).set(as(admin2.token)).send({ role: 'editor' }),
+    ])
+    expect(results.map((result) => result.status).sort()).toEqual([200, 403])
+    expect(await User.countDocuments({ role: 'admin' })).toBe(1)
   })
 })
 

@@ -28,8 +28,8 @@ describe('ruta temas', () => {
     }
   })
 
-  it('keeps both RUTAS_TEMAS tables in sync with the data', () => {
-    for (const file of ['docs/RUTAS_TEMAS.md', 'docs/es/RUTAS_TEMAS.md']) {
+  it('keeps both temas tables in sync with the data', () => {
+    for (const file of ['docs/CONTENT.md', 'docs/es/CONTENT.md']) {
       const rows = new Map(readFileSync(file, 'utf8').split('\n')
         .map((line) => /^\| (.+?) \| `([a-z0-9-]+)` \| (.+?) \|$/.exec(line))
         .filter(Boolean)

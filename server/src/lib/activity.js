@@ -17,6 +17,9 @@ const VERBS = {
   applied: 'marcó como aplicada',
   dismissed: 'descartó',
   merged: 'unió',
+  deleted: 'eliminó',
+  created: 'creó',
+  moved: 'movió',
 }
 
 export async function recordReview({ targetType, target, targetLabel, reviewer, action, summary, note = null }) {

@@ -25,10 +25,11 @@ import { can, roleOf } from '../permissions.js'
 import { recordReview } from '../activity.js'
 import { awardBadges } from '../badges.js'
 import { folderPath, parseFolderName } from '../examFolders.js'
-import { parseProposal, derivedProblemFields, proposalFromProblem, statementImages, vocabulary } from '../submissions.js'
+import { parseProposal, derivedProblemFields, proposalFromProblem, proposalImages, submissionImages, vocabulary } from '../submissions.js'
 import { personView, PERSON_FIELDS } from '../personView.js'
 import { imageUrl } from '../images.js'
 import { examFolderMap, examFoldersOfProblem, folderAndDescendants, syncFolderExams, syncProblemExams } from '../examSync.js'
+import { applyProblemUpdates, folderLabel, problemUpdatesFor, siblingNamed as folderNamed, updateLines, withFolders } from '../folderMoves.js'
 import { hasErrors, runSubmissionChecks } from './checks.js'
 import { existingTopicNamed, parseTopicName, rootOf } from '../topics.js'
 
@@ -89,7 +90,7 @@ function describeProposal(proposal, ctx) {
     examFolder: proposal.examFolder ? folderPath(proposal.examFolder, ctx.foldersById).join(' › ') : null,
     examFolderStatus: proposal.examFolder ? ctx.foldersById.get(String(proposal.examFolder))?.reviewStatus ?? 'missing' : null,
     problemNumber: proposal.problemNumber ?? null,
-    images: statementImages(proposal.images).map((entry) => ({ ...entry, url: imageUrl(entry.image) })),
+    images: proposalImages(proposal.images).map((entry) => ({ ...entry, url: imageUrl(entry.image) })),
   }
 }
 
@@ -137,7 +138,10 @@ export async function showSubmission(ref) {
   const ctx = await reviewContext(problem?._id)
   const proposed = describeProposal(submission.proposed, ctx)
   const live = problem?.publicationStatus === 'published' ? describeProposal(proposalFromProblem(problem, ctx.foldersById), ctx) : null
-  const changedFields = live ? Object.keys(proposed).filter((key) => JSON.stringify(proposed[key]) !== JSON.stringify(live[key])) : []
+  const compared = live && !submission.proposed.includesSolutionImages
+    ? { ...live, images: live.images.filter((entry) => entry.placement === 'statement') }
+    : live
+  const changedFields = compared ? Object.keys(proposed).filter((key) => JSON.stringify(proposed[key]) !== JSON.stringify(compared[key])) : []
   return {
     id: String(submission._id),
     status: submission.status,
@@ -216,13 +220,13 @@ function pendingAncestors(folderId, ctx) {
   return chain
 }
 
-async function notify(userId, type, problem, message) {
-  await Notification.create({ user: userId, type, problem: problem._id, message })
+export async function notifyAuthor(user, type, problem, message, { note = '', link } = {}) {
+  await Notification.create({ user, type, problem, link, message: message + (note ? `\n${note}` : '') })
 }
 
 // An accepted problem or an applied suggestion is worth points (lib/levels.js):
 // recount them now so the author's frame changes right away.
-async function refreshPoints(userId) {
+export async function refreshPoints(userId) {
   const user = userId ? await User.findById(userId).select('role').lean() : null
   if (user) await awardBadges(user)
 }
@@ -237,9 +241,9 @@ function checkVersion(submission, updatedAt) {
 
 function reviewProposal(input, submission, fixes, ctx) {
   if (!input) return applyFixes(submission.proposed.toObject(), fixes, ctx)
-  const parsed = parseProposal(input)
+  const parsed = parseProposal({ ...input, includesSolutionImages: submission.proposed.includesSolutionImages })
   if (parsed.error) throw new ReviewError(parsed.error)
-  const existing = statementImages(submission.proposed.images)
+  const existing = proposalImages(submission.proposed.images)
   const keep = new Set(parsed.proposal.images.map((entry) => entry.image))
   if (parsed.proposal.images.some((entry) => !existing.some((old) => old.image === entry.image))) {
     throw new ReviewError('Solo puedes conservar o quitar imágenes de este envío.')
@@ -247,7 +251,7 @@ function reviewProposal(input, submission, fixes, ctx) {
   return { ...parsed.proposal, images: existing.filter((entry) => keep.has(entry.image)) }
 }
 
-function messageForAuthor(message) {
+export function messageForAuthor(message) {
   if (typeof message !== 'string' || message.trim().length > 500) throw new ReviewError('El mensaje debe tener hasta 500 caracteres.')
   return message.trim()
 }
@@ -268,7 +272,7 @@ export async function saveReview({ ref, reviewer, input, message, updatedAt }) {
 // Atlas can commit publication, review history and notification together.
 // Standalone development databases use the submission's optimistic version.
 mongoose.set('transactionAsyncLocalStorage', true)
-function decision(options, action) {
+export function decision(options, action) {
   const topology = mongoose.connection.client?.topology?.description.type
   if (options.apply && ['ReplicaSetWithPrimary', 'Sharded'].includes(topology)) {
     return mongoose.connection.transaction(() => action(options))
@@ -316,9 +320,7 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
     ...(input || submission.originalSolution !== undefined || proposal.solution ? { solution: proposal.solution || undefined } : {}),
     topics: proposal.topics,
     tags: proposal.tags,
-    // The statement pictures come from the proposal; pictures an editor put in
-    // the solution stay.
-    images: [...statementImages(proposal.images), ...(problem.images || []).filter((entry) => entry.placement === 'solution').map((entry) => ({ image: entry.image, alt: entry.alt, placement: 'solution' }))],
+    images: submissionImages(proposal, problem.images),
     ...derived,
     ...(fixes.difficulty ? { difficulty: fixes.difficulty } : {}),
     sourceAttribution: fixes.attribution || (keepCredit ? problem.sourceAttribution : autoCredit),
@@ -344,7 +346,7 @@ async function approve({ ref, reviewer, fixes = {}, input, message, updatedAt, a
     for (const folder of folders) await Category.updateOne({ _id: folder._id, reviewStatus: 'pending' }, { reviewStatus: 'approved', reviewedBy: reviewer._id, reviewedAt: now })
     await problem.save()
     await syncProblemExams(before, problem)
-    await notify(submission.author, 'submission-approved', problem, (submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`) + (note ? `\n${note}` : ''))
+    await notifyAuthor(submission.author, 'submission-approved', problem._id, submission.kind === 'edit' ? `Tus cambios a ${problem.codigo} ya están publicados.` : `Tu problema ${problem.codigo} fue aprobado y ya está publicado.`, { note })
     await refreshPoints(submission.author)
     const folderNote = folders.length ? ` También aprobó la carpeta «${folderPath(proposal.examFolder, ctx.foldersById).join(' › ')}».` : ''
     await recordReview({
@@ -371,7 +373,7 @@ async function reject({ ref, reviewer, reason, message, updatedAt, apply = false
   if (apply) {
     submission.set({ status: 'rejected', reason: text, authorMessage: note, reviewedBy: reviewer._id, reviewedAt: new Date() })
     await submission.save()
-    await notify(submission.author, 'submission-rejected', problem, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}` + (note ? `\n${note}` : ''))
+    await notifyAuthor(submission.author, 'submission-rejected', problem._id, `${submission.kind === 'edit' ? `Tus cambios a ${problem.codigo}` : `Tu problema ${problem.codigo}`} no se aprobaron: ${text}`, { note })
     await recordReview({
       targetType: 'problem', target: submission.problem, targetLabel: `${problem?.codigo ?? 'Problema'} «${problem?.titulo ?? ''}»`, reviewer, action: 'rejected',
       summary: `${submission.kind === 'edit' ? 'los cambios propuestos a' : 'el problema nuevo'} ${problem?.codigo ?? ''}.`, note: text,
@@ -424,17 +426,32 @@ export async function rejectFolder({ ref, reviewer, reason, apply = false }) {
   return { mode: apply ? 'applied' : 'dry-run', changes }
 }
 
-export async function renameFolder({ ref, name, reviewer, apply = false }) {
+// Works on pending and approved folders (Revisión and Panel › Edición). The
+// automatic credit of the problems inside it and below it («USAMO › USAMO
+// 2021. Propuesto por @ana.») takes the new name too (lib/folderMoves.js).
+export const renameFolder = (options) => decision(options, rename)
+
+async function rename({ ref, name, reviewer, apply = false }) {
   assertReviewer(reviewer, 'folders:review')
   const parsed = parseFolderName(name)
   if (parsed.error) throw new ReviewError(parsed.error)
   const { folder, ctx } = await findFolder(ref)
+  if (parsed.name === folder.name) throw new ReviewError('Escribe un nombre distinto al actual.')
+  if (folderNamed(parsed.name, folder.parent, ctx.foldersById, [folder._id])) throw new ReviewError('Ya existe una carpeta con ese nombre en este lugar.')
   const before = folderPath(folder._id, ctx.foldersById).join(' › ')
-  const changes = [`rename «${before}» to «${parsed.name}»`, 'titles of problems already published in this folder keep their old text until they are edited', 'the Exámenes cards of this folder and the ones inside it take the new name']
+  const inside = folderAndDescendants(folder._id, ctx.foldersById)
+  const after = withFolders(ctx.foldersById, { [folder._id]: { name: parsed.name } })
+  const updates = await problemUpdatesFor(inside, ctx.foldersById, after)
+  const changes = [
+    `Renombrar «${before}» a «${parsed.name}».`,
+    ...updateLines(updates),
+    `Las tarjetas de Exámenes de ${folderLabel(folder._id, after)}${inside.length > 1 ? ' y sus subcarpetas' : ''} toman el nombre nuevo.`,
+  ]
   if (apply) {
     const doc = await Category.findById(folder._id)
     doc.name = parsed.name
     await doc.save()
+    await applyProblemUpdates(updates)
     const map = await examFolderMap()
     await syncFolderExams(folderAndDescendants(folder._id, map), { foldersById: map })
     await recordReview({ targetType: 'folder', target: folder._id, targetLabel: `«${before}»`, reviewer, action: 'renamed', summary: `la carpeta de examen «${before}» a «${parsed.name}».` })

@@ -33,6 +33,7 @@ import flagsRoutes from './routes/flags.routes.js'
 import notificationsRoutes from './routes/notifications.routes.js'
 import editorRoutes from './routes/editor.routes.js'
 import reviewRoutes from './routes/review.routes.js'
+import edicionRoutes from './routes/edicion.routes.js'
 import usersRoutes from './routes/users.routes.js'
 import profilesRoutes from './routes/profiles.routes.js'
 import userListsRoutes from './routes/userLists.routes.js'
@@ -147,6 +148,7 @@ app.use('/api/flags', flagsRoutes)
 app.use('/api/notifications', notificationsRoutes)
 app.use('/api/editor', editorRoutes)
 app.use('/api/review', reviewRoutes)
+app.use('/api/edicion', edicionRoutes)
 app.use('/api/users', usersRoutes)
 app.use('/api/profiles', profilesRoutes)
 app.use('/api/my-lists', userListsRoutes)

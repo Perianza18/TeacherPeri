@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import request from 'supertest'
+import sharp from 'sharp'
+import { Types } from 'mongoose'
 import app from '../app.js'
 import ContentRevision from '../models/ContentRevision.js'
 import Flag from '../models/Flag.js'
@@ -7,14 +9,16 @@ import Notification from '../models/Notification.js'
 import SolutionProposal from '../models/SolutionProposal.js'
 import User from '../models/User.js'
 import UserBadge from '../models/UserBadge.js'
+import { unreferenced } from '../lib/images.js'
+import { runReviewCommand } from '../scripts/review-submissions.js'
 import { account, as, content } from './profile-helpers.js'
 
 const BODY = 'Por casillas: hay 3 colores y 4 calcetines, así que dos coinciden. $3+1=4$.'
 const propose = (token, body) => request(app).post('/api/solutions').set(as(token)).send(body)
 
 async function setup() {
-  const { problem, draft } = await content()
-  return { problem, draft, ana: await account('ana'), beto: await account('beto'), editor: await account('edith', 'editor') }
+  const { problem, other, draft } = await content()
+  return { problem, other, draft, ana: await account('ana'), beto: await account('beto'), editor: await account('edith', 'editor') }
 }
 
 describe('Proponer una solución', () => {
@@ -56,7 +60,7 @@ describe('Proponer una solución', () => {
     expect(await UserBadge.exists({ user: ana.user._id, badge: 'solutions-1' })).toBeTruthy()
     expect((await User.findById(ana.user._id).lean()).points).toBe(25)
     const profile = await request(app).get('/api/profiles/ana')
-    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 5 } })
+    expect(profile.body.level).toMatchObject({ points: 25, frame: 'lapiz', next: { id: 'bronce', remaining: 75 } })
     expect(profile.body.stats.solutions).toBe(1)
   })
 
@@ -76,6 +80,101 @@ describe('Proponer una solución', () => {
     expect((await request(app).delete(`/api/solutions/${b.body.id}`).set(as(ana.token))).status).toBe(404)
     expect((await request(app).delete(`/api/solutions/${b.body.id}`).set(as(beto.token))).status).toBe(200)
     expect((await SolutionProposal.findById(b.body.id).lean()).status).toBe('withdrawn')
+  })
+
+  it('publica la edición con crédito, conserva el texto exacto y entrega mensajes en ambas decisiones', async () => {
+    const { problem, ana, beto, editor } = await setup()
+    const admin = await account('admin', 'admin')
+    const problemId = String(problem._id)
+    const original = `  ${BODY}\n\n`
+    const edited = BODY.replace('$3+1=4$', '$4>3$')
+    const { body: { id } } = await propose(ana.token, { problemId, body: original })
+    const approve = (token, body) => request(app).post(`/api/solutions/${id}/approve`).set(as(token)).send(body)
+    const reject = (id, token, body) => request(app).post(`/api/solutions/${id}/reject`).set(as(token)).send(body)
+    const message = 'Gracias por tu explicación.'
+    const reason = 'Falta justificar el último paso.'
+
+    expect((await approve(ana.token, { body: edited, message })).status).toBe(403)
+    expect((await reject(id, ana.token, { reason, message })).status).toBe(403)
+    expect((await approve(editor.token, { body: `${edited} $x`, message })).status).toBe(400)
+    expect((await approve(editor.token, { body: edited, message: 'a'.repeat(501) })).status).toBe(400)
+    const pending = await request(app).get('/api/solutions/pending').set(as(editor.token))
+    expect(pending.body.items[0].body).toBe(original)
+
+    expect((await approve(editor.token, { body: edited, message: ` ${message} ` })).status).toBe(200)
+    expect((await approve(admin.token, { body: original, message })).status).toBe(404)
+    expect(await SolutionProposal.findById(id).lean()).toMatchObject({ body: original, reviewedBody: edited, authorMessage: message })
+    const published = await request(app).get(`/api/solutions/problem/${problemId}`)
+    expect(published.body.items[0]).toMatchObject({ body: edited, author: { username: 'ana', avatar: 'a04' } })
+    expect(published.body.items[0]).not.toHaveProperty('authorMessage')
+    const notices = await Notification.find({ user: ana.user._id, type: 'solution-approved' }).lean()
+    expect(notices).toHaveLength(1)
+    expect(notices[0].message).toContain(`\n${message}`)
+
+    const sent = await propose(beto.token, { problemId, body: BODY })
+    expect((await reject(sent.body.id, admin.token, { reason, message })).status).toBe(200)
+    const notice = await Notification.findOne({ user: beto.user._id, type: 'solution-rejected' }).lean()
+    expect(notice.message).toContain(`${reason}\n${message}`)
+  })
+})
+
+describe('Imágenes en soluciones', () => {
+  const png = () => sharp({ create: { width: 16, height: 16, channels: 3, background: '#ddd' } }).png().toBuffer()
+  const upload = (token, buffer, type = 'image/png') => request(app).post('/api/images').set(as(token)).set('Content-Type', type).send(buffer)
+  const attachment = async (token, alt) => ({ image: (await upload(token, await png())).body._id, alt })
+
+  it('aplica tipo, tamaño, cantidad, descripción y propiedad usando las imágenes compartidas', async () => {
+    const { problem, ana, beto } = await setup()
+    const submit = (images) => propose(ana.token, { problemId: String(problem._id), body: BODY, images })
+    const buffer = await png()
+    expect((await upload(ana.token, Buffer.concat([buffer, Buffer.alloc(5 * 1024 * 1024)]))).status).toBe(413)
+    expect((await upload(ana.token, Buffer.from('<svg></svg>'), 'image/svg+xml')).status).toBe(415)
+    const first = await attachment(ana.token, 'Figura uno')
+    const foreign = await attachment(beto.token, 'Figura de otra cuenta')
+    expect((await submit([{ ...first, alt: ' ' }])).status).toBe(400)
+    expect((await submit([foreign])).status).toBe(403)
+    expect((await submit([first, first])).status).toBe(400)
+    const valid = [first]
+    for (const n of [2, 3, 4, 5]) valid.push(await attachment(ana.token, `Figura ${n}`))
+    expect((await submit(valid)).body.error).toMatch(/máximo 4 imágenes/)
+    expect((await submit(valid.slice(0, 4))).status).toBe(201)
+  })
+
+  it('conserva adjuntos en Revisión, publicación, edición del autor y Edición del equipo', async () => {
+    const { problem, ana, editor } = await setup()
+    const problemId = String(problem._id)
+    const a = await attachment(ana.token, 'Figura original')
+    const b = await attachment(ana.token, 'Figura descartada')
+    const c = await attachment(ana.token, 'Figura añadida')
+    const { body: { id } } = await propose(ana.token, { problemId, body: BODY, images: [a, b] })
+    const decide = (body) => request(app).post(`/api/solutions/${id}/approve`).set(as(editor.token)).send(body)
+    const pending = async () => (await request(app).get('/api/solutions/pending').set(as(editor.token))).body.items[0]
+    const published = async () => (await request(app).get(`/api/solutions/problem/${problemId}`)).body.items[0]
+
+    expect((await pending()).images).toMatchObject([a, b])
+    const cli = await runReviewCommand({ command: 'solutions' })
+    expect(cli[0].images[0]).toMatchObject({ ...a, url: `/api/images/${a.image}` })
+    expect(await unreferenced([a.image, b.image].map((id) => new Types.ObjectId(id)))).toEqual([])
+    expect((await decide({ removeImages: [c.image] })).status).toBe(400)
+    expect((await decide({ removeImages: [b.image] })).status).toBe(200)
+    expect((await published()).images).toMatchObject([a])
+    expect((await request(app).get(`/api/images/${a.image}`)).headers['content-type']).toBe('image/webp')
+
+    const edit = (token, images) => request(app).post(`/api/solutions/${id}/edit`).set(as(token)).send({ body: BODY, images })
+    expect((await edit(editor.token, [a, c])).status).toBe(403)
+    expect((await edit(ana.token, [a, c])).status).toBe(200)
+    expect((await published()).images).toMatchObject([a])
+    const draft = await pending()
+    expect(draft.images).toMatchObject([a, c])
+    expect((await decide({ version: draft.version })).status).toBe(200)
+    expect((await published()).images).toMatchObject([a, c])
+
+    const direct = (token, images) => request(app).put(`/api/solutions/${id}`).set(as(token)).send({ body: BODY, images })
+    expect((await direct(ana.token, [a])).status).toBe(403)
+    const queue = await request(app).get(`/api/edicion/solutions?problem=${problemId}`).set(as(editor.token))
+    expect(queue.body.items[0].images).toMatchObject([a, c])
+    expect((await direct(editor.token, [])).status).toBe(200)
+    expect((await published()).images).toEqual([])
   })
 })
 
@@ -97,7 +196,7 @@ describe('Puntos y marcos', () => {
     const { ana } = await setup()
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'oro' })).status).toBe(403)
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'arcoiris' })).status).toBe(400)
-    await User.updateOne({ _id: ana.user._id }, { points: 120 })
+    await User.updateOne({ _id: ana.user._id }, { points: 600 })
     const me = await request(app).get('/api/auth/me').set(as(ana.token))
     expect(me.body.user.frame).toBe('plata')
     const saved = await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'bronce' })
@@ -151,14 +250,14 @@ describe('Avatares que se compran con puntos', () => {
   })
 
   it('se compra con el saldo; gastar no baja el marco y no se puede usar sin comprar', async () => {
-    const { problem, ana, editor } = await setup()
+    const { problem, other, ana, editor } = await setup()
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ avatar: 'gato-de-traje' })).status).toBe(403)
     expect((await buy(ana.token, 'gato-de-traje')).status).toBe(403)
     expect((await buy(ana.token, 'no-existe')).status).toBe(404)
 
-    // Two accepted solutions: 50 points.
-    for (const body of [BODY, `${BODY} Bis.`]) {
-      const sent = await propose(ana.token, { problemId: String(problem._id), body })
+    // Two accepted solutions, to two problems: 50 points.
+    for (const target of [problem, other]) {
+      const sent = await propose(ana.token, { problemId: String(target._id), body: BODY })
       await request(app).post(`/api/solutions/${sent.body.id}/approve`).set(as(editor.token))
     }
     const bought = await buy(ana.token, 'gato-pensando')
@@ -169,7 +268,7 @@ describe('Avatares que se compran con puntos', () => {
 
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ avatar: 'gato-pensando' })).status).toBe(200)
     const profile = await request(app).get('/api/profiles/ana').set(as(ana.token))
-    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'bronce' } })
+    expect(profile.body).toMatchObject({ avatar: 'gato-pensando', unlockedAvatars: ['gato-pensando'], level: { points: 50, balance: 10, frame: 'lapiz' } })
     // Visitors do not see what someone bought.
     expect((await request(app).get('/api/profiles/ana')).body.unlockedAvatars).toBeUndefined()
   })

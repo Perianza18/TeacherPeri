@@ -1,14 +1,21 @@
 // Weekly rankings (/rankings): who contributed the most this week, in two
 // rankings — «Problemas» (published problems they proposed, by approval date)
 // and «Soluciones» (accepted solutions, by review date). Weeks run Monday to
-// Sunday in Mexico City time. The team (editors and admins) and anyone who
-// chose «No aparecer en los rankings» are left out.
+// Sunday in Mexico City time. Eligibility uses the account's current role
+// and the ranking preference that applies to it.
 //
 // When a week ends, its top 3 in each ranking win, for the following week, a
 // champion frame they may choose to wear (no points).
 // That happens the first time anything asks after the week ends
 // (closeFinishedWeeks), and only once per week: awards are stored
 // (WeeklyAward), so later changes never move them.
+//
+// Ties: with the same count, the higher place goes to whoever SENT what counts
+// first, i.e. whose last counted item was submitted earliest (they reached
+// that count first). Sent = when the problem or solution was created (a new
+// problem exists as a draft from the moment it is sent), not when the team
+// approved it. Then the earliest first item, then username: every place is
+// distinct and the order is always the same.
 
 import Notification from '../models/Notification.js'
 import Problem from '../models/Problem.js'
@@ -36,41 +43,64 @@ export function weekStart(now = new Date()) {
 // Weeks before this one are never closed (the rankings started then).
 export const FIRST_WEEK = new Date('2026-11-23T06:00:00.000Z')
 
+// One extended ranking period; the end is exclusive (Monday midnight in Mexico City).
+const EXTENDED_WEEK = { from: FIRST_WEEK, to: new Date('2026-12-07T06:00:00.000Z') }
+const endOfWeek = (start) => start.getTime() === EXTENDED_WEEK.from.getTime() ? EXTENDED_WEEK.to : new Date(start.getTime() + WEEK_MS)
+const rankingWeekStart = (now) => now >= EXTENDED_WEEK.from && now < EXTENDED_WEEK.to ? EXTENDED_WEEK.from : weekStart(now)
+
 export function periodRange(period, now = new Date()) {
-  const start = weekStart(now)
-  return period === 'last' ? { from: new Date(start.getTime() - WEEK_MS), to: start } : { from: start, to: new Date(start.getTime() + WEEK_MS) }
+  const start = rankingWeekStart(now)
+  if (period !== 'last') return { from: start, to: endOfWeek(start) }
+  const previous = start.getTime() === EXTENDED_WEEK.to.getTime() ? EXTENDED_WEEK.from : new Date(start.getTime() - WEEK_MS)
+  return { from: previous, to: start }
 }
 
 async function countBy(model, match, field) {
-  const rows = await model.aggregate([{ $match: match }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }])
-  return new Map(rows.filter((row) => row._id).map((row) => [String(row._id), row.n]))
+  const rows = await model.aggregate([{ $match: match }, {
+    $group: { _id: `$${field}`, n: { $sum: 1 }, lastSent: { $max: '$createdAt' }, firstSent: { $min: '$createdAt' } },
+  }])
+  return new Map(rows.filter((row) => row._id).map((row) => [String(row._id), { value: row.n, lastSent: row.lastSent, firstSent: row.firstSent }]))
 }
 
-// userId → how many in [from, to).
+// userId → { value: how many in [from, to), lastSent, firstSent } (when the
+// counted items were sent; see «Ties» above).
 export function rankingValues(type, { from, to }) {
   const within = (field) => ({ [field]: { $gte: from, $lt: to } })
   if (type === 'solutions') return countBy(SolutionProposal, { status: 'approved', ...within('reviewedAt') }, 'author')
   return countBy(Problem, { author: { $ne: null }, ...publishedOrLegacyProblemQuery(), ...within('approvedAt') }, 'author')
 }
 
-const eligible = (user) => user && !user.hideFromRankings && !['editor', 'admin'].includes(roleOf(user))
-
-// The ordered ranking: [{ rank, value, user }], biggest first; equal values
-// share a rank (1, 2, 2, 4) and are ordered by username.
-export async function ranking(type, range, { fields = 'username role' } = {}) {
-  const values = await rankingValues(type, range)
-  const ids = [...values.keys()]
-  const users = ids.length ? await User.find({ _id: { $in: ids } }).select(`${fields} hideFromRankings`).lean() : []
-  const rows = users.filter(eligible).map((user) => ({ user, value: values.get(String(user._id)) })).filter((row) => row.value > 0)
-  rows.sort((a, b) => b.value - a.value || a.user.username.localeCompare(b.user.username))
-  let rank = 0
-  return rows.map((row, index) => {
-    if (index === 0 || row.value !== rows[index - 1].value) rank = index + 1
-    return { ...row, rank }
-  })
+export function rankingExclusion(user) {
+  if (roleOf(user) !== 'user') return user?.teamRankingIncluded === false ? 'team' : null
+  return user?.hideFromRankings ? 'hidden' : null
 }
 
-// Rankings are recomputed at most once a minute; hiding yourself clears them.
+const time = (date) => (date ? new Date(date).getTime() : Infinity)
+
+// Biggest count first; a tie goes to whoever sent first (see «Ties» above).
+export const compareRows = (a, b) => b.value - a.value
+  || time(a.lastSent) - time(b.lastSent)
+  || time(a.firstSent) - time(b.firstSent)
+  || a.user.username.localeCompare(b.user.username)
+  || String(a.user._id).localeCompare(String(b.user._id))
+
+// The ordered ranking: [{ rank, value, user }], biggest first; ties are broken
+// by compareRows, so places are 1, 2, 3, … and never shared.
+export async function ranking(type, range, { fields = 'username role' } = {}) {
+  return rankingRows(await rankingValues(type, range), fields)
+}
+
+async function rankingRows(values, fields) {
+  const ids = [...values.keys()]
+  const users = ids.length ? await User.find({ _id: { $in: ids } }).select(`${fields} role hideFromRankings teamRankingIncluded`).lean() : []
+  const rows = users.filter((user) => !rankingExclusion(user))
+    .map((user) => ({ user, ...values.get(String(user._id)) }))
+    .filter((row) => row.value > 0)
+    .sort(compareRows)
+  return rows.map(({ user, value }, index) => ({ user, value, rank: index + 1 }))
+}
+
+// Cache contribution counts. Read account eligibility live on every request.
 const CACHE_MS = 60 * 1000
 const cache = new Map()
 export const clearRankingCache = () => cache.clear()
@@ -79,10 +109,10 @@ export async function cachedRanking(type, period, fields, now = new Date()) {
   const range = periodRange(period, now)
   const key = `${type}|${range.from.toISOString()}`
   const hit = cache.get(key)
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.rows
-  const rows = await ranking(type, range, { fields })
-  cache.set(key, { at: Date.now(), rows })
-  return rows
+  if (hit && Date.now() - hit.at < CACHE_MS) return rankingRows(hit.values, fields)
+  const values = await rankingValues(type, range)
+  cache.set(key, { at: Date.now(), values })
+  return rankingRows(values, fields)
 }
 
 const dayLabel = (date) => new Date(date.getTime() - 6 * 3600e3).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', timeZone: 'UTC' })
@@ -91,11 +121,12 @@ const dayLabel = (date) => new Date(date.getTime() - 6 * 3600e3).toLocaleDateStr
 // stored now, notify the person. The champion frame is given only for the
 // most recent finished week (it lasts the current week).
 async function closeWeek(week, now) {
-  const until = new Date(week.getTime() + 2 * WEEK_MS)
+  const end = endOfWeek(week)
+  const until = new Date(end.getTime() + WEEK_MS)
   const giveFrame = until > now
   const best = new Map()
   for (const type of RANKING_TYPES) {
-    const rows = (await ranking(type, { from: week, to: new Date(week.getTime() + WEEK_MS) })).filter((row) => row.rank <= 3)
+    const rows = (await ranking(type, { from: week, to: end })).filter((row) => row.rank <= 3)
     for (const row of rows) {
       const result = await WeeklyAward.updateOne(
         { week, type, user: row.user._id },
@@ -124,10 +155,10 @@ export const forgetClosedWeeks = () => { closedThrough = null }
 
 // Close every finished week that is not closed yet (normally just last week).
 export async function closeFinishedWeeks(now = new Date(), { firstWeek = FIRST_WEEK } = {}) {
-  const current = weekStart(now)
+  const current = rankingWeekStart(now)
   if (closedThrough && closedThrough.getTime() === current.getTime()) return
   const closed = new Set((await WeeklyClose.find({ week: { $gte: firstWeek, $lt: current } }).select('week').lean()).map((row) => row.week.getTime()))
-  for (let week = firstWeek; week < current; week = new Date(week.getTime() + WEEK_MS)) {
+  for (let week = firstWeek; week < current; week = endOfWeek(week)) {
     if (!closed.has(week.getTime())) await closeWeek(week, now)
   }
   closedThrough = current

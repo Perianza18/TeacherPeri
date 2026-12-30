@@ -2,8 +2,8 @@
 
 English · **[Español](es/ARCHITECTURE.md)**
 
-How the code is organized. For what each feature does, see
-[FEATURES.md](FEATURES.md).
+How the code is organized. For accounts, profiles,
+proposals and review, see [COMMUNITY.md](COMMUNITY.md).
 
 ## The three parts
 
@@ -84,12 +84,14 @@ All routes are in `src/App.jsx`. Every visible text is in Spanish.
 | `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | «Recursos externos» tab: links to other publishers (OMM, IMO, NRICH), and a resource page |
 | `/listas`, `/listas/:id` | Old addresses: redirect to `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | The user's proposals, and the page to edit one |
-| `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: a profile (tabs in `?tab=`; followers, following and the owner's solved problems in `?ver=`; user search in `?buscar=`) and one collection (see [PROFILES.md](PROFILES.md)). Old `/perfil/:username/listas/:id` links redirect |
-| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Team pages for editors and admins (see [ROLES.md](ROLES.md#where-the-team-pages-are)) |
+| `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: a profile (tabs in `?tab=`; followers, following and the owner's solved problems in `?ver=`; user search in `?buscar=`) and one collection (see [Mi Espacio (profiles)](COMMUNITY.md#mi-espacio-profiles)). Old `/perfil/:username/listas/:id` links redirect |
+| `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Team pages for editors and admins (see [Roles and permissions](COMMUNITY.md#where-the-team-pages-are)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Team pages for admins only |
 | `/recursos` | External resources |
 | `/contacto` | Contact form |
-| `/experiencias`, `/equipo`, `/estudia-en-el-extranjero`, `/sobre-mi`, `/colaboradores` | «Próximamente» pages |
+| `/rankings` | Weekly rankings |
+| `/equipo`, `/equipo/elias`, `/equipo/catherine` | Team page and one page per person. `/equipo/elias/recruiter` opens Elías's page too, and `/sobre-mi` redirects to `/equipo` |
+| `/experiencias`, `/estudia-en-el-extranjero`, `/colaboradores` | «Próximamente» pages |
 | `/dev/teoria-prueba` | Test lesson with every lesson block (only in `npm run dev`) |
 | anything else | «Página no encontrada» |
 
@@ -100,7 +102,7 @@ adds the «En la Ruta» strip and the previous and next step.
 
 Every route starts with `/api`. Reading content is public. Anything that writes
 needs a signed-in user, and the server checks the role on every request (see
-[ROLES.md](ROLES.md)).
+[Roles and permissions](COMMUNITY.md#roles-and-permissions)).
 
 | Route | Endpoints |
 | --- | --- |
@@ -121,13 +123,17 @@ needs a signed-in user, and the server checks the role on every request (see
 | `/api/notifications` | Signed in: `GET /`, `POST /read` |
 | `/api/editor` | Editors and admins: `GET`/`PUT /problems/:id`, `GET`/`PUT /theory/:id`. Admins: `GET /revisions`, `GET /revisions/:id` |
 | `/api/review` | Editors and admins: `GET /`, `GET /folders`, `GET /submissions/:id`, `POST /submissions/:id/approve`, `POST /submissions/:id/reject`, `POST /folders/:id/approve`, `POST /folders/:id/reject`, `POST /folders/:id/rename` |
+| `/api/edicion` | Editors and admins (Panel › Edición): `GET /folders`, `POST /folders` (create), `POST /folders/:id/rename`, `/move`, `/merge`, `/delete` (each a dry run that returns `changes` unless `apply: true`), `GET /problems?q=&folder=` (with each problem's number of published solutions), `GET /solutions?q=&problem=` |
 | `/api/images` | Signed in: `POST /` (the image file as the body). Public: `GET /:id` (cached for a year) |
-| `/api/users` | Admins: `GET /` (`?q=` to search), `PUT /:id/role` (`user` or `editor` only) |
+| `/api/users` | Admins: `GET /` (`?q=` to search), `PUT /:id/role`, `PUT /:id/ranking` (whether a team account appears in the rankings) |
+| `/api/solutions` | Community solutions. Public: `GET /problem/:problemId`. Signed in: `POST /`, `GET /mine`, `POST /:id/edit`, `DELETE /:id`. Editors and admins: `GET /pending`, `PUT /:id`, `POST /:id/approve`, `POST /:id/reject` |
+| `/api/rankings` | Public: `GET /` (`?type=problems\|solutions&period=week\|last`) |
+| `/api/exercise-lists` | Public: `GET /`, `GET /:slug` |
 | `/api/contact` | Signed in: `POST /` |
 
 Editors and admins approve and reject proposals on `/panel/revision` (`/api/review`) or with
-`npm run review`; both use `server/src/lib/review/service.js` (see
-[SUBMISSIONS.md](SUBMISSIONS.md)).
+`npm run review`; both use `server/src/lib/review/service.js`. Panel › Edición (`/api/edicion`) adds `server/src/lib/review/folders.js`, and `server/src/lib/folderMoves.js` moves problem credits when a folder path changes (see
+[Submissions, exams and review](COMMUNITY.md#submissions-exams-and-review)).
 
 **Limits:** every 15 minutes, each address may make 3000 API reads (`GET`),
 300 writes (`POST`, `PUT`, `DELETE`…), 2000 image reads and 20 failed sign-in
@@ -151,7 +157,7 @@ Models live in `server/src/models/`.
   `PathReference`) or `Step`s, never both, and the same Path can be reused in
   several Rutas. Each Path has one or more `temas` (Álgebra, Combinatoria,
   Geometría, Teoría de números, Demostraciones or General; see
-  [RUTAS_TEMAS.md](RUTAS_TEMAS.md)). `PathSection` adds headings such as the five ciclos.
+  [Temas per ruta](CONTENT.md#temas-per-ruta)). `PathSection` adds headings such as the five ciclos.
   `RelatedPath` adds «También te puede interesar» links. Completion is stored
   per user and leaf Path (`PathCompletion`).
 - **Folders** are `Category` records in a tree. Exam folders are Categories with
@@ -170,7 +176,7 @@ Models live in `server/src/models/`.
   `avatar` with its background colour (`avatarColor`) and a short `bio`.
 - **Mi Espacio:** `Follow` (who follows whom), `UserList` and `UserListItem`
   (personal lists of problems and lessons), `ProblemSolve` («Lo resolví») and
-  `UserBadge` (earned badges, never removed). See [PROFILES.md](PROFILES.md).
+  `UserBadge` (earned badges, never removed). See [Mi Espacio (profiles)](COMMUNITY.md#mi-espacio-profiles).
 
 ## Safety rules built into the code
 

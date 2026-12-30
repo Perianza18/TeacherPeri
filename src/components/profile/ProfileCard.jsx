@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { apiFetch } from '../../lib/api'
-import { roleName } from '../../lib/profile'
+import RoleBadge from '../RoleBadge'
 import { frameById } from '../../lib/frames'
 import Avatar from './Avatar'
 import EditProfileDialog from './EditProfileDialog'
@@ -55,7 +55,7 @@ export default function ProfileCard({ profile, auth, onSignIn, onChange, onShowP
         <div className="flex max-w-full flex-col items-center gap-2">
           <h1 id="perfil-usuario" className="max-w-full break-words font-display text-[26px] font-extrabold leading-tight tracking-[-0.02em]">@{profile.username}</h1>
           <div className="flex flex-wrap justify-center gap-2">
-            <span className="tp-pill bg-tp-violet-soft text-xs">{roleName(profile.role)}</span>
+            <RoleBadge role={profile.role} />
             {profile.level && <span className="tp-pill bg-tp-surface text-xs">Marco {frameById(profile.frame).name} · {profile.level.points} pts</span>}
           </div>
         </div>

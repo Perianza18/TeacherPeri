@@ -11,7 +11,7 @@ import ProblemSubmission from '../models/ProblemSubmission.js'
 import Tag from '../models/Tag.js'
 import Topic from '../models/Topic.js'
 import { publishedOrLegacyProblemQuery } from '../models/content.js'
-import { examPathLabel, folderPath } from './examFolders.js'
+import { examPathLabel, folderPath, pathYear } from './examFolders.js'
 import { rootOf, topicsVisibleTo } from './topics.js'
 import { parseImageList } from './images.js'
 import { STATEMENT_MAX, SOLUTION_MAX } from './review/checks.js'
@@ -52,9 +52,10 @@ export function parseProposal(body = {}) {
   }
   const title = isExam && typeof body.title === 'string' ? body.title.trim() : ''
   if (title.length > 200) return { error: 'El título no puede pasar de 200 caracteres.' }
-  const images = parseImageList(body.images)
+  const includesSolutionImages = body.includesSolutionImages === true
+  const images = parseImageList(body.images, { allowSolution: includesSolutionImages })
   if (images.error) return images
-  return { proposal: { enunciado, solution, topics, tags, isExam, examFolder, problemNumber, ...(isExam ? { title } : {}), images: images.images } }
+  return { proposal: { enunciado, solution, topics, tags, isExam, examFolder, problemNumber, ...(isExam ? { title } : {}), images: images.images, ...(includesSolutionImages ? { includesSolutionImages } : {}) } }
 }
 
 // Topics and tags by id. By default only approved topics; `userId` adds the
@@ -77,13 +78,12 @@ export async function comparableProblemsFor(userId, exceptProblemId = null) {
   return Problem.find(filter).select('codigo enunciado').lean()
 }
 
-const YEAR = /^(19|20)\d{2}$/
-
 // The Problem fields an author does not pick. `folders` must contain the exam
 // folder and its ancestors. `current` is the live Problem when editing.
 export function derivedProblemFields(proposal, { folders, topics, current = null, now = new Date() }) {
   const path = proposal.isExam && proposal.examFolder ? examPathLabel(proposal.examFolder, folders) : []
-  const year = [...path].reverse().find((name) => YEAR.test(name)) || String(now.getFullYear())
+  // «OMM › 2026» and «OMM › OMM 2026» both mean 2026 (examFolders.pathYear).
+  const year = pathYear(path) || String(now.getFullYear())
   // «tema» is the área (Combinatoria), even when the first pick is a subtema.
   const firstTopic = proposal.topics.map((id) => rootOf(id, topics)).find(Boolean)
   const keptCategories = (current?.categories || []).filter((id) => {
@@ -130,13 +130,20 @@ export function proposalFromProblem(problem, folders) {
     isExam: Boolean(examFolder),
     examFolder,
     problemNumber: examFolder ? problem.problemNumber ?? null : null,
-    images: statementImages(problem.images),
+    images: proposalImages(problem.images),
   }
 }
 
-// The statement pictures of a problem or proposal, as plain values.
-export function statementImages(images = []) {
-  return (images || []).filter((entry) => (entry.placement ?? 'statement') === 'statement').map((entry) => ({ image: String(entry.image), alt: entry.alt, placement: 'statement' }))
+export function proposalImages(images) {
+  return (images ?? []).map(({ image, alt, placement }) => ({ image: String(image), alt, placement: placement ?? 'statement' }))
+}
+
+// Earlier submissions only carried the statement images. Preserve the
+// solution pictures already on the problem when applying such a proposal.
+export function submissionImages(proposal, currentImages) {
+  const images = proposalImages(proposal.images)
+  if (proposal.includesSolutionImages) return images
+  return [...images, ...proposalImages(currentImages).filter((entry) => entry.placement === 'solution')]
 }
 
 // What the author sees in «Mis envíos».
@@ -172,7 +179,7 @@ export async function ownSubmissionViews(userId, problemIds = null) {
     const latest = latestByProblem.get(String(problem._id)) || null
     const pending = latest?.status === 'pending' ? latest : null
     const live = proposalFromProblem(problem, byId)
-    const proposal = pending ? { ...pending.proposed, topics: pending.proposed.topics.map(String), tags: pending.proposed.tags.map(String), examFolder: pending.proposed.examFolder ? String(pending.proposed.examFolder) : null, images: statementImages(pending.proposed.images) } : live
+    const proposal = pending ? { ...pending.proposed, topics: pending.proposed.topics.map(String), tags: pending.proposed.tags.map(String), examFolder: pending.proposed.examFolder ? String(pending.proposed.examFolder) : null, images: submissionImages(pending.proposed, live.images) } : live
     const folder = proposal.examFolder ? byId.get(String(proposal.examFolder)) : null
     return {
       _id: problem._id,
@@ -197,5 +204,5 @@ export function sameProposal(a, b) {
   const sorted = (list) => [...(list || [])].map(String).sort().join(',')
   return (a.title || '') === (b.title || '') && a.enunciado === b.enunciado && (a.solution || '') === (b.solution || '') && sorted(a.topics) === sorted(b.topics) && sorted(a.tags) === sorted(b.tags) &&
     Boolean(a.isExam) === Boolean(b.isExam) && String(a.examFolder ?? '') === String(b.examFolder ?? '') && (a.problemNumber ?? null) === (b.problemNumber ?? null) &&
-    JSON.stringify(statementImages(a.images)) === JSON.stringify(statementImages(b.images))
+    JSON.stringify(submissionImages(a, b.images)) === JSON.stringify(proposalImages(b.images))
 }

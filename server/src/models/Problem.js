@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------------
 
 import mongoose from 'mongoose'
+import { imageReferenceSchema } from './ProblemImage.js'
 import { PUBLICATION_STATUSES, publicationFields } from './content.js'
 
 const problemSchema = new mongoose.Schema(
@@ -46,15 +47,15 @@ const problemSchema = new mongoose.Schema(
 
     hint: { type: String },
     solution: { type: String },
+    // A note about the source, not a solution («El examen original no incluye
+    // respuestas ni soluciones.»). Shown under the statement. See
+    // server/src/lib/sourceNotes.js.
+    sourceNote: { type: String, trim: true },
 
     // Up to 4 pictures (ProblemImage), each with its Spanish alt text, shown
     // under the statement or inside the solution. See server/src/lib/images.js.
     images: {
-      type: [new mongoose.Schema({
-        image: { type: mongoose.Schema.Types.ObjectId, ref: 'ProblemImage', required: true },
-        alt: { type: String, required: true, trim: true, minlength: 5, maxlength: 300 },
-        placement: { type: String, enum: ['statement', 'solution'], default: 'statement' },
-      }, { _id: false })],
+      type: [imageReferenceSchema],
       default: undefined,
       validate: [(list) => !list || list.length <= 4, 'Un problema puede tener como máximo 4 imágenes.'],
     },
@@ -83,7 +84,7 @@ const problemSchema = new mongoose.Schema(
     // Porcentaje de gente que lo resuelve correctamente.
     exito: { type: Number, default: 0, min: 0, max: 100 },
 
-    // Problemas propuestos por la comunidad (ver docs/SUBMISSIONS.md). El
+    // Problemas propuestos por la comunidad (ver docs/COMMUNITY.md). El
     // contenido oficial no tiene autor. Un envío nace como `draft` y solo se
     // publica al aprobarse; los cambios posteriores esperan en
     // ProblemSubmission mientras la versión aprobada sigue publicada.
