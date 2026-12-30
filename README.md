@@ -30,7 +30,7 @@ On the live site in December 2026:
 - **Read illustrated lessons** with definitions, proofs, figures and practice.
 - **Practice with past exams**, including Mexican regionals, OMCC and PAGMO.
 - **Take part.** Students propose problems and solutions, comment, save
-  collections, earn badges and appear in the weekly rankings.
+  collections, earn badges and appear in the rankings.
 - **Run the site as a team.** Editors review proposals, handle reports and fix
   content from their own panel, and every direct edit is recorded.
 

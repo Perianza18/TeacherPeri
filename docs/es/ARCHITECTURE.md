@@ -90,7 +90,7 @@ Todas las rutas están en `src/App.jsx`. Todo el texto visible está en español
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Páginas del equipo solo para admins |
 | `/recursos` | Dirección anterior: redirige a `/entrenamiento/recursos` |
 | `/contacto` | Formulario de contacto |
-| `/rankings` | Rankings semanales |
+| `/rankings` | Rankings: esta semana y los últimos 30 días |
 | `/equipo`, `/equipo/elias`, `/equipo/catherine` | Página del equipo y una página por persona. `/equipo/elias/recruiter` también abre la de Elías, y `/sobre-mi` redirige a `/equipo` |
 | `/experiencias`, `/estudia-en-el-extranjero`, `/colaboradores` | Páginas «Próximamente» |
 | `/dev/teoria-prueba` | Lección de prueba con todos los bloques (solo con `npm run dev`) |
@@ -128,7 +128,7 @@ escribe necesita sesión iniciada, y el servidor revisa el rol en cada petición
 | `/api/images` | Con sesión: `POST /` (el archivo de la imagen como cuerpo). Pública: `GET /:id` (en caché un año) |
 | `/api/users` | Admins: `GET /` (`?q=` para buscar), `PUT /:id/role`, `PUT /:id/ranking` (si una cuenta del equipo aparece en los rankings) |
 | `/api/solutions` | Soluciones de la comunidad. Público: `GET /problem/:problemId`. Con sesión: `POST /`, `GET /mine`, `POST /:id/edit`, `DELETE /:id`. Editores y admins: `GET /pending`, `PUT /:id`, `POST /:id/approve`, `POST /:id/reject` |
-| `/api/rankings` | Público: `GET /` (`?type=problems\|solutions&period=week\|last`) |
+| `/api/rankings` | Público: `GET /` (`?type=problems\|solutions&period=week\|month`) |
 | `/api/exercise-lists` | Público: `GET /`, `GET /:slug` |
 | `/api/contact` | Con sesión: `POST /` |
 

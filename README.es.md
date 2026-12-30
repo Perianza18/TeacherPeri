@@ -30,7 +30,7 @@ En el sitio, en diciembre de 2026:
 - **Leer lecciones ilustradas** con definiciones, demostraciones, figuras y práctica.
 - **Practicar con exámenes anteriores**, como los regionales de México, la OMCC y la PAGMO.
 - **Participar.** Los estudiantes proponen problemas y soluciones, comentan, guardan
-  colecciones, ganan insignias y aparecen en los rankings semanales.
+  colecciones, ganan insignias y aparecen en los rankings.
 - **Cuidar el sitio en equipo.** Los editores revisan propuestas, atienden reportes
   y corrigen contenido desde su propio panel, y cada edición directa queda registrada.
 

@@ -89,7 +89,7 @@ All routes are in `src/App.jsx`. Every visible text is in Spanish.
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Team pages for admins only |
 | `/recursos` | Old address: redirects to `/entrenamiento/recursos` |
 | `/contacto` | Contact form |
-| `/rankings` | Weekly rankings |
+| `/rankings` | Rankings: this week and the last 30 days |
 | `/equipo`, `/equipo/elias`, `/equipo/catherine` | Team page and one page per person. `/equipo/elias/recruiter` opens Elías's page too, and `/sobre-mi` redirects to `/equipo` |
 | `/experiencias`, `/estudia-en-el-extranjero`, `/colaboradores` | «Próximamente» pages |
 | `/dev/teoria-prueba` | Test lesson with every lesson block (only in `npm run dev`) |
@@ -127,7 +127,7 @@ needs a signed-in user, and the server checks the role on every request (see
 | `/api/images` | Signed in: `POST /` (the image file as the body). Public: `GET /:id` (cached for a year) |
 | `/api/users` | Admins: `GET /` (`?q=` to search), `PUT /:id/role`, `PUT /:id/ranking` (whether a team account appears in the rankings) |
 | `/api/solutions` | Community solutions. Public: `GET /problem/:problemId`. Signed in: `POST /`, `GET /mine`, `POST /:id/edit`, `DELETE /:id`. Editors and admins: `GET /pending`, `PUT /:id`, `POST /:id/approve`, `POST /:id/reject` |
-| `/api/rankings` | Public: `GET /` (`?type=problems\|solutions&period=week\|last`) |
+| `/api/rankings` | Public: `GET /` (`?type=problems\|solutions&period=week\|month`) |
 | `/api/exercise-lists` | Public: `GET /`, `GET /:slug` |
 | `/api/contact` | Signed in: `POST /` |
 

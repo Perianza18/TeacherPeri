@@ -513,14 +513,17 @@ que no hizo falta migración.
   menos gastados) alcanza; el perfil propio trae `unlockedAvatars` y
   `level.balance`. Gastar nunca baja el marco.
 
-### Rankings semanales
+### Rankings
 
 - **Página:** `/rankings` («Rankings» en la barra de arriba). Dos rankings:
   «Problemas» (problemas propuestos y publicados, por fecha de aprobación) y
   «Soluciones» (soluciones aceptadas, por fecha de revisión). «Esta semana» va
-  en vivo, con cuenta regresiva; «Semana pasada» muestra a los campeones. La
-  semana va de lunes a domingo, hora de la Ciudad de México.
-  `GET /api/rankings?type=problems|solutions&period=week|last`
+  en vivo, con cuenta regresiva. «Este mes» abarca los últimos 30 días, hoy
+  incluido, así que no se vacía el día 1; no tiene cuenta regresiva ni premio. La
+  semana va de lunes a domingo, y ambos usan la hora de la Ciudad de México. La
+  dirección es `/rankings?periodo=semana|mes`; los enlaces viejos
+  `?semana=actual|pasada` siguen abriendo.
+  `GET /api/rankings?type=problems|solutions&period=week|month`
   (`server/src/lib/rankings.js`, se recalcula a lo más una vez por minuto).
 - **Empates:** nunca se comparte lugar. Con la misma cantidad, el lugar más
   alto es para quien envió primero: aquel cuyo último problema o solución que
