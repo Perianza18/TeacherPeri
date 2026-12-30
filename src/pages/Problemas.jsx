@@ -179,7 +179,7 @@ export default function Problemas() {
   const [selected, setSelected] = useState(null)
   const { auth, login, logout } = useAuth()
   return <>
-    <LibraryCollection type="problems" title="Problemas" subtitle="Practica, escribe una solución y compara tus ideas. Un mismo problema conserva su identidad en listas, exámenes y Rutas." onOpen={setSelected} headerAction={<Link to={PROPOSE_PATH} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink">Proponer un problema</Link>} />
+    <LibraryCollection type="problems" title="Problemas" onOpen={setSelected} headerAction={<Link to={PROPOSE_PATH} className="tp-button bg-tp-mint px-5 font-bold text-tp-ink">Proponer un problema</Link>} />
     <AnimatePresence>{selected && <ProblemaModal key={selected._id} problema={selected} onClose={() => setSelected(null)} auth={auth} onAuthSuccess={login} onAuthExpired={logout} />}</AnimatePresence>
   </>
 }

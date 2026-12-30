@@ -7,6 +7,7 @@ import PageHero from '../components/PageHero'
 import { Celebration, Highlight } from '../components/decor/Decor'
 import { useAuth } from '../context/useAuth'
 import { apiFetch } from '../lib/api'
+import { rutaDescription } from '../lib/rutaDescription'
 import { usePageMeta } from '../hooks/usePageMeta'
 
 const LEVEL_LABELS = { introductorio: 'Introductorio', omm: 'OMM', avanzado: 'Avanzado' }
@@ -38,7 +39,7 @@ export function ChildPathCard({ child, slugs }) {
         <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full border-2 border-tp-ink bg-tp-yellow font-display text-lg font-extrabold text-tp-ink shadow-[2px_2px_0_var(--tp-ink)]">{child.order}</span>
         <div>
           <h3 className="font-display text-[22px] font-extrabold leading-tight tracking-[-0.025em] text-tp-ink">{child.title}</h3>
-          {child.description && <p className="mt-2 text-[15px] leading-6 text-tp-ink-muted">{child.description}</p>}
+          {rutaDescription(child) && <p className="mt-2 text-[15px] leading-6 text-tp-ink-muted">{rutaDescription(child)}</p>}
           <span className="mt-3 inline-block text-sm font-bold text-tp-ink">Abrir Ruta<span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-1">{' →'}</span></span>
         </div>
       </div>
@@ -124,7 +125,7 @@ export default function PathPage() {
   }
 
   const path = detail?.path
-  usePageMeta({ title: path?.title, description: path?.description, noindex: notFound })
+  usePageMeta({ title: path?.title, description: path && (rutaDescription(path) || `Ruta de entrenamiento para la olimpiada de matemáticas: ${path.title}.`), noindex: notFound })
   const visibleProgress = progressKey === progressState.progressKey ? progressState.progress : null
   const completed = visibleProgress?.percentage === 100
 
@@ -166,7 +167,7 @@ export default function PathPage() {
               id="ruta-titulo"
               tone={path.kind === 'parent' ? 'sky' : 'violet'}
               title={path.title}
-              lead={path.description}
+              lead={rutaDescription(path)}
               before={<>
                 {crumbsNav}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -274,7 +275,7 @@ export default function PathPage() {
                         <Link key={`${related.relationshipType}-${related.targetPath}`} to={`/rutas/${related.slug}`} className="tp-card-soft tp-lift bg-tp-surface p-4">
                           <p className="tp-eyebrow text-tp-violet">{related.label}</p>
                           <h3 className="mt-1 font-bold">{related.title}</h3>
-                          {related.description && <p className="mt-2 text-sm text-tp-ink-muted">{related.description}</p>}
+                          {rutaDescription(related) && <p className="mt-2 text-sm text-tp-ink-muted">{rutaDescription(related)}</p>}
                         </Link>
                       ) : <div key={`${related.relationshipType}-${related.targetPath}`} className="rounded-[14px] border-2 border-dashed border-tp-rule bg-tp-surface p-4 text-sm text-tp-ink-muted">{related.label}: esta Ruta no está disponible públicamente.</div>
                     ))}
