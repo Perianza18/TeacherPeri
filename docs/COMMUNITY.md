@@ -490,13 +490,15 @@ needed a migration.
   (points earned minus points spent) covers it; the owner's profile returns
   `unlockedAvatars` and `level.balance`. Spending never lowers the frame.
 
-### Weekly rankings
+### Rankings
 
 - **Page:** `/rankings` («Rankings» in the top bar). Two rankings: «Problemas»
   (published problems someone proposed, by approval date) and «Soluciones»
   (accepted solutions, by review date). «Esta semana» is live, with a
-  countdown; «Semana pasada» shows the champions. Weeks run Monday to Sunday
-  in Mexico City time. `GET /api/rankings?type=problems|solutions&period=week|last`
+  countdown. «Este mes» covers the last 30 days, today included, so it does not
+  empty on the 1st; it has no countdown and no prize. Weeks run Monday to Sunday,
+  and both use Mexico City time. The address is `/rankings?periodo=semana|mes`; old
+  `?semana=actual|pasada` links still open. `GET /api/rankings?type=problems|solutions&period=week|month`
   (`server/src/lib/rankings.js`, recomputed at most once a minute).
 - **Ties:** places are never shared. With the same count, the higher place
   goes to whoever sent first: whose last counted problem or solution was
