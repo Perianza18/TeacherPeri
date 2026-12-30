@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // One-off repair for exam folders created before the «exam or carpeta by
-// content» rule (docs/SUBMISSIONS.md, «Carpetas de examen»).
+// content» rule (docs/COMMUNITY.md, «Carpetas de examen»).
 //
 // 1. Double nesting: a folder that holds nothing but ONE subfolder which
 //    repeats it («OMM 2026 › 2026», «IGO › IGO») is collapsed. The

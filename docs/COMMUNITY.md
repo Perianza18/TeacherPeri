@@ -1,11 +1,239 @@
-# Community submissions, exam folders and error reports
+# Community
 
-English · **[Español](es/SUBMISSIONS.md)**
+English · **[Español](es/COMMUNITY.md)**
 
-Signed-in users (role `user` and up, see [ROLES.md](ROLES.md)) can propose
+How accounts, profiles, proposals and team review work.
+
+- [Roles and permissions](#roles-and-permissions)
+- [Mi Espacio (profiles)](#mi-espacio-profiles)
+- [Submissions, exams and review](#submissions-exams-and-review)
+
+## Roles and permissions
+
+Every account has one role. Each role has everything the role above it has.
+The server checks the role on every request; the website only hides buttons.
+
+| Role | Can do | Status |
+| --- | --- | --- |
+| **User** (everyone who signs up) | Read; comment; report comments; «Sugerir un cambio» and «Reportar» on problems and lessons; propose problems and exam folders; edit and delete their own proposals | Done |
+| **Editor** | + delete any comment, with a reason; handle every report (Moderación); approve or reject proposals and exam folders and close suggestions (Revisión); reorganize exam folders and fix published problems and community solutions (Edición); edit any problem or lesson | Done. «Panel del equipo» (`/panel`): Moderación, Revisión and Edición, plus a small «Editar» on each problem and lesson. |
+| **Admin** | + restore deleted problems; name editors and admins; get notified when an editor changes or reviews something | Done, except restoring: Usuarios (`/panel/usuarios`), Cambios de editores (`/panel/cambios`) and a notification for every editor change or review decision. Restoring deleted problems is still only `npm run review -- restore` ([Submissions, exams and review](#submissions-exams-and-review)) |
+
+Role badges: comments show «Editor» or «Admin» next to the username. Users get
+no badge, on comments or on their profile. Profiles show the badge too, and
+editors and admins earn a role badge in Insignias.
+
+Profiles have fixed privacy, the same for every role: the email, Actividad,
+Mis envíos and private lists are only for their owner, including for editors
+and admins. See [Mi Espacio (profiles)](#mi-espacio-profiles).
+
+### Where it lives in the code
+
+- `server/src/lib/permissions.js`: the list of roles (`ROLES`) and the permission
+  table (`PERMISSIONS`). Each permission names the lowest role that has it. A
+  permission that is not in the table is always denied. `can(user, permission)`
+  answers the question.
+- Routes use `requireAuth` and then `requirePermission('<permission>')`, both in
+  `server/src/middleware/auth.js`.
+- `src/lib/roles.js` mirrors the roles on the website, to show or hide buttons.
+- Sign-up never accepts a role. New accounts are `user`.
+
+### Accounts with an old role
+
+Before this version there were six roles. Old values still stored in the
+database are translated every time they are read, so those accounts keep working:
+
+| Stored value | Read as |
+| --- | --- |
+| `usuario`, `moderador` | `user` |
+| `editor_junior`, `editor_senior` | `editor` |
+| `teacherperi` | `admin` |
+| no role | `user` |
+
+`npm run db:migrate:roles-users` rewrites the stored values once (see
+[Submissions, exams and review](#migration)).
+
+### Changing someone's role
+
+**On the site (admins):** `/panel/usuarios` («Usuarios» in «Panel del equipo»).
+Search by username or email, or filter by role. An admin can make a User an
+Editor, an Editor an Admin, and move an Editor or another Admin down one role. They
+cannot remove their own Admin role, and the last admin always stays. The server
+checks all of this (`PUT /api/users/:id/role`), and the person gets a
+notification. The same page decides which editors and admins appear in the
+rankings (`PUT /api/users/:id/ranking`).
+
+**From a terminal:** use the guarded script. It changes the role of
+one account, shows the change first, and writes only with `--apply` and the
+database name typed to confirm. Valid roles: `user`, `editor`, `admin`.
+
+```sh
+# Shows the change without writing anything:
+MONGO_ROLE_URI='<address ending in /teacherperi>' npm run users:set-role -- --user <email or username> --role editor
+# Applies it:
+MONGO_ROLE_URI='<address ending in /teacherperi>' ROLE_CHANGE_CONFIRM=teacherperi npm run users:set-role -- --user <email or username> --role editor --apply
+```
+
+Keep the address in your private shell environment; the script never prints it.
+With the private Atlas file (see [DEVELOPMENT.md](DEVELOPMENT.md#atlas-scripts)),
+`npm run atlas:set-role:test -- --user <email or username> --role editor` does the
+same without typing the address (`atlas:set-role:prod` for the live site; add
+`--apply` to write).
+The new role applies at once; the person only needs to reload the site.
+
+### Where the team pages are
+
+| Page | Who | What |
+| --- | --- | --- |
+| `/panel` | Editor, Admin | Start page («Panel del equipo» in the avatar menu) |
+| `/panel/moderacion` | Editor, Admin | Reports of inappropriate content: comments, problems and lessons |
+| `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Editor, Admin | Edit a problem or a lesson; applies at once |
+| `/panel/revision` | Editor, Admin | Proposed problems, changes to problems, exam folders and suggestions on problems and lessons |
+| `/panel/edicion` | Editor, Admin | Edición: exam folders (create, rename, move, merge, delete), problem search and published community solutions (permission `folders:edit` for folders) |
+| `/panel/usuarios` | Admin | Change roles and choose which team accounts appear in the rankings |
+| `/panel/cambios`, `/panel/cambios/:id` | Admin | Every editor change, with before and after, and every decision taken in Revisión |
+
+## Mi Espacio (profiles)
+
+Every account has a profile at `/perfil/<username>`. «Mi Espacio» in the avatar
+menu opens your own.
+
+### What is public and what is private
+
+Privacy is fixed; there are no settings. The **server** leaves private data out
+of its answers, so it never reaches another person's browser.
+
+| Part | Owner | Everyone else |
+| --- | --- | --- |
+| @username, avatar, role, description, follower counts, «En números» | ✓ | ✓ |
+| Comentarios (visible comments on public problems) | ✓ | ✓ |
+| Guardados: public collections | ✓ | ✓ |
+| Guardados: private collections («Solo tú») | ✓ | – (404) |
+| «Problemas resueltos» (which problems) | ✓ | – (404; visitors see only the number) |
+| Insignias | ✓ | ✓ |
+| Email | ✓ | – |
+| Actividad | ✓ | – (404) |
+| Mis envíos (proposed problems and «Sugerir un cambio» suggestions) | ✓ | – |
+
+### The page
+
+- **Left:** the profile card (avatar, @username, role, description, «N seguidores»
+  and «N siguiendo», «Editar perfil» or «Seguir»/«Siguiendo», and the email for
+  the owner only), then «Buscar usuarios», then «En números»: problems solved,
+  comments, proposed problems (published ones) and badges. For the owner the
+  solved number is a button that opens «Problemas resueltos».
+- **Right:** tabs (`?tab=` in the address). Owner: Actividad, Comentarios,
+  Guardados, Mis envíos, Insignias. Visitors: Comentarios, Guardados, Insignias.
+  Old links with `?tab=listas` open Guardados. The
+  tabs are a real tablist: ←/→ move (and wrap), Home and End jump. Clicking a
+  follower count shows that list instead (`?ver=seguidores` or
+  `?ver=siguiendo`), with no tab selected and a «Volver» link. The same happens
+  for «Problemas resueltos» (`?ver=resueltos`, owner only) and for search
+  results (`?buscar=`).
+- **Editar perfil:** an avatar (no uploads), one of 13 light background colours for
+  it (`AVATAR_COLORS` in `src/lib/avatars.js`) or «Original», and a description of
+  up to 160 characters. «π» is the free default avatar; the 17 drawings are bought
+  with points ([how points work](#proposed-solutions-points-and-frames)).
+  Dark backgrounds are left out because they show a white halo around the drawings.
+
+### Guardados (collections)
+
+«Listas» is the name of the Listas page in Entrenamiento, so the profile and the
+save flow never use that word: the tab is «Guardados» and each named group is a
+«colección». In the code they are still personal lists (`UserList`,
+`UserListItem`, `/api/my-lists`).
+
+- «Guardar» is on every problem page, in the problem window of the library and
+  on every lesson. It opens «Guardar en una colección»: your collections as
+  checkboxes, plus «Nueva colección». Signed out, it opens sign-in.
+- Collections hold problems and lessons today. Experiencias posts have no
+  «Guardar» yet; they will use the same button when they can be saved.
+- A collection is private when created unless you tick «Pública». The owner
+  renames, makes public or private, and deletes collections from the Guardados
+  tab. One collection: `/perfil/<username>/colecciones/<id>` (old
+  `/perfil/<username>/listas/<id>` links redirect there).
+- Limits: 50 collections per person, 500 items per collection, names up to 80
+  characters. Only published content can be saved; content that is later
+  unpublished is hidden from the collection.
+
+### Problemas resueltos
+
+- Only the owner can open it: the solved number in «En números» is a button
+  (keyboard too). Visitors see the plain number, and the API answers 404 to
+  anyone but the owner.
+- Rows: the statement (no title), the área pill and the date solved, newest
+  first, each linking to the problem. Chips at the top filter by área. Only
+  published problems are listed, the same ones the number counts.
+
+### Buscar usuarios
+
+- A search box on every profile, between the profile card and «En números».
+  Type part of a username (from the start, upper or lower case; a leading «@»
+  is ignored). It searches from 2 characters, 300 ms after you stop typing.
+- Up to 20 results in the right column, the same rows as followers (avatar,
+  @username, role, «Ver perfil»), with «Volver». No match: «No encontramos a
+  nadie con ese usuario.»
+- The API (`GET /api/profiles?q=`) only returns username, avatar and role,
+  never the email. It allows 60 searches per minute from one address.
+
+### «Lo resolví» and badges
+
+- «Lo resolví» on a problem marks it solved. Nothing checks the answer; it is
+  the student's own record. Clicking again unmarks it.
+- Badges are computed from what you did and stored when your profile or badges
+  are read, so past activity counts with its real date. A badge, once earned, is
+  never taken away.
+
+| Category | Tiers |
+| --- | --- |
+| Problemas resueltos («Lo resolví» on published problems) | Primer problema 1 · Constancia 10 · Incansable 50 |
+| Comentarios (visible, on published problems) | Primera palabra 1 · Conversador 10 · Voz de la comunidad 50 |
+| Problemas aceptados (approved proposals) | Autor 1 · Autor frecuente 5 · Creador de problemas 20 |
+| Sugerencias aplicadas («Aplicada» in Revisión) | Ojo atento 1 · Corrector 5 · Revisor de oro 20 |
+| Rol | Editor (editors and admins) · Admin |
+
+The Insignias tab shows every earned badge with its date, and the next locked
+tier of each category with how many are missing («Te faltan N»; visitors read
+«Le faltan N»). The badge set lives in `server/src/lib/badgeRules.js`.
+
+### Links to a comment
+
+Comentarios and Actividad link each comment to
+`/entrenamiento/problemas/<id>#comentario-<commentId>`. The problem page now
+shows its comments; it scrolls to that comment and highlights it for a moment
+(no animation with reduced motion). A deleted comment opens the page at the
+comments.
+
+### Code and API
+
+- Pages: `src/pages/PerfilPage.jsx`, `src/pages/UserListPage.jsx`; pieces in
+  `src/components/profile/`. Avatars: `src/lib/avatars.js`, drawings in
+  `src/assets/avatars/` (256 px square WebP with a transparent background).
+- API: `server/src/routes/profiles.routes.js` (`/api/profiles`, including the
+  search and `/:username/solved`),
+  `userLists.routes.js` (`/api/my-lists`), `solves.routes.js`
+  (`/api/problems/:id/solved`) and `GET /api/flags/mine`. See
+  [ARCHITECTURE.md](ARCHITECTURE.md#api).
+- Models: `Follow`, `UserList`, `UserListItem`, `ProblemSolve`, `UserBadge`, and
+  `bio`, `avatar` and `avatarColor` on `User`. **No migration is needed:** the new fields have
+  defaults and the API creates the new collections and indexes when it starts.
+- Tests: `server/src/__tests__/profiles.test.js`, `profile-solved-search.test.js`,
+  `no-lista-text.unit.test.js`, `user-lists.test.js`,
+  `badges.test.js`, `badge-rules.unit.test.js`, `profile-ui.unit.test.js`, and
+  `tests/browser/mi-espacio.spec.js`.
+
+### Not built yet
+
+Comments on lessons, saving Experiencias posts, privacy settings, avatar
+uploads, notifications for new followers, following a Ruta and «continúa donde
+te quedaste».
+
+## Submissions, exams and review
+
+Signed-in users (role `user` and up, see [Roles and permissions](#roles-and-permissions)) can propose
 problems, propose exam folders and report errors. An editor or admin reviews proposed problems before publication.
 
-## Confirming before sending
+### Confirming before sending
 
 Every form that sends content to Revisión asks once more before sending:
 proposing a problem, editing your own problem («Mis envíos»), proposing a
@@ -23,7 +251,7 @@ publicarse.», with «Confirmar envío» and «Seguir editando».
   changes (Panel › Edición, or an editor editing their own solution) publish
   at once and do not ask.
 
-## Problems
+### Problems
 
 - **Propose:** `/entrenamiento/problemas/proponer`. The statement (KaTeX with
   `$…$` and `$$…$$`), áreas and subtemas from the existing vocabulary, and optionally
@@ -49,14 +277,14 @@ publicarse.», with «Confirmar envío» and «Seguir editando».
 
 Up to 4 images in total may go with the statement or the optional solution (see [Images in problems](#images-in-problems)).
 
-## Solution (optional)
+### Solution (optional)
 
 The author may add a solution or just the final answer (`solution`, up to
 20 000 characters, with `$…$` formulas checked like the statement). It goes
 through review with the rest of the proposal and, once approved, becomes the
 problem's «Solución». A proposal without one leaves the live solution as it is.
 
-## Tema and Subtema
+### Tema and Subtema
 
 The form has five numbered steps: 1 Enunciado, 2 Imágenes, 3 Solución o
 respuesta, 4 Tema and 5 Subtema; «Es un problema de examen» follows without a
@@ -81,7 +309,7 @@ tema, and pending problems switch to it) or rejects it (it is removed from
 pending problems). A problem cannot be approved while one of its temas is
 still pending.
 
-## Exam folders
+### Exam folders
 
 Exam folders are `Category` documents with `kind: exam` under one root,
 «Exámenes» (created on first use). Example: `Exámenes › OMM Estatal › Jalisco ›
@@ -105,7 +333,7 @@ merge). A folder cannot move into itself or one of its subfolders. Each action
 runs the exam sync for the folders it touched and is listed in «Cambios de
 editores».
 
-## Exam folders on the Exámenes page
+### Exam folders on the Exámenes page
 
 The Exámenes page groups published exams by their exam-folder path, hiding empty
 main folders. Each competition, including «OMM Estatal», is a main folder.
@@ -165,7 +393,7 @@ The folder and `problemNumber` of each problem are the source of truth; the
   run changes nothing. Locally: `MONGO_EXAM_REPAIR_URI=… npm run db:repair:exam-folders`
   (`server/src/lib/examRepair.js`).
 
-## Suggestions and reports on problems and lessons
+### Suggestions and reports on problems and lessons
 
 Every problem and lesson page has two actions for signed-in users:
 
@@ -186,7 +414,7 @@ needed a migration.
   `POST /api/reports/content/:id/status` (resolved or dismissed, with an
   optional note). Comment reports keep their own routes (`/api/reports`).
 
-## Proposed solutions, points and frames
+### Proposed solutions, points and frames
 
 - **«Proponer una solución»** sits under the official solution of every
   published problem. Signed-in users write a solution (20–20 000 characters,
@@ -262,7 +490,7 @@ needed a migration.
   (points earned minus points spent) covers it; the owner's profile returns
   `unlockedAvatars` and `level.balance`. Spending never lowers the frame.
 
-## Weekly rankings
+### Weekly rankings
 
 - **Page:** `/rankings` («Rankings» in the top bar). Two rankings: «Problemas»
   (published problems someone proposed, by approval date) and «Soluciones»
@@ -276,9 +504,10 @@ needed a migration.
   submitted (`createdAt`), not when the team approved it. If that is equal
   too, the earliest first item wins, then the username. The same order sets
   the podium and the stored prizes.
-- **Who appears:** students only. Editors and admins are left out, and anyone
-  can hide with «No aparecer en los rankings» in «Editar perfil»
-  (`hideFromRankings`). Each person links to their Mi Espacio and can be
+- **Who appears:** everyone with accepted work. Users can hide with «No aparecer
+  en los rankings» in «Editar perfil» (`hideFromRankings`). Editors and admins
+  appear unless an admin leaves them out in «Usuarios» (`teamRankingIncluded`).
+  The page shows only the three podium places. Each person links to their Mi Espacio and can be
   followed from the page.
 - **Prizes:** when a week ends, the top 3 of each ranking get a notification
   and no points: the prize is the frame. Places are stored once in
@@ -288,7 +517,7 @@ needed a migration.
   time anything asks after they end (`closeFinishedWeeks`, marked in
   `WeeklyClose`); no scheduled job is needed.
 
-## Review (editors and admins)
+### Review (editors and admins)
 
 **On the site:** `/panel/revision` («Revisión» in «Panel del equipo»), for
 editors and admins. It lists new problems, changes to published problems,
@@ -338,13 +567,13 @@ npm run review -- deleted | restore U-00001
 Changing commands are a dry run by default (or with `--dry-run`) and print what
 would change. `--apply` writes and needs `REVIEW_DATABASE_CONFIRM` equal to the
 database name. The target comes only from `MONGO_REVIEW_URI`, which must name
-the database; the script never prints it. `--as` must be an admin account in
-that database. Approving a problem in a pending folder approves that folder too.
+the database; the script never prints it. `--as` must be an editor or
+admin account in that database. Approving a problem in a pending folder approves that folder too.
 An approved problem is credited «Propuesto por @usuario» (after the exam path for
 exam problems); `--attribution` replaces it. The author gets an in-site
 notification when a submission is approved or rejected.
 
-## Migration
+### Migration
 
 Applied on 2026-11-21 to the `teacherperi` test database
 (`npm run atlas:migrate:test -- --apply`) and to the live `teacherperi_prod`
@@ -358,8 +587,7 @@ values, creates «Exámenes» with the empty folders «OMM», «OMM Estatal», �
 the existing practice exams into «Exámenes › Prácticas TeacherPeri › <round>».
 It is additive and idempotent.
 
-
-## Images in problems
+### Images in problems
 
 - **Who adds them:** anyone proposing a problem (under the statement or inside the optional solution), and editors
   and admins on `/panel/problemas/:id/editar` (under the statement or inside the

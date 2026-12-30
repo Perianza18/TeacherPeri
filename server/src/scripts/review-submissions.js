@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Daily review of community submissions (procedure: docs/SUBMISSIONS.md).
+// Daily review of community submissions (procedure: docs/COMMUNITY.md).
 //
 //   npm run review -- list                       pending problems, pending folders, open flags
 //   npm run review -- solutions [--json]         pending solutions and image links

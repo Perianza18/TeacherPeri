@@ -1,12 +1,246 @@
-# Envíos de la comunidad, carpetas de examen y reportes de errores
+# Comunidad
 
-**[English](../SUBMISSIONS.md)** · Español
+**[English](../COMMUNITY.md)** · Español
+
+Cómo funcionan las cuentas, los perfiles, las propuestas y la revisión del equipo.
+
+- [Roles y permisos](#roles-y-permisos)
+- [Mi Espacio (perfiles)](#mi-espacio-perfiles)
+- [Envíos, exámenes y revisión](#envíos-exámenes-y-revisión)
+
+## Roles y permisos
+
+Cada cuenta tiene un rol. Cada rol puede hacer todo lo del rol anterior. El
+servidor revisa el rol en cada petición; el sitio solo esconde botones.
+
+| Rol | Puede | Estado |
+| --- | --- | --- |
+| **Usuario** (todos al registrarse) | Leer; comentar; reportar comentarios; «Sugerir un cambio» y «Reportar» en problemas y lecciones; proponer problemas y carpetas de examen; editar y borrar sus propias propuestas | Hecho |
+| **Editor** | + borrar cualquier comentario, con motivo; atender todos los reportes (Moderación); aprobar o rechazar propuestas y carpetas de examen y cerrar sugerencias (Revisión); reorganizar carpetas de examen y corregir problemas y soluciones de la comunidad publicados (Edición); editar cualquier problema o lección | Hecho. «Panel del equipo» (`/panel`): Moderación, Revisión y Edición, y un «Editar» pequeño en cada problema y lección. |
+| **Admin** | + restaurar problemas borrados; nombrar editores y admins; recibir aviso cuando un editor cambia o revisa algo | Hecho, salvo restaurar: Usuarios (`/panel/usuarios`), Cambios de editores (`/panel/cambios`) y un aviso por cada cambio o decisión de revisión de un editor. Restaurar problemas borrados sigue siendo solo `npm run review -- restore` ([Envíos, exámenes y revisión](#envíos-exámenes-y-revisión)) |
+
+Insignias de rol: los comentarios muestran «Editor» o «Admin» junto al nombre de
+usuario. Los usuarios normales no llevan insignia, ni en los comentarios ni en su
+perfil. Los perfiles también muestran la insignia, y editores y admins ganan una insignia de rol
+en Insignias.
+
+Los perfiles tienen privacidad fija, igual para todos los roles: el correo,
+Actividad, Mis envíos y las listas privadas son solo para su dueño, también
+frente a editores y admins. Ver [Mi Espacio (perfiles)](#mi-espacio-perfiles).
+
+### Dónde está en el código
+
+- `server/src/lib/permissions.js`: la lista de roles (`ROLES`) y la tabla de
+  permisos (`PERMISSIONS`). Cada permiso dice el rol más bajo que lo tiene. Un
+  permiso que no está en la tabla siempre se niega. `can(user, permiso)` da la
+  respuesta.
+- Las rutas usan `requireAuth` y luego `requirePermission('<permiso>')`, ambos en
+  `server/src/middleware/auth.js`.
+- `src/lib/roles.js` repite los roles en el sitio para mostrar u ocultar botones.
+- El registro nunca acepta un rol. Las cuentas nuevas son `user`.
+
+### Cuentas con un rol anterior
+
+Antes había seis roles. Los valores viejos que sigan guardados en la base de datos
+se traducen cada vez que se leen, así que esas cuentas siguen funcionando:
+
+| Valor guardado | Se lee como |
+| --- | --- |
+| `usuario`, `moderador` | `user` |
+| `editor_junior`, `editor_senior` | `editor` |
+| `teacherperi` | `admin` |
+| sin rol | `user` |
+
+`npm run db:migrate:roles-users` reescribe los valores guardados una sola vez (ver
+[Envíos, exámenes y revisión](#migración)).
+
+### Cambiar el rol de alguien
+
+**En el sitio (admins):** `/panel/usuarios` («Usuarios» en «Panel del equipo»).
+Busca por usuario o correo, o filtra por rol. Un admin puede nombrar Editor a un
+Usuario, nombrar Admin a un Editor y bajar un rol a un Editor o a otro Admin. No
+puede quitarse su propio rol de Admin, y la última cuenta admin siempre se queda. El
+servidor revisa todo esto (`PUT /api/users/:id/role`), y la persona recibe un aviso.
+En la misma página se decide qué editores y admins aparecen en los rankings
+(`PUT /api/users/:id/ranking`).
+
+**Desde una terminal:** usa el script protegido: cambia el rol de una
+cuenta, primero muestra el cambio, y solo escribe con `--apply` y el nombre de la
+base escrito para confirmar. Roles válidos: `user`, `editor`, `admin`.
+
+```sh
+# Muestra el cambio sin escribir nada:
+MONGO_ROLE_URI='<dirección que termina en /teacherperi>' npm run users:set-role -- --user <correo o usuario> --role editor
+# Lo aplica:
+MONGO_ROLE_URI='<dirección que termina en /teacherperi>' ROLE_CHANGE_CONFIRM=teacherperi npm run users:set-role -- --user <correo o usuario> --role editor --apply
+```
+
+Guarda la dirección solo en tu terminal; el script nunca la imprime.
+Con el archivo privado de Atlas (ver [DEVELOPMENT.md](DEVELOPMENT.md#scripts-de-atlas)),
+`npm run atlas:set-role:test -- --user <correo o usuario> --role editor` hace lo
+mismo sin escribir la dirección (`atlas:set-role:prod` para el sitio; agrega
+`--apply` para escribir). El rol nuevo
+aplica de inmediato; la persona solo tiene que recargar el sitio.
+
+### Dónde están las páginas del equipo
+
+| Página | Quién | Qué |
+| --- | --- | --- |
+| `/panel` | Editor, Admin | Inicio («Panel del equipo» en el menú del avatar) |
+| `/panel/moderacion` | Editor, Admin | Reportes de contenido inapropiado: comentarios, problemas y lecciones |
+| `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Editor, Admin | Editar un problema o una lección; se publica al guardar |
+| `/panel/revision` | Editor, Admin | Problemas propuestos, cambios a problemas, carpetas de examen y sugerencias en problemas y lecciones |
+| `/panel/edicion` | Editor, Admin | Edición: carpetas de examen (crear, renombrar, mover, fusionar, eliminar), búsqueda de problemas y soluciones de la comunidad publicadas (permiso `folders:edit` para las carpetas) |
+| `/panel/usuarios` | Admin | Cambiar roles y elegir qué cuentas del equipo aparecen en los rankings |
+| `/panel/cambios`, `/panel/cambios/:id` | Admin | Cada cambio de un editor, con el antes y el después, y cada decisión tomada en Revisión |
+
+## Mi Espacio (perfiles)
+
+Cada cuenta tiene un perfil en `/perfil/<usuario>`. «Mi Espacio» en el menú del
+avatar abre el tuyo.
+
+### Qué es público y qué es privado
+
+La privacidad es fija; no hay ajustes. El **servidor** deja fuera los datos
+privados de sus respuestas, así que nunca llegan al navegador de otra persona.
+
+| Parte | Dueño | Cualquier otra persona |
+| --- | --- | --- |
+| @usuario, avatar, rol, descripción, seguidores, «En números» | ✓ | ✓ |
+| Comentarios (los visibles, en problemas públicos) | ✓ | ✓ |
+| Guardados: colecciones públicas | ✓ | ✓ |
+| Guardados: colecciones privadas («Solo tú») | ✓ | – (404) |
+| «Problemas resueltos» (cuáles) | ✓ | – (404; los visitantes solo ven el número) |
+| Insignias | ✓ | ✓ |
+| Correo | ✓ | – |
+| Actividad | ✓ | – (404) |
+| Mis envíos (problemas propuestos y sugerencias de «Sugerir un cambio») | ✓ | – |
+
+### La página
+
+- **Izquierda:** la tarjeta del perfil (avatar, @usuario, rol, descripción,
+  «N seguidores» y «N siguiendo», «Editar perfil» o «Seguir»/«Siguiendo», y el
+  correo solo para el dueño), luego «Buscar usuarios», luego «En números»:
+  problemas resueltos, comentarios, problemas propuestos (los publicados) e
+  insignias. Para el dueño, el número de resueltos es un botón que abre
+  «Problemas resueltos».
+- **Derecha:** pestañas (`?tab=` en la dirección). Dueño: Actividad,
+  Comentarios, Guardados, Mis envíos, Insignias. Visitantes: Comentarios,
+  Guardados, Insignias. Los enlaces viejos con `?tab=listas` abren Guardados. Son pestañas reales: ←/→ avanzan (y dan la vuelta), Inicio y Fin
+  saltan. Al hacer clic en seguidores o siguiendo se muestra esa lista
+  (`?ver=seguidores` o `?ver=siguiendo`), sin pestaña marcada y con «Volver».
+  Lo mismo pasa con «Problemas resueltos» (`?ver=resueltos`, solo el dueño) y
+  con los resultados de búsqueda (`?buscar=`).
+- **Editar perfil:** un avatar (sin fotos), uno de 13 colores de fondo claros para él
+  (`AVATAR_COLORS` en `src/lib/avatars.js`) u «Original», y una descripción de hasta
+  160 caracteres. «π» es el avatar gratuito inicial; los 17 dibujos se compran con
+  puntos ([cómo funcionan los puntos](#soluciones-propuestas-puntos-y-marcos)).
+  No hay fondos oscuros porque dejan un borde blanco alrededor de los dibujos.
+
+### Guardados (colecciones)
+
+«Listas» es el nombre de la página Listas de Entrenamiento, así que el perfil y
+el flujo de guardar nunca usan esa palabra: la pestaña es «Guardados» y cada
+grupo con nombre es una «colección». En el código siguen siendo listas
+personales (`UserList`, `UserListItem`, `/api/my-lists`).
+
+- «Guardar» está en cada página de problema, en la ventana del problema de la
+  biblioteca y en cada lección. Abre «Guardar en una colección»: tus colecciones
+  con casillas, y «Nueva colección». Sin sesión, abre el inicio de sesión.
+- Hoy las colecciones guardan problemas y lecciones. Las publicaciones de
+  Experiencias todavía no tienen «Guardar»; usarán el mismo botón cuando se
+  puedan guardar.
+- Una colección nueva es privada salvo que marques «Pública». El dueño la
+  renombra, la hace pública o privada y la borra desde la pestaña Guardados.
+  Una colección: `/perfil/<usuario>/colecciones/<id>` (los enlaces viejos
+  `/perfil/<usuario>/listas/<id>` redirigen ahí).
+- Límites: 50 colecciones por persona, 500 elementos por colección, nombres de
+  hasta 80 caracteres. Solo se guarda contenido publicado; si algo deja de
+  estar publicado, se oculta de la colección.
+
+### Problemas resueltos
+
+- Solo el dueño la abre: el número de resueltos en «En números» es un botón
+  (también con teclado). Los visitantes ven el número sin enlace, y la API
+  responde 404 a cualquiera que no sea el dueño.
+- Filas: el enunciado (sin título), la píldora del área y la fecha en que se
+  resolvió, del más reciente al más viejo, cada una con enlace al problema.
+  Arriba, botones para filtrar por área. Solo aparecen problemas publicados,
+  los mismos que cuenta el número.
+
+### Buscar usuarios
+
+- Un buscador en todos los perfiles, entre la tarjeta del perfil y «En
+  números». Escribe parte de un usuario (desde el inicio, sin importar
+  mayúsculas; la «@» inicial se ignora). Busca desde 2 caracteres, 300 ms
+  después de que dejas de escribir.
+- Hasta 20 resultados en la columna derecha, con las mismas filas que los
+  seguidores (avatar, @usuario, rol, «Ver perfil») y «Volver». Sin
+  coincidencias: «No encontramos a nadie con ese usuario.»
+- La API (`GET /api/profiles?q=`) solo devuelve usuario, avatar y rol, nunca el
+  correo. Permite 60 búsquedas por minuto desde una misma dirección.
+
+### «Lo resolví» e insignias
+
+- «Lo resolví» en un problema lo marca como resuelto. Nada revisa la respuesta;
+  es el registro del propio estudiante. Otro clic lo desmarca.
+- Las insignias se calculan con lo que hiciste y se guardan cuando se lee tu
+  perfil o tus insignias, así que la actividad anterior cuenta con su fecha real.
+  Una insignia ganada nunca se pierde.
+
+| Categoría | Niveles |
+| --- | --- |
+| Problemas resueltos («Lo resolví» en problemas publicados) | Primer problema 1 · Constancia 10 · Incansable 50 |
+| Comentarios (visibles, en problemas publicados) | Primera palabra 1 · Conversador 10 · Voz de la comunidad 50 |
+| Problemas aceptados (propuestas aprobadas) | Autor 1 · Autor frecuente 5 · Creador de problemas 20 |
+| Sugerencias aplicadas («Aplicada» en Revisión) | Ojo atento 1 · Corrector 5 · Revisor de oro 20 |
+| Rol | Editor (editores y admins) · Admin |
+
+La pestaña Insignias muestra cada insignia ganada con su fecha, y el siguiente
+nivel bloqueado de cada categoría con cuánto falta («Te faltan N»; los
+visitantes leen «Le faltan N»). El conjunto está en
+`server/src/lib/badgeRules.js`.
+
+### Enlaces a un comentario
+
+Comentarios y Actividad enlazan cada comentario a
+`/entrenamiento/problemas/<id>#comentario-<idDelComentario>`. La página del
+problema ahora muestra sus comentarios; baja hasta ese comentario y lo resalta
+un momento (sin animación si se pidió menos movimiento). Si el comentario se
+borró, la página abre en los comentarios.
+
+### Código y API
+
+- Páginas: `src/pages/PerfilPage.jsx`, `src/pages/UserListPage.jsx`; piezas en
+  `src/components/profile/`. Avatares: `src/lib/avatars.js`, dibujos en
+  `src/assets/avatars/` (WebP cuadrado de 256 px con fondo transparente).
+- API: `server/src/routes/profiles.routes.js` (`/api/profiles`, con la
+  búsqueda y `/:username/solved`),
+  `userLists.routes.js` (`/api/my-lists`), `solves.routes.js`
+  (`/api/problems/:id/solved`) y `GET /api/flags/mine`. Ver
+  [ARCHITECTURE.md](ARCHITECTURE.md#api).
+- Modelos: `Follow`, `UserList`, `UserListItem`, `ProblemSolve`, `UserBadge`, y
+  `bio`, `avatar` y `avatarColor` en `User`. **No hace falta migración:** los campos nuevos
+  tienen valor por defecto y la API crea las colecciones e índices nuevos al
+  arrancar.
+- Pruebas: `server/src/__tests__/profiles.test.js`, `profile-solved-search.test.js`,
+  `no-lista-text.unit.test.js`, `user-lists.test.js`,
+  `badges.test.js`, `badge-rules.unit.test.js`, `profile-ui.unit.test.js` y
+  `tests/browser/mi-espacio.spec.js`.
+
+### Lo que falta
+
+Comentarios en lecciones, guardar publicaciones de Experiencias, ajustes de
+privacidad, subir fotos de avatar, avisos de nuevos seguidores, seguir una Ruta
+y «continúa donde te quedaste».
+
+## Envíos, exámenes y revisión
 
 Los usuarios con sesión iniciada (rol `user` en adelante, ver
-[ROLES.md](ROLES.md)) pueden proponer problemas, proponer carpetas de examen y
+[Roles y permisos](#roles-y-permisos)) pueden proponer problemas, proponer carpetas de examen y
 reportar errores. Un editor o admin revisa los problemas propuestos antes de su publicación.
 
-## Confirmar antes de enviar
+### Confirmar antes de enviar
 
 Todo formulario que manda contenido a Revisión pregunta una vez más antes de
 enviarlo: proponer un problema, editar un problema propio («Mis envíos»),
@@ -26,7 +260,7 @@ envío? Lo revisará el equipo antes de publicarse.», con «Confirmar envío» 
   cambios inmediatos de editores (Panel › Edición, o un editor que edita su
   propia solución) se publican al momento y no preguntan.
 
-## Problemas
+### Problemas
 
 - **Proponer:** `/entrenamiento/problemas/proponer`. El enunciado (KaTeX con
   `$…$` y `$$…$$`), áreas y subtemas del vocabulario existente y, si quieres,
@@ -53,7 +287,14 @@ envío? Lo revisará el equipo antes de publicarse.», con «Confirmar envío» 
 
 Se pueden adjuntar hasta 4 imágenes en total entre el enunciado y la solución opcional (ver [Imágenes en los problemas](#imágenes-en-los-problemas)).
 
-## Tema y Subtema
+### Solución (opcional)
+
+La persona autora puede agregar una solución o solo la respuesta final (`solution`,
+hasta 20 000 caracteres, con fórmulas `$…$` revisadas como en el enunciado). Pasa por
+la revisión junto con la propuesta y, al aprobarse, es la «Solución» del problema. Una
+propuesta sin solución deja como está la que ya se muestra.
+
+### Tema y Subtema
 
 El formulario tiene cinco pasos numerados: 1 Enunciado, 2 Imágenes, 3 Solución
 o respuesta, 4 Tema y 5 Subtema; «Es un problema de examen» va después, sin
@@ -70,9 +311,14 @@ La búsqueda ignora acentos, mayúsculas, signos, guiones y espacios («ma-mg» 
 `server/src/data/topicAliases.js` y del campo `aliases` de cada `Topic`.
 
 «Crear tema» propone un subtema dentro de un área (`POST /api/submissions/topics`).
-Queda `pending` y solo su autor lo ve hasta que alguien del equipo lo revisa.
+Queda `pending` y solo su autor lo ve. Si el área ya tiene un tema con ese nombre u
+otro nombre equivalente, el servidor responde 409 con el tema existente para que el
+formulario lo ofrezca. En Revisión › Temas un editor lo aprueba, lo renombra, lo une a
+un tema existente (el nombre propuesto pasa a ser otro nombre de ese tema, y los
+problemas pendientes cambian a él) o lo rechaza (se quita de los problemas
+pendientes). Un problema no se puede aprobar mientras uno de sus temas siga pendiente.
 
-## Carpetas de examen
+### Carpetas de examen
 
 Las carpetas de examen son documentos `Category` con `kind: exam` bajo una sola
 raíz, «Exámenes» (se crea la primera vez que se usa). Ejemplo:
@@ -98,7 +344,7 @@ carpeta no se puede mover dentro de sí misma ni de una de sus subcarpetas. Cada
 acción actualiza los exámenes de las carpetas que tocó y aparece en «Cambios de
 editores».
 
-## Carpetas de examen en la página Exámenes
+### Carpetas de examen en la página Exámenes
 
 La página Exámenes agrupa los exámenes publicados por su ruta de carpetas y
 oculta las carpetas principales vacías. Cada competencia, incluida «OMM
@@ -167,7 +413,7 @@ documentos `Exam` de Exámenes los siguen (`server/src/lib/examSync.js`).
   `MONGO_EXAM_REPAIR_URI=… npm run db:repair:exam-folders`
   (`server/src/lib/examRepair.js`).
 
-## Sugerencias y reportes en problemas y lecciones
+### Sugerencias y reportes en problemas y lecciones
 
 Cada página de problema y de lección tiene dos acciones para quien tiene sesión:
 
@@ -188,7 +434,7 @@ que no hizo falta migración.
   `POST /api/reports/content/:id/status` (resuelto o descartado, con nota
   opcional). Los reportes de comentarios siguen en sus rutas (`/api/reports`).
 
-## Soluciones propuestas, puntos y marcos
+### Soluciones propuestas, puntos y marcos
 
 - **«Proponer una solución»** está debajo de la solución oficial de cada
   problema publicado. Con sesión iniciada se escribe una solución (20 a 20 000
@@ -267,7 +513,7 @@ que no hizo falta migración.
   menos gastados) alcanza; el perfil propio trae `unlockedAvatars` y
   `level.balance`. Gastar nunca baja el marco.
 
-## Rankings semanales
+### Rankings semanales
 
 - **Página:** `/rankings` («Rankings» en la barra de arriba). Dos rankings:
   «Problemas» (problemas propuestos y publicados, por fecha de aprobación) y
@@ -282,9 +528,10 @@ que no hizo falta migración.
   en que lo mandó (`createdAt`), no cuando el equipo lo aprobó. Si eso también
   empata, gana quien envió antes su primer envío y luego el nombre de usuario.
   El mismo orden decide el podio y los premios que se guardan.
-- **Quién aparece:** solo alumnos. Editores y admins quedan fuera, y cualquiera
-  puede ocultarse con «No aparecer en los rankings» en «Editar perfil»
-  (`hideFromRankings`). Cada persona lleva a su Mi Espacio y se puede seguir
+- **Quién aparece:** todas las personas con envíos aceptados. Los usuarios pueden
+  ocultarse con «No aparecer en los rankings» en «Editar perfil»
+  (`hideFromRankings`). Editores y admins aparecen salvo que un admin los excluya en
+  «Usuarios» (`teamRankingIncluded`). La página muestra solo los tres lugares del podio. Cada persona lleva a su Mi Espacio y se puede seguir
   desde la página.
 - **Premios:** al cerrar la semana, el top 3 de cada ranking recibe un aviso,
   sin puntos: el premio es el marco. Los lugares se guardan una sola vez en
@@ -295,7 +542,7 @@ que no hizo falta migración.
   (`closeFinishedWeeks`, marcadas en `WeeklyClose`); no hace falta una tarea
   programada.
 
-## Revisión (editores y admins)
+### Revisión (editores y admins)
 
 **En el sitio:** `/panel/revision` («Revisión» en «Panel del equipo»), para
 editores y admins. Lista problemas nuevos, cambios a problemas publicados,
@@ -347,13 +594,13 @@ Los comandos que cambian algo son simulaciones por defecto (o con `--dry-run`) e
 imprimen lo que cambiaría. `--apply` escribe y necesita
 `REVIEW_DATABASE_CONFIRM` igual al nombre de la base. La base se toma solo de
 `MONGO_REVIEW_URI`, que debe nombrarla; el script nunca la imprime. `--as` debe
-ser una cuenta admin en esa base. Aprobar un problema que está en una carpeta
+ser una cuenta editor o admin en esa base. Aprobar un problema que está en una carpeta
 pendiente también aprueba la carpeta. Un problema aprobado lleva el crédito
 «Propuesto por @usuario» (después de la ruta del examen en los problemas de
 examen); `--attribution` lo reemplaza. El autor recibe una notificación en el
 sitio cuando su envío se aprueba o se rechaza.
 
-## Migración
+### Migración
 
 Se aplicó el 2026-11-21 a la base de prueba `teacherperi`
 (`npm run atlas:migrate:test -- --apply`) y a la base del sitio `teacherperi_prod`
@@ -367,8 +614,7 @@ los exámenes de práctica existentes en
 «Exámenes › Prácticas TeacherPeri › <ronda>». Solo agrega y se puede correr
 varias veces sin cambiar nada más.
 
-
-## Imágenes en los problemas
+### Imágenes en los problemas
 
 - **Quién las agrega:** quien propone un problema (debajo del enunciado o dentro de la solución opcional), y editores
   y admins en `/panel/problemas/:id/editar` (debajo del enunciado o dentro de la

@@ -15,11 +15,10 @@ English · **[Español](es/CONTRIBUTING.md)**
 
 ## Rules
 
-- **Keep the docs current.** When your change adds, finishes or changes a
-  feature, update its row in [FEATURES.md](FEATURES.md) (status, and how it works
-  today) and any doc whose facts changed: routes, endpoints, scripts, roles,
-  models. Do it in the same pull request, in English and in Spanish
-  (`docs/es/`), and mention it in the pull request description.
+- **Keep the docs current.** When your change adds or changes a feature, update every
+  guide whose facts changed: routes, endpoints, scripts, roles, models. Do it in the same pull request, in English and in Spanish
+  (`docs/es/`), and mention it in the pull request description. The list of
+  what is done and planned is in the team's shared document, not in this repository.
 - **Spanish for visitors.** Everything shown on the site is in Spanish (Mexico).
   Code, comments and commit messages can be in English or Spanish.
 - **Follow the design guide.** [DESIGN.md](DESIGN.md): use the tokens and

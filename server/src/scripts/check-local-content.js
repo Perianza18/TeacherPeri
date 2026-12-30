@@ -10,7 +10,7 @@ async function check() {
   const root = await db.collection('paths').findOne({ slug: 'preparacion-para-la-omm' }, { projection: { publicationStatus: 1 } })
   console.log(JSON.stringify({ database: target.dbName, atomicImportSupported: Boolean(hello.setName || hello.msg === 'isdbgrid'), ommRoot: root?.publicationStatus || 'missing' }))
   if (!root || root.publicationStatus !== 'published') {
-    console.log('OMM is not published in the database used by the API. A dry-run only previews changes. Follow docs/LOCAL_MVP.md to apply content.')
+    console.log('OMM is not published in the database used by the API. A dry-run only previews changes. Follow docs/DEVELOPMENT.md to apply content.')
     process.exitCode = 1
   } else {
     console.log('Published OMM root found. Restart the API after any .env change and open http://localhost:5173/rutas/preparacion-para-la-omm. Check that the frontend uses your local API on port 4000.')

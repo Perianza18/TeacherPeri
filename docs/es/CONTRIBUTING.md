@@ -16,11 +16,11 @@
 
 ## Reglas
 
-- **Mantén la documentación al día.** Si tu cambio agrega, termina o cambia una
-  función, actualiza su fila en [FEATURES.md](FEATURES.md) (estado y cómo
-  funciona hoy) y cualquier documento cuyos datos cambien: rutas, endpoints,
-  scripts, roles, modelos. Hazlo en el mismo pull request, en inglés y en
-  español (`docs/es/`), y menciónalo en la descripción del pull request.
+- **Mantén la documentación al día.** Si tu cambio agrega o cambia una función,
+  actualiza cada guía cuyos datos cambien: rutas, endpoints, scripts, roles, modelos.
+  Hazlo en el mismo pull request, en inglés y en español (`docs/es/`), y menciónalo en
+  la descripción. La lista de lo que está hecho y planeado está en el documento
+  compartido del equipo, no en este repositorio.
 - **Español para los visitantes.** Todo lo que se ve en el sitio está en español
   de México. El código, los comentarios y los mensajes de commit pueden estar en
   inglés o en español.
