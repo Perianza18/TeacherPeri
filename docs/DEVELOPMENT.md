@@ -284,3 +284,7 @@ URL in Search Console. Tests are included in `npm run test:unit`.
 Open https://www.teacherperi.com on a computer and a phone and check: the
 libraries load with their math, a Ruta opens from a direct link, an unknown
 address shows «Página no encontrada», and the browser console has no errors.
+
+A tab opened before a deploy asks for page files that no longer exist. The site
+reloads that tab once to get the new build (`src/lib/staleBuild.js`). It does not
+retry within 10 seconds, or at all when the browser blocks storage.

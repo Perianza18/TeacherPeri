@@ -289,3 +289,8 @@ Abre https://www.teacherperi.com en una computadora y en un celular y revisa:
 las bibliotecas cargan con sus matemáticas, una Ruta abre desde un enlace
 directo, una dirección que no existe muestra «Página no encontrada» y la consola
 del navegador no tiene errores.
+
+Una pestaña abierta antes de publicar pide archivos que ya no existen. El sitio
+recarga esa pestaña una vez para obtener la versión nueva
+(`src/lib/staleBuild.js`). No lo reintenta antes de 10 segundos, ni recarga si el
+navegador bloquea el almacenamiento.
