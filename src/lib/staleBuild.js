@@ -5,12 +5,16 @@
 const KEY = 'tp-stale-build-reload'
 export const RETRY_MS = 10000
 
-export function reloadOnStaleBuild(win = window, storage = win.sessionStorage, now = () => Date.now()) {
+export function reloadOnStaleBuild(win = window, storage, now = () => Date.now()) {
   win.addEventListener('vite:preloadError', (event) => {
-    let last = 0
-    try { last = Number(storage.getItem(KEY)) || 0 } catch { /* storage blocked */ }
-    if (now() - last < RETRY_MS) return
-    try { storage.setItem(KEY, String(now())) } catch { return }
+    // Reading win.sessionStorage throws when the browser blocks storage, so it
+    // stays inside the try: without a record of the last try, do not reload.
+    try {
+      const store = storage ?? win.sessionStorage
+      const last = Number(store.getItem(KEY)) || 0
+      if (now() - last < RETRY_MS) return
+      store.setItem(KEY, String(now()))
+    } catch { return }
     event.preventDefault()
     win.location.reload()
   })

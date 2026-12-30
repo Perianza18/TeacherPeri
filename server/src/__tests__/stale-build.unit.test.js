@@ -36,4 +36,12 @@ describe('reload after a deploy', () => {
     expect(win.fire().prevented).toBe(false)
     expect(win.reloads).toBe(0)
   })
+
+  it('starts and does not reload when the browser denies access to storage', () => {
+    const { win } = fakeWindow()
+    Object.defineProperty(win, 'sessionStorage', { get() { throw new Error('denied') } })
+    expect(() => reloadOnStaleBuild(win)).not.toThrow()
+    expect(win.fire().prevented).toBe(false)
+    expect(win.reloads).toBe(0)
+  })
 })
