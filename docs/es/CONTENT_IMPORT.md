@@ -165,7 +165,7 @@ hacen los pasos 1 y 3 por ti.
 
 37 lecciones de teoría en español, 56 problemas originales (20 de ellos de las
 lecciones reescritas), seis colecciones de problemas de lecciones, seis listas de
-problemas, tres recursos externos con su atribución, tres exámenes de práctica
+problemas, diez recursos externos con su atribución, tres exámenes de práctica
 originales y la estructura de cinco ciclos. Solo están publicados Preparación,
 Ciclo 1 y dos lecciones de congruencias de Ciclo 2. Los ciclos futuros conservan
 Paths en borrador y vistas previas con solo el título en la raíz OMM; los grupos
@@ -173,7 +173,9 @@ pendientes no se publican.
 
 Los recursos externos se revisaron el 2026-10-10: OMM (`ommenlinea.org`), el
 archivo oficial de problemas de la IMO (`imo-official.org/problems/`) y NRICH
-(`nrich.maths.org`). Su material se queda en el sitio de cada editor. La fixture
+(`nrich.maths.org`). Los otros siete se revisaron el 2026-12-30. Una base de datos que ya
+tiene el contenido recibe recursos nuevos con `npm run atlas:external-resources:prod`, no
+con el importador. Su material se queda en el sitio de cada editor. La fixture
 antigua de problemas de terceros no se importa. Los exámenes de práctica son
 originales de TeacherPeri y no se presentan como exámenes oficiales de la OMM ni
 como simulacros completos de nivel nacional.

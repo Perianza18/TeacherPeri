@@ -123,7 +123,7 @@ Una Ruta es un recorrido ordenado por material que ya existe. En
 
 | Función | Estado | Notas |
 | --- | --- | --- |
-| Recursos: recursos externos por categoría | Hecho | `/recursos`. Ningún menú enlaza a ella todavía. Está planeado un filtro por etiquetas |
+| Recursos: recursos externos | Hecho | `/entrenamiento/recursos`; `/recursos` redirige ahí. Está planeado un filtro por etiquetas |
 | Contacto | Hecho | Título «Contáctanos». El formulario funciona con sesión iniciada; al elegir «Otro» en «¿Quién eres?» o en «Motivo del mensaje» aparece un campo de texto obligatorio (hasta 100 caracteres) para describirlo. «Correo» abre contacto@teacherperi.com e Instagram abre @teacherperi_. LinkedIn aún no tiene página, así que lleva a «Página no encontrada» |
 | Colabora (cómo colaborar) | Planeado | **Hoy:** usa Contacto |
 | Experiencias (blog de exolímpicos) | Planeado | **Hoy:** página «Próximamente» |

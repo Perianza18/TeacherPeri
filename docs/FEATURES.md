@@ -123,7 +123,7 @@ A Ruta is an ordered path through existing material. See
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Recursos: external resources by category | Done | `/recursos`. No menu links to it yet. A tag filter is planned |
+| Recursos: external resources | Done | `/entrenamiento/recursos`; `/recursos` redirects there. A tag filter is planned |
 | Contacto | Done | Title «Contáctanos». The contact form works for signed-in users; choosing «Otro» in «¿Quién eres?» or «Motivo del mensaje» shows a required text field (up to 100 characters) to describe it. «Correo» opens contacto@teacherperi.com and Instagram opens @teacherperi_. LinkedIn has no page yet, so it leads to «Página no encontrada» |
 | Colabora (how to collaborate) | Planned | **Today:** use Contacto |
 | Experiencias (blog by past olympians) | Planned | **Today:** «Próximamente» page |

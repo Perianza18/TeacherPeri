@@ -147,13 +147,15 @@ steps 1 and 3 for you.
 ## Included content and sources
 
 37 Spanish Theory lessons, 56 original Problems (20 of them from the rewritten lessons), six lesson problem collections, six canonical problem Lists,
-three attributed external resources, three original practice Exams and the
+ten attributed external resources, three original practice Exams and the
 five-cycle curriculum structure. Only preparation/Ciclo 1 and two congruence
 leaves of Ciclo 2 are published. Future cycles retain draft Paths and title-only
 previews at the OMM root; pending Group Paths remain unpublished.
 
 External resources were checked on 2026-10-10: OMM (`ommenlinea.org`), IMO official
-problem archive (`imo-official.org/problems/`) and NRICH (`nrich.maths.org`). Their
+problem archive (`imo-official.org/problems/`) and NRICH (`nrich.maths.org`). The
+other seven were checked on 2026-12-30. A database that already holds the content
+gets new resources with `npm run atlas:external-resources:prod`, not with the importer. Their
 material remains at the publisher's site. The legacy third-party problem fixture
 is excluded from this import. The practice Exams are TeacherPeri originals and
 are not represented as official OMM papers or complete national-level simulations.

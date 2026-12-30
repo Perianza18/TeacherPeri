@@ -12,7 +12,7 @@ describe('MVP release integrity', () => {
     // 37 lessons, 330 problems and 111 boxes before the new Ciclo 2 lessons;
     // each new lesson adds its own problems and three boxes.
     const added = NEW_THEORY_SLUGS.map((slug) => THEORY_REWRITES[slug])
-    expect(validateMvpContent()).toMatchObject({ Problem: 330 + added.reduce((sum, lesson) => sum + lesson.problems.length, 0), ProblemCollection: 111 + 3 * added.length, Theory: 37 + added.length, List: 9, Exam: 3, PathSection: 5 })
+    expect(validateMvpContent()).toMatchObject({ Problem: 330 + added.reduce((sum, lesson) => sum + lesson.problems.length, 0), ProblemCollection: 111 + 3 * added.length, Theory: 37 + added.length, List: 16, Exam: 3, PathSection: 5 })
   })
   it('keeps identity stable across lists, Steps and examinations', () => {
     const problem = entries.find((e) => e.model === 'Problem' && e.key === 'TP-C05')

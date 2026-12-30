@@ -81,13 +81,13 @@ All routes are in `src/App.jsx`. Every visible text is in Spanish.
 | `/entrenamiento/teoria`, `/entrenamiento/teoria/:id` | Lesson library and lesson page |
 | `/entrenamiento/examenes`, `/entrenamiento/examenes/:id` | Exam library and exam page |
 | `/entrenamiento/listas`, `/entrenamiento/listas/:id` | «Listas» tab: TeacherPeri's problem lists, and a list page |
-| `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | «Recursos externos» tab: links to other publishers (OMM, IMO, NRICH), and a resource page |
+| `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | «Recursos externos» tab: links to other publishers (OMM, IMO, AoPS, NRICH…), and a resource page |
 | `/listas`, `/listas/:id` | Old addresses: redirect to `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | The user's proposals, and the page to edit one |
 | `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: a profile (tabs in `?tab=`; followers, following and the owner's solved problems in `?ver=`; user search in `?buscar=`) and one collection (see [PROFILES.md](PROFILES.md)). Old `/perfil/:username/listas/:id` links redirect |
 | `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Team pages for editors and admins (see [ROLES.md](ROLES.md#where-the-team-pages-are)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Team pages for admins only |
-| `/recursos` | External resources |
+| `/recursos` | Old address: redirects to `/entrenamiento/recursos` |
 | `/contacto` | Contact form |
 | `/experiencias`, `/equipo`, `/estudia-en-el-extranjero`, `/sobre-mi`, `/colaboradores` | «Próximamente» pages |
 | `/dev/teoria-prueba` | Test lesson with every lesson block (only in `npm run dev`) |

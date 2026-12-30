@@ -82,13 +82,13 @@ Todas las rutas están en `src/App.jsx`. Todo el texto visible está en español
 | `/entrenamiento/teoria`, `/entrenamiento/teoria/:id` | Biblioteca de lecciones y página de una lección |
 | `/entrenamiento/examenes`, `/entrenamiento/examenes/:id` | Biblioteca de exámenes y página de un examen |
 | `/entrenamiento/listas`, `/entrenamiento/listas/:id` | Pestaña «Listas»: listas de problemas de TeacherPeri, y la página de una lista |
-| `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | Pestaña «Recursos externos»: enlaces a otras organizaciones (OMM, IMO, NRICH), y la página de un recurso |
+| `/entrenamiento/recursos`, `/entrenamiento/recursos/:id` | Pestaña «Recursos externos»: enlaces a otras organizaciones (OMM, IMO, AoPS, NRICH…), y la página de un recurso |
 | `/listas`, `/listas/:id` | Direcciones viejas: redirigen a `/entrenamiento/listas` |
 | `/mis-envios`, `/mis-envios/:id` | Las propuestas del usuario y la página para editar una |
 | `/perfil/:username`, `/perfil/:username/colecciones/:id` | Mi Espacio: un perfil (pestañas en `?tab=`; seguidores, siguiendo y los resueltos del dueño en `?ver=`; búsqueda de usuarios en `?buscar=`) y una colección (ver [PROFILES.md](PROFILES.md)). Los enlaces viejos `/perfil/:username/listas/:id` redirigen |
 | `/panel`, `/panel/moderacion`, `/panel/revision`, `/panel/edicion`, `/panel/problemas/:id/editar`, `/panel/teoria/:id/editar` | Páginas del equipo para editores y admins (ver [ROLES.md](ROLES.md#dónde-están-las-páginas-del-equipo)) |
 | `/panel/usuarios`, `/panel/cambios`, `/panel/cambios/:id` | Páginas del equipo solo para admins |
-| `/recursos` | Recursos externos |
+| `/recursos` | Dirección anterior: redirige a `/entrenamiento/recursos` |
 | `/contacto` | Formulario de contacto |
 | `/experiencias`, `/equipo`, `/estudia-en-el-extranjero`, `/sobre-mi`, `/colaboradores` | Páginas «Próximamente» |
 | `/dev/teoria-prueba` | Lección de prueba con todos los bloques (solo con `npm run dev`) |
