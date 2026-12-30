@@ -59,7 +59,30 @@ describe('Rankings semanales', () => {
     expect(res.body.items.map((i) => [i.rank, i.user.username, i.value])).toEqual([[1, 'ana', 2], [2, 'beto', 1], [3, 'caro', 1]])
     expect((await get('?type=solutions')).body.items.map((i) => i.user.username)).toEqual(['beto'])
     expect((await get('?type=points&period=all')).body).toMatchObject({ type: 'problems', period: 'week' })
-    expect((await get('?period=last')).body.items.map((i) => i.user.username)).toEqual(['caro'])
+    expect((await get('?period=last')).body).toMatchObject({ period: 'week' })
+  })
+
+  it('«Este mes»: los últimos 30 días, aunque cambie el mes, con las mismas reglas de quién aparece', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-01T18:00:00.000Z'))
+    const { problem } = await content()
+    const ana = await account('ana')
+    const beto = await account('beto')
+    const caro = await account('caro')
+    await problemBy(ana.user, new Date('2026-12-03T06:00:00Z')) // first moment that counts
+    await problemBy(ana.user, new Date('2027-01-01T12:00:00Z'))
+    await problemBy(beto.user, new Date('2026-12-20T12:00:00Z'))
+    await problemBy(beto.user, new Date('2026-12-03T05:59:59Z')) // 31 days ago
+    await problemBy(caro.user, new Date('2026-12-20T12:00:00Z'))
+    await solutionBy(caro.user, problem, new Date('2026-12-10T12:00:00Z'))
+    await User.updateOne({ _id: caro.user._id }, { hideFromRankings: true })
+
+    const month = await get('?period=month')
+    expect(month.body).toMatchObject({ period: 'month', from: '2026-12-03T06:00:00.000Z', to: '2027-01-02T06:00:00.000Z' })
+    expect(month.body.items.map((i) => [i.user.username, i.value])).toEqual([['ana', 2], ['beto', 1]])
+    expect((await get('?period=month', caro.token)).body.me).toMatchObject({ rank: null, reason: 'hidden' })
+    expect((await get('?period=month&type=solutions')).body.items).toEqual([])
+    expect((await get('?period=week')).body.items.map((i) => [i.user.username, i.value])).toEqual([['ana', 1]])
   })
 
   it('al cerrar la semana: el top 3 de cada ranking gana aviso y marco de campeón para la siguiente (sin puntos), una sola vez', async () => {
@@ -95,8 +118,7 @@ describe('Rankings semanales', () => {
     expect(users.dani.championFrame).toBeFalsy()
     expect(await Notification.countDocuments({ type: 'weekly-award' })).toBe(4)
 
-    const last = await get('?period=last')
-    expect(last.body.items.map((i) => i.user.username)).toEqual(['ana', 'beto', 'caro'])
+    expect((await Notification.findOne({ type: 'weekly-award' }).lean()).link).toBe('/rankings?periodo=mes')
 
     // The champion may choose to wear it; anyone else may not.
     expect((await request(app).put('/api/profiles/me').set(as(ana.token)).send({ frame: 'campeon-oro' })).status).toBe(200)
@@ -134,7 +156,7 @@ describe('Rankings semanales', () => {
     await sentAt(SolutionProposal, await solutionBy(ana.user, problem, sent(30)), 8)
     await sentAt(SolutionProposal, await solutionBy(beto.user, problem, sent(31)), 7)
 
-    const order = async (type) => (await cachedRanking(type, 'last', 'username role', now)).map((r) => [r.rank, r.user.username, r.value])
+    const order = async (type) => (await cachedRanking(type, 'week', 'username role', new Date('2027-01-08T12:00:00.000Z'))).map((r) => [r.rank, r.user.username, r.value])
     const expected = [[1, 'zoe', 2], [2, 'ana', 2], [3, 'beto', 1]]
     expect(await order('problems')).toEqual(expected)
     expect(await order('solutions')).toEqual([[1, 'beto', 1], [2, 'ana', 1]])

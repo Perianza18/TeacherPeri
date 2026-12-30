@@ -47,7 +47,7 @@ function ExamFolderCard({ name, onOpen }) {
     </span>
     <span className="flex flex-1 flex-col items-start px-5 py-4">
       <span className="font-display text-[21px] font-extrabold leading-tight tracking-[-0.02em]">{name}</span>
-      <span className="mt-2 text-sm leading-6 text-tp-ink-muted">{EXAM_FOLDER_DESCRIPTIONS[name] || 'Explora los exámenes de esta carpeta.'}</span>
+      {EXAM_FOLDER_DESCRIPTIONS[name] && <span className="mt-2 text-sm leading-6 text-tp-ink-muted">{EXAM_FOLDER_DESCRIPTIONS[name]}</span>}
       <span aria-hidden="true" className="mt-auto pt-5 text-sm font-bold text-tp-violet">Abrir carpeta →</span>
     </span>
   </button>
@@ -65,9 +65,9 @@ const PAGE_META = {
 // `source` (Listas only): 'teacherperi' or 'external'. Entrenamiento shows
 // TeacherPeri lists and external resources in two tabs; external resources
 // get only the search box, since they are links to other sites.
-export default function LibraryCollection({ type, title, subtitle, onOpen, eyebrow = 'Zona de Entrenamiento', headerAction = null, source = null }) {
+export default function LibraryCollection({ type, title, onOpen, eyebrow = 'Zona de Entrenamiento', headerAction = null, source = null }) {
   const external = source === 'external'
-  usePageMeta(PAGE_META[external ? 'resources' : type] || { title, description: subtitle })
+  usePageMeta(PAGE_META[external ? 'resources' : type] || { title })
   const location = useLocation()
   const [filters, setFilters] = useState({ q: '', area: '', topics: new URLSearchParams(location.search).get('topics') || '', level: '', categories: [], year: [], subject: [], type: [] })
   const [page, setPage] = useState(1)
@@ -134,7 +134,7 @@ export default function LibraryCollection({ type, title, subtitle, onOpen, eyebr
   </>
 
   return <>
-    <PageHero id="biblioteca-titulo" tone={look.tone} kicker={eyebrow} title={title} art={look.mascot ? <Mascot pose={look.mascot} className={isWidePose(look.mascot) ? 'h-[150px] xl:h-[170px]' : 'h-[200px] xl:h-[220px]'} /> : <GlyphTile glyph={look.glyph} color={look.tile} small={look.small} />} lead={subtitle} className="lg:pb-14">
+    <PageHero id="biblioteca-titulo" tone={look.tone} kicker={eyebrow} title={title} art={look.mascot ? <Mascot pose={look.mascot} className={isWidePose(look.mascot) ? 'h-[150px] xl:h-[170px]' : 'h-[200px] xl:h-[220px]'} /> : <GlyphTile glyph={look.glyph} color={look.tile} small={look.small} />} className="lg:pb-14">
       {headerAction && <div className="pt-1">{headerAction}</div>}
     </PageHero>
     <section className="tp-container pb-24 pt-10">

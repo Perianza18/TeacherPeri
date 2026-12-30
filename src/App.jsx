@@ -70,14 +70,14 @@ function App() {
             <Route path="problemas" element={<Problemas />} />
             <Route path="problemas/proponer" element={<ProponerProblemaPage />} />
             <Route path="problemas/:id" element={<LibraryDetailPage type="problemas" />} />
-            <Route path="teoria" element={<LibraryCollection type="theory" title="Teoría" subtitle="Artículos matemáticos nativos con contenido y referencias reutilizables." />} />
+            <Route path="teoria" element={<LibraryCollection type="theory" title="Teoría" />} />
             <Route path="teoria/:id" element={<LibraryDetailPage type="teoria" />} />
-            <Route path="examenes" element={<LibraryCollection type="exams" title="Exámenes" subtitle="Exámenes que reutilizan Problemas existentes en su orden original." />} />
+            <Route path="examenes" element={<LibraryCollection type="exams" title="Exámenes" />} />
             <Route path="examenes/:id" element={<LibraryDetailPage type="examenes" />} />
             <Route path="listas" element={<ExerciseListsPage />} />
             <Route path="listas/ejercicios/:slug" element={<ExerciseListsPage />} />
             <Route path="listas/:id" element={<LibraryDetailPage type="listas" />} />
-            <Route path="recursos" element={<LibraryCollection key="recursos" type="lists" source="external" title="Recursos externos" subtitle="Materiales de otras organizaciones, enlazados a su fuente original." />} />
+            <Route path="recursos" element={<LibraryCollection key="recursos" type="lists" source="external" title="Recursos externos" />} />
             <Route path="recursos/:id" element={<LibraryDetailPage type="listas" />} />
           </Route>
           <Route path="/listas" element={<RedirectToEntrenamientoListas />} />

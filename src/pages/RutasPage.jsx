@@ -12,6 +12,7 @@ import RandomMascot from '../components/decor/RandomMascot'
 import Mascot from '../components/decor/Mascot'
 import RouteGraph from '../components/decor/RouteGraph'
 import { apiFetch } from '../lib/api'
+import { rutaDescription } from '../lib/rutaDescription'
 import { usePageMeta } from '../hooks/usePageMeta'
 
 const extraTiles = {
@@ -101,7 +102,7 @@ export default function RutasPage() {
                     {path.level && <span className="tp-pill bg-tp-yellow text-xs">{LEVEL_LABELS[path.level]}</span>}
                   </div>
                   <h2 className="pt-5 font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em]">{path.title}</h2>
-                  {path.description && <p className={`text-[15px] leading-6 ${tone.muted}`}>{path.description}</p>}
+                  {rutaDescription(path) && <p className={`text-[15px] leading-6 ${tone.muted}`}>{rutaDescription(path)}</p>}
                   {path.temas?.length > 0 && <div className="flex flex-wrap gap-2">{path.temas.map((name) => <span key={name} className="tp-pill bg-tp-surface text-xs text-tp-ink">{name}</span>)}</div>}
                   <span className="mt-auto pt-2 text-[15px] font-extrabold">Explorar<span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-1">{' →'}</span></span>
                 </Link>

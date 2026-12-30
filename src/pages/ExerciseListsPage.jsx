@@ -22,7 +22,7 @@ export default function ExerciseListsPage() {
   const normalize = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   const lists = Array.isArray(data) ? data.filter((list) => normalize(`${list.title} ${list.area}`).includes(normalize(query))) : []
   return <article className="min-h-[70vh] bg-tp-paper text-tp-ink">
-    <PageHero tone="mint" kicker="Entrenamiento" title={slug ? data?.title || 'Lista de ejercicios' : 'Listas de ejercicios'} lead={slug ? 'Practica las ideas de este tema; abre las pistas y soluciones cuando las necesites.' : 'Practica aplicaciones directas de la teoría, reunidas por tema. Un ejercicio puede aparecer en más de una lista.'} before={slug && <Link to="/entrenamiento/listas" className="text-sm font-bold underline underline-offset-2">← Volver a las listas</Link>} />
+    <PageHero tone="mint" kicker="Entrenamiento" title={slug ? data?.title || 'Lista de ejercicios' : 'Listas de ejercicios'} before={slug && <Link to="/entrenamiento/listas" className="text-sm font-bold underline underline-offset-2">← Volver a las listas</Link>} />
     <div className="tp-container pb-24 pt-10">
       {error && <p role="alert">No fue posible cargar las listas: {error}</p>}
       {!data && !error && <p>Cargando…</p>}
