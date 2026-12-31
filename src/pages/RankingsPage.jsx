@@ -182,7 +182,7 @@ function PodiumSpot({ place, person, type, auth, onSignIn, onFollow }) {
   const framed = person?.user.frame && person.user.frame !== 'lapiz'
   return (
     <li className={`flex min-w-0 flex-1 flex-col items-center justify-end ${order}`}>
-      <div className="tp-pop relative mb-3 flex w-full flex-col items-center gap-1.5 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
+      <div className="tp-podium-pop relative mb-3 flex w-full flex-col items-center gap-1.5 px-1 text-center" style={{ animationDelay: `${delay + 420}ms` }}>
         {person ? (
           <>
             {place === 1 && <><Confetti /><span aria-hidden="true" className="tp-glow pointer-events-none absolute left-1/2 top-4 h-44 w-44 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,240,170,.75) 0%, rgba(255,255,255,.2) 45%, transparent 70%)' }} /></>}

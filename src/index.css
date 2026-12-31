@@ -806,10 +806,10 @@ h2.tp-lesson-heading {
 /* Rankings podium (src/pages/RankingsPage.jsx): columns rise third → first,
    the people pop in on top, confetti drifts around the winner, the list slides in. */
 @keyframes tp-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes tp-pop { 0% { opacity: 0; transform: scale(.4) translateY(20px); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes tp-podium-pop { 0% { opacity: 0; transform: scale(.4) translateY(20px); } 70% { opacity: 1; transform: scale(1.08); } 100% { opacity: 1; transform: scale(1); } }
 @keyframes tp-confetti { 0%, 100% { translate: 0 0; opacity: .95; } 50% { translate: 0 10px; opacity: .6; } }
 .tp-rise { animation: tp-rise 650ms cubic-bezier(.2, .9, .3, 1.15) both; }
-.tp-pop { animation: tp-pop 520ms cubic-bezier(.2, .9, .3, 1.3) both; }
+.tp-podium-pop { animation: tp-podium-pop 520ms cubic-bezier(.2, .9, .3, 1.3) both; }
 .tp-confetti { animation: tp-confetti 2.4s ease-in-out infinite; }
 @keyframes tp-sway { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
 @keyframes tp-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
@@ -820,9 +820,9 @@ h2.tp-lesson-heading {
 @keyframes tp-twinkle { 0%, 100% { opacity: .2; transform: scale(.6) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
 @keyframes tp-glow { 0%, 100% { opacity: .55; transform: translateX(-50%) scale(.92); } 50% { opacity: 1; transform: translateX(-50%) scale(1.08); } }
 .tp-twinkle { animation: tp-twinkle 2.4s ease-in-out infinite; }
-.tp-glow { animation: tp-glow 2.8s ease-in-out infinite; }
+.tp-glow { transform: translateX(-50%); animation: tp-glow 2.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .tp-rise, .tp-pop, .tp-confetti, .tp-sway, .tp-bob, .tp-blink, .tp-twinkle, .tp-glow { animation: none; }
+  .tp-rise, .tp-podium-pop, .tp-confetti, .tp-sway, .tp-bob, .tp-blink, .tp-twinkle, .tp-glow { animation: none; }
 }
 
 /* A comment opened from a link (#comentario-…) glows for a moment. */

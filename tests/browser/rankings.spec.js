@@ -131,3 +131,18 @@ test('los enlaces anteriores siguen funcionando', async ({ page }) => {
     await expect(page.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
   }
 })
+
+test('con «reducir movimiento», los nombres del podio se ven', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await mockApi(page, { signedIn: false })
+  await page.goto('/rankings')
+  const name = page.getByRole('link', { name: '@ana' })
+  await expect(name).toBeVisible()
+  // toBeVisible ignores opacity, so check every element around the name.
+  const opacity = await name.evaluate((el) => {
+    let lowest = 1
+    for (let node = el; node; node = node.parentElement) lowest = Math.min(lowest, Number(getComputedStyle(node).opacity))
+    return lowest
+  })
+  expect(opacity).toBe(1)
+})
